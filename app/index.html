@@ -93,7 +93,6 @@ input,select{font:inherit;color:inherit}
 }
 
 /* ===== Blob background ===== */
-#blob{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0;pointer-events:none}
 
 /* ===== Pager (TabView .page) ===== */
 #pager{position:absolute;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;
@@ -338,6 +337,96 @@ hr{border:0;border-top:.5px solid var(--sep);margin:0;flex:none}
   max-width:calc(100% - 80px);text-align:center;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s}
 #toast.on div{opacity:1;transform:none}
 
+/* ===== Background (blurred wash + grain, as the original web build) ===== */
+#bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+#blob{position:absolute;inset:0;width:100%;height:100%;filter:blur(6px);transform:scale(1.15)}
+#grain{position:absolute;inset:0;opacity:var(--grain,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--grain:.085}}
+:root[data-theme=dark]{--grain:.085}
+
+/* ===== Fixtures run-in map ===== */
+.runin{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;flex:none;
+  background:var(--bar-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--bar-sep)}
+.runin b{display:block;font-size:14px;font-weight:700}.runin span{font-size:10px;color:var(--label2)}
+.runin button{font-size:12px;font-weight:700;color:var(--brand-text);border:1px solid var(--accent);border-radius:8px;padding:0 12px;min-height:36px;flex:none}
+.map{position:relative;width:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--accent)}
+.map .t1{fill:none;stroke:currentColor;opacity:.25;stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.map .t2{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
+.node{position:absolute;transform:translate(-50%,-50%);z-index:1}
+.node>button{display:block;width:150px;text-align:center;border-radius:20px}
+.orb{position:relative;display:block;width:96px;height:96px;margin:0 auto}
+.orb>span{position:absolute;border-radius:50%}
+.orb .pulse{inset:12px;background:var(--accent);animation:pulse 2.4s ease-out infinite}
+.orb .ring{inset:12px;border:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.orb .ring.open{border:4px solid var(--accent)}
+.orb .glow{inset:16px;filter:blur(20px);opacity:.8;background:radial-gradient(circle at 32% 28%,#D6E0A8,#A6BE47 55%,#3E5210)}
+.orb .orbl{inset:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#365314;z-index:2}
+:root[data-theme=dark] .orb .orbl{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .orb .orbl{color:#fff}}
+.orbl b{font-size:16px;font-weight:900;line-height:1}.orbl small{font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.8}
+.ringav{position:absolute!important;left:50%;top:50%;border-radius:0!important;z-index:3;display:block}
+.ringav .av{box-shadow:0 0 0 2px var(--bg)}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
+.nl{display:block;margin-top:6px}
+.nl i{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--label2)}
+.nl i.nx{color:var(--brand-text)}
+.nl b{display:block;font-size:12px;font-weight:700;line-height:1.2}
+.nl em{display:block;font-style:normal;font-size:9px;font-weight:700;color:var(--brand-text);margin-top:2px}
+.mx-scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);z-index:30}
+.mx-card{position:absolute;z-index:40;left:50%;transform:translateX(-50%);width:92%;border-radius:20px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);
+  background:var(--sys-bg);box-shadow:0 20px 50px rgba(0,0,0,.35);padding:16px}
+.mxh{display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:600;color:var(--label2)}.mxh .bt{color:var(--brand-text)}
+.mx-card h3{margin:4px 0 0;font-size:16px;font-weight:700}
+.party{margin-top:12px;padding:12px;border-radius:12px;background:var(--sage);border:1px solid var(--sage-b);color:#000}
+.party small{display:block;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--brand-fixed)}
+.party b{display:block;font-size:14px;margin-top:2px}.party>span{font-size:12px;color:rgba(60,60,67,.7)}
+.two{display:flex;gap:8px;margin-top:8px}
+.two button,.outline,.closebtn{flex:1;font-size:12px;font-weight:700;border-radius:10px;min-height:40px;text-align:center}
+.solid{background:var(--accent);color:#fff}.ghost{border:1px solid var(--sep);color:inherit;background:transparent}
+.party .ghost{color:#3c3c43}
+.outline{border:1px solid var(--accent);color:var(--brand-text)}.wide{width:100%;margin-top:12px;display:block}
+.mxbets{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:210px;overflow-y:auto;scrollbar-width:none}
+.mxbets .fb{margin:0;padding:8px}
+.mini{font-size:10px;font-weight:700;color:var(--brand-text);border:1px solid var(--accent);border-radius:6px;padding:0 8px;min-height:28px;flex:none}
+.closebtn{display:block;width:100%;margin-top:10px;color:var(--label2);font-size:11px}
+
+/* ===== Messages / thread ===== */
+.stackav{display:inline-flex;flex:none;flex-wrap:nowrap;min-width:54px}
+.stackav .av+.av{margin-left:-14px}.stackav .av{box-shadow:0 0 0 2px var(--bg)}
+.convo em{font-style:normal;font-weight:400;font-size:10px;color:var(--label2)}
+.convo small{font-size:10px;flex:none}
+.sysmsg{display:flex;justify-content:center}.sysmsg span{font-size:10px;color:var(--label2);background:rgba(var(--p),.07);padding:4px 12px;border-radius:99px;text-align:center}
+.tcol{max-width:78%;display:flex;flex-direction:column}.me .tcol{align-items:flex-end}.tcol .tb{max-width:100%;word-break:break-word}
+.who{font-size:10px;color:var(--label2);padding:0 4px 2px}.ts{font-size:10px;color:var(--label3);padding:3px 4px 0}
+.composer{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + var(--safe-bot));border-top:.5px solid var(--sep);background:var(--sys-bg);flex:none}
+.composer input{flex:1;min-width:0;border:1px solid var(--sep);border-radius:20px;background:transparent;padding:0 14px;height:40px;outline:0;font-size:16px}
+.composer input:focus{border-color:var(--accent)}
+.send{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.thread{padding:12px!important}
+.rnd{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(var(--p),.07);color:var(--label2)}
+.acts{display:flex;gap:8px;align-items:center}
+.under .liked{color:#E5484D}.under button{color:inherit}
+
+/* ===== Sweeps cards, share sheet, segmented control ===== */
+.scard{padding:14px;margin-bottom:12px}
+.sc-top{display:flex;justify-content:space-between;gap:12px}.sc-top b{display:block;font-size:14px;font-weight:700}.sc-top span{font-size:10px;color:var(--label2)}
+.pot{text-align:right;flex:none}.pot b{font-size:18px;font-weight:900;color:var(--win)}.pot small{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--label2)}
+.wonc{box-shadow:0 0 0 1.5px var(--win)}
+.sc-mid{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:11px;color:var(--label2)}.sc-mid .stackav{width:auto}
+.note-c{margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--sage);border:1px solid var(--sage-b);color:var(--brand-fixed);font-size:10px}
+.note-c small{display:block;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.winbox{margin-top:12px;padding:12px;border-radius:12px;background:rgba(var(--p),.05)}
+.winbox small{display:block;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}.winbox>b{display:block;font-size:14px;margin:2px 0 8px}
+.wr{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}.wr.good{font-weight:700}
+.sheet.half{top:auto;height:56%}
+.shline{padding:16px 20px 4px}.shline small{font-size:11px;color:var(--label2);text-transform:uppercase;letter-spacing:.6px}.shline b{display:block;font-size:15px;margin-top:2px}
+.shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:16px 16px 8px}
+.shgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--label2);min-height:44px}
+.seg{display:flex;flex:1;background:rgba(120,120,128,.16);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;text-align:center;font-size:13px;font-weight:500;padding:6px 0;border-radius:7px;min-height:32px}
+.seg button[aria-checked=true]{background:var(--cell);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
@@ -361,7 +450,7 @@ hr{border:0;border-top:.5px solid var(--sep);margin:0;flex:none}
     </span></div>
     <div class="island" aria-hidden="true"></div>
 
-    <canvas id="blob" width="48" height="96" aria-hidden="true"></canvas>
+    <div id="bg" aria-hidden="true"><canvas id="blob" width="64" height="132"></canvas><div id="grain"></div></div>
     <div id="pager" role="tabpanel"></div>
     <nav id="bar" aria-label="Pages"></nav>
     <div id="thread-host"></div>
@@ -406,18 +495,28 @@ const I = {
   phone:   '<svg class="i s" viewBox="0 0 24 24" stroke-width="1.8"><path d="M6.6 3.5l2.2-.3 1.8 4.2-1.9 1.4a11 11 0 0 0 5.5 5.5l1.4-1.9 4.2 1.8-.3 2.2a2.5 2.5 0 0 1-2.5 2.1A15.5 15.5 0 0 1 4.5 6a2.5 2.5 0 0 1 2.1-2.5z"/></svg>',
   seal:    '<svg class="i" viewBox="0 0 24 24"><path d="M12 1.5l2.6 2 3.3-.3 1.1 3.1 2.8 1.8-.9 3.2.9 3.2-2.8 1.8-1.1 3.1-3.3-.3-2.6 2-2.6-2-3.3.3-1.1-3.1-2.8-1.8.9-3.2-.9-3.2 2.8-1.8L6.1 3.2l3.3.3z" fill="currentColor" mask="url(#mc)"/></svg>',
   tap:     '<svg class="i s" viewBox="0 0 24 24" stroke-width="1.8"><path d="M9.5 12V5.5a1.6 1.6 0 0 1 3.2 0V11l4.2.9a2.2 2.2 0 0 1 1.7 2.3l-.4 3.3a3 3 0 0 1-3 2.6H11a3 3 0 0 1-2.5-1.3L5.6 14a1.2 1.2 0 0 1 1.7-1.6z"/></svg>',
+  heartf:  '<svg class="i" viewBox="0 0 24 24"><path d="M12 20.3S3.5 15.4 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6-8.5 10.9-8.5 10.9z" fill="currentColor"/></svg>',
+  share:   '<svg class="i s" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1"/></svg>',
+  up:      '<svg class="i s" viewBox="0 0 24 24" stroke-width="2.8"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   x:       '<svg class="i s" viewBox="0 0 24 24" stroke-width="3.2"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 
-/* ===== State (AppState.swift) ===== */
+/* ===== State (AppState.swift + features from the original web build) ===== */
+const sweepObj = s => ({ ...s, entrants: s.entrants.map(w => ({ who: w })), pending: [] });
+function seedSweeps(){
+  const a = JSON.parse(JSON.stringify(D.sweeps)).map(sweepObj);
+  const s3 = a.find(s => s.id === 's3');
+  if (s3){ const pk = { Dee: 'Bayern Munich', Aoife: 'Draw', Tom: 'Dortmund' }; s3.entrants.forEach(e => e.pick = pk[e.who]); s3.winner = 'Aoife'; s3.pot = 3; }
+  return a;
+}
 const S = {
   page: 0, sport: 'For You', feed: [],
   bets: [], simulating: false, settled: false, note: null,
   balance: 10, history: [],
-  convos: D.conversations, sweeps: JSON.parse(JSON.stringify(D.sweeps)), joined: new Set(), picks: {},
-  newBet: null, sheet: null, thread: null
+  convos: JSON.parse(JSON.stringify(D.conversations)), sweeps: seedSweeps(), parties: {}, liked: new Set(),
+  expanded: null, newBet: null, sheet: null, thread: null, share: null, theme: 'system'
 };
-const newDraft = () => ({ name:'', custom:false, question:'', responses:[], event:0, invited:new Set(), phones:[], draftResp:'', draftPhone:'' });
+const newDraft = () => ({ name:'', custom:false, question:'', responses:[], event:0, invited:new Set(), phones:[], draftResp:'', draftPhone:'', phoneErr:'' });
 const L = D.ladder;
 function driftOdds(o){ let n = 0; for (let i = 1; i < L.length; i++) if (Math.abs(L[i]-o) < Math.abs(L[n]-o)) n = i; return L[Math.min(L.length-1, Math.max(0, n + rnd(-2, 3)))]; }
 const winChance = o => o > 1 ? Math.min(.92, Math.max(.03, Math.pow(1/o, .88))) : .92;
@@ -439,6 +538,11 @@ const isPlaced = (fx, name) => S.bets.some(b => b.id === `${fx}:${name}`);
 const hasAcca = () => S.bets.length > 1;
 const accaOdds = () => S.bets.reduce((a, b) => a * b.odds, 1);
 const totalStake = () => S.bets.reduce((a, b) => a + b.stake, 0) + (hasAcca() ? 1 : 0);
+const nowLabel = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const convo = id => S.convos.find(c => c.id === id);
+const sys = text => ({ system: true, text, t: 'now' });
+const inSweep = s => s.entrants.some(e => e.who === 'You');
+const sweepPot = s => s.status === 'drawn' && typeof s.pot === 'number' ? s.pot : s.entrants.length;
 
 let toastT;
 function toast(msg){
@@ -486,20 +590,95 @@ async function runSimulation(){
   renderAll();
 }
 const pl = () => S.history.reduce((a, h) => a + (h.returns - h.stake), 0);
-function resetDemo(){ S.balance = 10; S.history = []; S.bets = []; S.settled = false; S.note = null; S.joined = new Set(); S.picks = {}; S.sweeps = JSON.parse(JSON.stringify(D.sweeps)); rebuildFeed(); renderAll(); }
+function resetDemo(){
+  S.balance = 10; S.history = []; S.bets = []; S.settled = false; S.note = null; S.parties = {}; S.liked = new Set(); S.expanded = null;
+  S.sweeps = seedSweeps(); S.convos = JSON.parse(JSON.stringify(D.conversations)); rebuildFeed(); renderAll();
+}
 function lastLine(c){ const m = c.msgs[c.msgs.length - 1]; return m ? (m.kindBet ? '🎯 ' + m.line : m.text) : ''; }
-function joinSweep(id, runner){
-  if (S.joined.has(id)) return;
-  S.joined.add(id); S.picks[id] = runner; S.sweeps.find(s => s.id === id).entrants.push('You'); toast(`You're in · ${runner}`);
+
+/* ---- Group bets (sweepstakes): flat £1 entry, whole pot to one winner, no fees ---- */
+function joinSweep(id, pick){
+  const s = S.sweeps.find(x => x.id === id); if (!s || s.status === 'drawn') return;
+  if (inSweep(s)) return toast('You are already in');
+  if (S.balance < 1) return toast('Not enough balance');
+  S.balance -= 1; s.entrants.push({ who: 'You', pick });
+  toast(pick ? `You're in · ${pick}` : `Joined · pot now ${money(sweepPot(s))}`);
+}
+function drawSweep(id){
+  const s = S.sweeps.find(x => x.id === id); if (!s || s.status === 'drawn') return;
+  if (s.entrants.length < 2) return toast('Need at least two entrants');
+  const taken = new Set(s.entrants.filter(e => e.pick).map(e => e.pick));
+  let pool = shuffle(s.runners.filter(r => !taken.has(r))); if (!pool.length) pool = shuffle(s.runners);
+  s.entrants.forEach(e => { if (!e.pick) e.pick = pool.shift() || s.runners[rnd(0, s.runners.length)]; });
+  const pot = sweepPot(s), w = s.entrants[rnd(0, s.entrants.length)];
+  s.winner = w.who; s.pot = pot; s.status = 'drawn';
+  if (w.who === 'You'){ S.balance += pot; toast(`You won ${money(pot)}!`); } else toast(`${w.who} won ${money(pot)}`);
+}
+function sweepChat(id){
+  const s = S.sweeps.find(x => x.id === id); if (!s) return null;
+  const cid = 'sw-' + id;
+  if (!convo(cid)) S.convos.unshift({ id: cid, who: s.name, color: '#A6BE47', group: true,
+    members: ['You', ...s.entrants.map(e => e.who).filter(w => w !== 'You')],
+    msgs: [sys(`${s.event} · £1 each · no fees`), { who: s.host, text: `pot is ${money(sweepPot(s))} and climbing`, t: 'now' }] });
+  return cid;
+}
+function normalisePhone(raw){
+  const digits = String(raw).replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+  let bare = digits.replace(/^\+/, '');
+  if (bare.length < 10 || bare.length > 13) return null;
+  if (bare[0] === '0') bare = '44' + bare.slice(1);
+  return bare;
 }
 function createGroupBet(){
   const n = S.newBet, ev = D.sweepEvents[n.event];
-  const runners = n.custom ? n.responses : ev.runners, event = n.custom ? n.question : ev.event;
-  const name = n.name || event;
-  S.sweeps.unshift({ id: 's' + Math.random().toString(36).slice(2, 8), name, host: 'You', event, runners: runners.length ? runners : ['TBD'], entrants: [...n.invited, 'You'], status: 'open' });
-  const count = n.invited.size + n.phones.length;
-  S.newBet = null; toast(`Group bet created · ${count} invited`);
+  if (S.balance < 1){ toast('Not enough balance'); return false; }
+  let runners, event;
+  if (n.custom){
+    const q = n.question.replace(/\s+/g, ' ').trim();
+    if (!q){ toast('Write your custom question first'); return false; }
+    if (n.responses.length < 2){ toast('Add at least two answers'); return false; }
+    event = q; runners = n.responses.slice();
+  } else { event = ev.event; runners = ev.runners.slice(); }
+  S.balance -= 1;
+  const name = n.name.trim() || 'Untitled group bet';
+  const sw = { id: 'sx' + Date.now(), name, host: 'You', event, runners, custom: n.custom,
+    entrants: [{ who: 'You' }, ...[...n.invited].map(w => ({ who: w }))], pending: n.phones.map(p => p.display), status: 'open' };
+  S.sweeps.unshift(sw);
+  S.convos.unshift({ id: 'sw-' + sw.id, who: name, color: '#A6BE47', group: true, members: ['You', ...n.invited],
+    msgs: [sys(event + ' · £1 each · no fees' + (n.custom ? ' · settle by group agreement' : '') + (n.phones.length ? ` · ${n.phones.length} invited by text` : ''))] });
+  const count = n.invited.size + n.phones.length; S.newBet = null; toast(`Group bet created · ${count} invited`); return true;
 }
+
+/* ---- Fixtures run-in map + watch parties ---- */
+const VENUES = ['The Crown & Anchor', 'Mine – big telly', 'The Dog House', 'Priya’s place', 'The Railway Tavern'];
+function clusters(){
+  const by = {}; D.friendsFeed.forEach((f, i) => (by[f.matchId] = by[f.matchId] || []).push({ ...f, idx: i }));
+  return D.fixtureOrder.filter(id => D.fixtureTimes[id]).map(id => ({
+    id, info: D.fixtureTimes[id], match: (by[id] && by[id][0] && by[id][0].match) || fixture(id)?.match || id, bets: by[id] || []
+  })).reduce((acc, row) => {
+    const twin = acc.find(r => r.match === row.match && r.info.when === row.info.when);
+    if (twin) twin.bets = twin.bets.concat(row.bets); else acc.push(row);
+    return acc;
+  }, []);
+}
+function partyChat(id){
+  const p = S.parties[id], cid = 'wp-' + id; if (!p) return null;
+  if (!convo(cid)) S.convos.unshift({ id: cid, who: p.match, color: '#A6BE47', group: true, members: ['You', ...p.invited],
+    msgs: [sys(`Watch party at ${p.where} · ${p.when}`), { who: p.invited[0] || 'Simon', text: 'in', t: 'now' }] });
+  return cid;
+}
+function organiseParty(id){
+  const row = clusters().find(r => r.id === id); if (!row) return;
+  const people = [...new Set(row.bets.map(b => b.who))];
+  S.parties[id] = { where: VENUES[rnd(0, VENUES.length)], when: row.info.when, going: ['You'], match: row.match, invited: people };
+  partyChat(id); toast(`Watch party created · ${people.length} invited`);
+}
+function toggleGoing(id){
+  const p = S.parties[id]; if (!p) return;
+  const i = p.going.indexOf('You');
+  if (i < 0){ p.going.push('You'); toast("You're going"); } else { p.going.splice(i, 1); toast('Left the watch party'); }
+}
+function setTheme(v){ S.theme = v; if (v === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; }
 
 /* ===== Shared view helpers ===== */
 const avatar = (who, size) => {
@@ -524,7 +703,7 @@ function pageForYou(){
     <div class="strip" data-keep="strip" role="group" aria-label="Sports">${strip}</div>${body}</section>`;
 }
 function cardHTML(fx){
-  const t = Math.min(fx.target, fx.sels.length - 1);
+  const t = Math.min(fx.target, fx.sels.length - 1), liked = S.liked.has(fx.id);
   const icon = fx.sport === 'For You' ? (D.fyIcon[fx.id] || 'Football') : fx.sport;
   const buttons = fx.sels.map(s => {
     const on = isPlaced(fx.id, s.name);
@@ -538,7 +717,7 @@ function cardHTML(fx){
     <p class="sub">${esc(fx.match)} · ${esc(fx.league)} · ${esc(fx.time)}</p>
     <div class="grow"></div>
     <div class="bets">${buttons}</div>
-    <div class="under"><span class="l">${I.heart}${fx.likes}</span><button data-act="graph" data-fx="${fx.id}">${I.chart}History</button></div>
+    <div class="under"><button data-act="like" data-fx="${fx.id}" aria-pressed="${liked}" aria-label="Like" class="${liked ? 'liked' : ''}">${liked ? I.heartf : I.heart}${fx.likes + (liked ? 1 : 0)}</button><button data-act="share" data-fx="${fx.id}" aria-label="Share this bet">${I.share}Share</button><button data-act="graph" data-fx="${fx.id}">${I.chart}History</button></div>
   </article>`;
 }
 function pageSlip(){
@@ -572,25 +751,60 @@ function slipRow(b){
   const slider = b.outcome ? '' : `<div class="stake"><input type="range" min="0.05" max="1" step="0.05" value="${b.stake}" data-id="${esc(b.id)}" aria-label="Stake for ${esc(b.selection)}" style="--v:${(b.stake - .05) / .95 * 100}%" ${S.simulating ? 'disabled' : ''}><output>${money(b.stake)}</output></div>`;
   return `<div class="slip-row ${b.outcome ? (b.outcome.won ? 'won' : 'lost') : ''}"><div class="t"><div class="m"><b>${esc(b.selection)}</b><span>${esc(b.match)}</span></div>${right}</div>${slider}</div>`;
 }
-function pageFixtures(){
-  const clusters = D.fixtureOrder.map(mid => {
-    const meta = D.fixtureTimes[mid]; if (!meta) return '';
-    const bets = D.friendsFeed.filter(b => b.matchId === mid);
-    return `<div><div class="cl-h"><div><b>${esc(meta.when)}</b><span>${esc(meta.comp)} · ${esc(meta.venue)}</span></div><em>${esc(bets[0]?.match || '')}</em></div>
-      ${bets.map(b => `<div class="fb">${avatar(b.who, 30)}<div class="m"><b>${esc(b.selection)}</b><span>${esc(b.note)}</span></div><div class="r"><b>${frac(b.odds)}</b><span>${esc(b.ago)}</span></div></div>`).join('')}</div>`;
+const stack = (names, size) => `<span class="stackav">${names.map(n => avatar(n, size)).join('')}</span>`;
+const convoAvatar = c => {
+  if (!c.group) return disc(c.who[0], c.color, 44);
+  const faces = (c.members || []).filter(m => m !== 'You').slice(0, 2);
+  return faces.length ? stack(faces, 34) : disc(c.who[0], c.color, 44);
+};
+const MAP = { sp: 172, pb: 160, pt: 84, amp: 25 };
+function mapNode(pt){
+  const r = pt.row, people = [...new Set(r.bets.map(b => b.who))], isNext = pt.i === 0, party = S.parties[r.id], open = S.expanded === r.id;
+  const shown = people.slice(0, 5), RING = 46;
+  const avs = shown.map((w, k) => {
+    const ang = (-140 + k * (260 / Math.max(1, shown.length - 1 || 1))) * Math.PI / 180;
+    return `<span class="ringav" style="transform:translate(calc(-50% + ${(Math.cos(ang) * RING).toFixed(1)}px),calc(-50% + ${(Math.sin(ang) * RING).toFixed(1)}px))">${avatar(w, 24)}</span>`;
   }).join('');
+  return `<div class="node" style="left:${pt.x}%;top:${pt.y}px"><button data-act="fx" data-id="${esc(r.id)}" aria-expanded="${open}" aria-label="${esc(r.match)}, ${r.bets.length} bets">
+    <span class="orb">${isNext ? '<span class="pulse"></span>' : ''}<span class="ring ${open ? 'open' : ''}"></span><span class="glow"></span>
+    <span class="orbl"><b>${r.bets.length}</b><small>${r.bets.length === 1 ? 'bet' : 'bets'}</small></span>${avs}</span>
+    <span class="nl"><i class="${isNext ? 'nx' : ''}">${isNext ? 'Next up' : esc(r.info.when)}</i><b>${esc(r.match)}</b>${party ? '<em>● Watch party</em>' : ''}</span></button></div>`;
+}
+function mapExpanded(pts){
+  const pt = pts.find(p => p.row.id === S.expanded); if (!pt) return '';
+  const r = pt.row, party = S.parties[r.id], youIn = party && party.going.includes('You');
+  const partyHTML = party
+    ? `<div class="party"><small>Watch party</small><b>${esc(party.where)}</b><span>${esc(party.when)} · ${party.going.length} going</span>
+        <div class="two"><button class="${youIn ? 'ghost' : 'solid'}" data-act="going" data-id="${esc(r.id)}">${youIn ? "You're going ✓" : "I'm going"}</button><button class="ghost" data-act="partychat" data-id="${esc(r.id)}">Group chat</button></div></div>`
+    : `<button class="outline wide" data-act="organise" data-id="${esc(r.id)}">Organise watch party</button>`;
+  const bets = r.bets.length ? `<div class="mxbets">${r.bets.map(b => `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)} · ${esc(b.selection)}</b><span>${esc(b.line)}</span></div>
+      <b class="good" style="font-size:11px;font-weight:900">${money(b.odds)}</b><button class="mini" data-act="copy" data-i="${b.idx}">Copy</button></div>`).join('')}</div>` : `<p class="sec" style="font-size:12px">No bets from your friends yet</p>`;
+  return `<div class="mx-scrim" data-act="fx" data-id=""></div><div class="mx-card" style="top:${Math.max(12, pt.y - 150)}px" role="dialog" aria-label="${esc(r.match)}">
+    <div class="mxh"><span>${esc(r.info.comp)} · ${esc(r.info.venue)}</span><span class="bt">${esc(r.info.when)}</span></div><h3>${esc(r.match)}</h3>${partyHTML}${bets}
+    <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
+}
+function pageFixtures(){
+  const rows = clusters(), n = rows.length, mapH = MAP.pb + MAP.pt + Math.max(0, n - 1) * MAP.sp;
+  const pts = rows.map((r, i) => ({ x: 50 + MAP.amp * Math.sin(i * 1.05 + .5), y: mapH - MAP.pb - i * MAP.sp, row: r, i }));
+  let d = ''; pts.forEach((pt, i) => { if (!i){ d += `M ${pt.x} ${pt.y}`; return; } const pv = pts[i - 1], k = MAP.sp * .45; d += ` C ${pv.x} ${pv.y - k}, ${pt.x} ${pt.y + k}, ${pt.x} ${pt.y}`; });
   return `<section class="page" id="p2" aria-label="Fixtures"><div class="head" style="padding-bottom:4px"><h1 class="title">Fixtures</h1>${balance()}${acctBtn()}</div>
-    <div class="vscroll" data-keep="fix" style="flex:1"><div class="fx-list">${clusters}</div></div></section>`;
+    <div class="runin"><div><b>The run-in</b><span>Next up at the bottom · climb as the week goes on</span></div><button data-act="sweeps">Group bets</button></div>
+    <div class="vscroll" data-keep="fix" id="fixscroll" style="flex:1"><div class="map" style="height:${mapH}px">
+      <svg viewBox="0 0 100 ${mapH}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="t1"/><path d="${d}" class="t2"/></svg>
+      ${pts.map(mapNode).join('')}${S.expanded ? mapExpanded(pts) : ''}</div></div></section>`;
 }
 function pageFriends(){
-  const cards = D.friendsFeed.map(b => {
+  const cards = D.friendsFeed.map((b, i) => {
     const on = isPlaced(b.matchId, b.selection);
     return `<article class="fcard"><div class="who">${avatar(b.who, 36)}<div><b>${esc(b.who)}</b><span>${esc(b.ago)}</span></div></div><div class="grow"></div>
       <h3>🎯 ${esc(b.line)}</h3><q>“${esc(b.note)}”</q><div class="grow"></div>
-      <div class="foot"><button class="copy squish" data-act="copy" data-i="${D.friendsFeed.indexOf(b)}">${on ? I.check : I.copy}${on ? 'Placed' : 'Copy £1'}</button>
+      <div class="foot"><div class="acts"><button class="copy squish" data-act="copy" data-i="${i}">${on ? I.check : I.copy}${on ? 'Placed' : 'Copy £1'}</button>
+      <button class="rnd" data-act="sharef" data-i="${i}" aria-label="Share this bet">${I.share}</button></div>
       <div class="r"><b>${frac(b.odds)}</b><span>${esc(b.match)}</span></div></div></article>`;
   }).join('');
-  const convos = S.convos.map(c => `<button class="convo" data-act="thread" data-id="${c.id}">${disc(c.who[0], c.color, 44)}<div class="m"><b>${esc(c.who)}</b><span>${esc(lastLine(c))}</span></div>${I.chevR}</button>`).join('');
+  const convos = S.convos.map(c => { const last = c.msgs[c.msgs.length - 1];
+    return `<button class="convo" data-act="thread" data-id="${esc(c.id)}">${convoAvatar(c)}<div class="m"><b>${esc(c.who)}${c.group ? `<em> · ${(c.members || []).length}</em>` : ''}</b><span>${esc(lastLine(c))}</span></div>
+      <small class="ter">${esc(last ? last.t : '')}</small>${I.chevR}</button>`; }).join('');
   return `<section class="page" id="p3" aria-label="Friends"><div class="vscroll snapy fr-top" data-keep="frfeed">${cards}</div><hr>
     <div class="msg-h"><small>MESSAGES</small><button class="gb" data-act="newbet">+ Group bet</button></div>
     <div class="vscroll" data-keep="convos" style="flex:1"><div style="padding-bottom:var(--bar-h)">${convos}</div></div></section>`;
@@ -615,64 +829,103 @@ function renderAll(){
 }
 function updateLive(){ $$('.js-bal').forEach(e => e.textContent = money(S.balance)); const tot = $('.place .tot b'); if (tot) tot.textContent = money(totalStake()); const go = $('.go'); if (go && !S.simulating && !S.settled) go.textContent = `Place bets · ${money(totalStake())}`; const ac = $('.acca'); if (ac) ac.innerHTML = `<div><b>${S.bets.length}-fold Accumulator</b><span>£1 stake</span></div><div class="r"><b class="o">${accaOdds().toFixed(2)}</b><span>Returns £${accaOdds().toFixed(2)}</span></div>`; }
 
-/* ===== Thread (pushed) ===== */
+/* ===== Thread (pushed) with composer ===== */
 function renderThread(keepAnim){
-  const host = $('#thread-host'), c = S.thread && S.convos.find(x => x.id === S.thread);
+  const host = $('#thread-host'), c = S.thread && convo(S.thread);
   if (!c){ host.innerHTML = ''; return; }
-  const prev = $('.thread-v', host)?.querySelector('.sheet-body')?.scrollTop;
-  const msgs = c.msgs.map(m => m.kindBet
-    ? `<div class="bub ${m.fromMe ? 'me' : ''}"><div class="bb"><div class="h">${I.trophy}${esc(m.match)}</div><p>${esc(m.line)}</p><div class="f">
-        <button class="pill squish" data-act="chatbet" data-fx="${m.matchId}" data-sn="${esc(m.selection)}" data-o="${m.odds}" data-l="${esc(m.line)}">${isPlaced(m.matchId, m.selection) ? 'On slip ✓' : '£1 bet ' + esc(m.selection)}</button><b>${frac(m.odds)}</b></div></div></div>`
-    : `<div class="bub ${m.fromMe ? 'me' : ''}"><div class="tb" style="${m.fromMe ? `background:${c.color}d9` : ''}">${esc(m.text)}</div></div>`).join('');
-  const had = $('.thread-v', host);
+  const had = $('.thread-v', host), inp = $('#msg-in', host);
+  const val = inp ? inp.value : '', focused = inp && document.activeElement === inp, pos = inp?.selectionStart, prev = $('[data-th]', host)?.scrollTop;
+  const msgs = c.msgs.map(m => {
+    if (m.system) return `<div class="sysmsg"><span>${esc(m.text)}</span></div>`;
+    const me = m.fromMe;
+    if (m.kindBet) return `<div class="bub ${me ? 'me' : ''}"><div class="bb"><div class="h">${I.trophy}${esc(m.match)}</div><p>${esc(m.line)}</p><div class="f">
+        <button class="pill squish" data-act="chatbet" data-fx="${m.matchId}" data-sn="${esc(m.selection)}" data-o="${m.odds}" data-l="${esc(m.line)}">${isPlaced(m.matchId, m.selection) ? 'On slip ✓' : '£1 bet ' + esc(m.selection)}</button><b>${frac(m.odds)}</b></div></div></div>`;
+    const sender = (!me && c.group && m.who) ? `<small class="who">${esc(m.who)}</small>` : '';
+    return `<div class="bub ${me ? 'me' : ''}"><div class="tcol">${sender}<div class="tb" style="${me ? `background:${c.color}d9` : ''}">${esc(m.text)}</div><small class="ts">${esc(m.t || '')}</small></div></div>`;
+  }).join('');
   host.innerHTML = `<div class="push thread-v" style="${had || !keepAnim ? 'animation:none' : ''}"><div class="nav"><button class="nb l" data-act="back">${I.chevL}Back</button><h2>${esc(c.who)}</h2><span></span></div>
-    <div class="sheet-body" style="flex:1;padding:0"><div class="thread">${msgs}</div></div></div>`;
-  if (prev != null) $('.thread-v .sheet-body', host).scrollTop = prev;
+    <div class="sheet-body" data-th style="flex:1;padding:0"><div class="thread">${msgs}</div></div>
+    <form class="composer" id="composer"><input id="msg-in" type="text" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`;
+  const ni = $('#msg-in', host), body = $('[data-th]', host);
+  ni.value = val; if (focused){ ni.focus(); try { ni.setSelectionRange(pos, pos); } catch {} }
+  body.scrollTop = prev != null ? prev : body.scrollHeight;
+}
+function sendMessage(){
+  const i = $('#msg-in'), text = i?.value.trim(), c = convo(S.thread); if (!text || !c) return;
+  c.msgs.push({ fromMe: true, text, t: nowLabel() }); i.value = ''; renderAll();
+  const b = $('#thread-host [data-th]'); b.scrollTop = b.scrollHeight; $('#msg-in').focus();
 }
 function closeThread(){
   const v = $('.thread-v'); if (!v) return; v.classList.add('out'); setTimeout(() => { S.thread = null; renderThread(); }, 280);
 }
+function openThread(id){ if (S.sheet) closeSheet(); S.thread = id; renderThread(true); }
 
 /* ===== Sheets ===== */
 const formSec = (h, body, f) => `${h ? `<div class="sec-h">${h}</div>` : '<div style="height:16px"></div>'}<div class="group">${body}</div>${f ? `<div class="sec-f">${f}</div>` : ''}`;
+const kv = (k, v) => `<div class="rw"><span>${k}</span><span class="grow"></span><span class="val">${esc(v)}</span></div>`;
+function sweepCard(s){
+  const joined = inSweep(s), mine = s.entrants.find(e => e.who === 'You'), drawn = s.status === 'drawn', won = drawn && s.winner === 'You';
+  return `<div class="group scard ${won ? 'wonc' : ''}"><div class="sc-top"><div><b>${esc(s.name)}</b><span>${esc(s.event)} · run by ${esc(s.host)}</span></div><div class="pot"><b>${money(sweepPot(s))}</b><small>POT</small></div></div>
+    <div class="sc-mid">${stack(s.entrants.slice(0, 5).map(e => e.who), 24)}<span>${s.entrants.length} × £1 · <b class="good">no fees</b></span></div>
+    ${s.custom ? `<div class="note-c"><small>Custom · settle by group vote</small>Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>` : ''}
+    ${s.pending && s.pending.length ? `<div class="sec" style="font-size:11px;margin-top:6px">${s.pending.length} invited by text · not in the pot until they join</div>` : ''}
+    ${drawn ? `<div class="winbox"><small class="${won ? 'good' : 'sec'}">${won ? 'You won' : 'Winner'}</small><b>${esc(s.winner)} · ${money(sweepPot(s))}</b>${s.entrants.map(e => `<div class="wr ${e.who === s.winner ? 'good' : 'sec'}"><span>${esc(e.who)}</span><span>${esc(e.pick || '–')}</span></div>`).join('')}</div>`
+      : `${mine && mine.pick ? `<div class="sec" style="font-size:11px;margin-top:10px">You drew <b style="color:var(--label)">${esc(mine.pick)}</b></div>` : ''}
+        <div class="two" style="margin-top:12px">${joined ? `<button class="solid" data-act="draw" data-id="${s.id}">Draw it</button>` : `<button class="solid" data-act="join" data-id="${s.id}">Join · £1</button>`}<button class="ghost" data-act="sweepchat" data-id="${s.id}">Group chat</button></div>`}</div>`;
+}
+function sheetSweeps(){
+  return `<div style="height:16px"></div>${S.sweeps.map(sweepCard).join('') || '<p class="sec" style="text-align:center;padding:40px">No group bets yet</p>'}
+    <div class="sec-f" style="padding-top:4px">Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny.</div>`;
+}
 function sheetAccount(){
   const hist = S.history.slice(0, 30).map(h => `<div class="rw hist"><div class="grow"><b>${esc(h.label)}</b><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.type)} · ${esc(h.match)}</span></div>
     <div class="r"><b class="${h.won ? 'good' : 'bad'}">${h.won ? '+' + money(h.returns) : '-' + money(h.stake)}</b><span>${frac(h.odds)}</span></div></div>`).join('');
-  const sw = S.sweeps.map(s => `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><b style="font-size:13px;font-weight:900;color:var(--brand-text)">${money(s.entrants.length)}</b></div>
-    <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${S.joined.has(s.id) ? `<small class="good" style="font-weight:700;display:flex;gap:4px;align-items:center">${I.seal}You're in — ${esc(S.picks[s.id] || '')}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`).join('');
-  const prof = pl();
+  const sw = S.sweeps.map(s => { const me = s.entrants.find(e => e.who === 'You');
+    return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><b style="font-size:13px;font-weight:900;color:var(--brand-text)">${money(sweepPot(s))}</b></div>
+    <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${me ? `<small class="good" style="font-weight:700;display:flex;gap:4px;align-items:center">${I.seal}You're in${me.pick ? ' — ' + esc(me.pick) : ''}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`; }).join('');
+  const prof = pl(), won = S.history.filter(h => h.won).length;
+  const seg = ['system', 'light', 'dark'].map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('');
   return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', '#A6BE47', 54)}<div><b style="font-size:17px;font-weight:700">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
     ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div><div style="font-size:12px;font-weight:700;margin-top:4px" class="${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`)}
-    ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${S.history.filter(h => h.won).length}</b><span>Won</span></div><div><b>${S.history.length ? Math.round(S.history.filter(h => h.won).length / S.history.length * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
+    ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round(won / S.history.length * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
     ${formSec('Group bets', sw)}
-    ${formSec('Bet history', (S.history.length ? '' : `<div class="rw ter" style="font-size:13px">No bets yet</div>`) + hist + `<button class="rw destr" data-act="reset" style="font-size:17px">Reset demo</button>`)}`;
+    ${formSec('Bet history', (S.history.length ? '' : `<div class="rw ter" style="font-size:13px">No bets yet</div>`) + hist + `<button class="rw destr" data-act="reset" style="font-size:17px">Reset demo</button>`)}
+    ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Appearance">${seg}</div></div>`, 'Demo only. The iOS app follows the system setting.')}`;
 }
 function sheetSweep(id){
-  const s = S.sweeps.find(x => x.id === id), joined = S.joined.has(id);
-  const kv = (k, v) => `<div class="rw"><span>${k}</span><span class="grow"></span><span class="val">${esc(v)}</span></div>`;
-  const runners = joined
-    ? `<div class="rw good" style="font-size:13px;font-weight:700">Your pick: ${esc(S.picks[id] || '')}</div>`
-    : s.runners.map(r => `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`).join('');
+  const s = S.sweeps.find(x => x.id === id), me = s.entrants.find(e => e.who === 'You'), drawn = s.status === 'drawn';
+  const runners = drawn ? `<div class="rw" style="font-size:13px;font-weight:700"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
+    : me ? `<div class="rw good" style="font-size:13px;font-weight:700">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span style="color:var(--brand-text);font-weight:600">Draw it</span></button>`
+    : s.runners.map(r => `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`).join('')
+      + `<button class="rw" data-act="join" data-id="${id}"><span style="color:var(--brand-text);font-weight:600">Join · £1, draw at random</span></button>`;
   return `<div style="height:0"></div>
-    ${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(s.entrants.length)) + kv('Status', s.status[0].toUpperCase() + s.status.slice(1)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
+    ${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', s.status[0].toUpperCase() + s.status.slice(1)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
     ${formSec('Runners', runners)}
-    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e, 28)}<span>${esc(e)}</span></div>`).join(''))}`;
+    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="val" style="font-size:13px">${esc(e.pick)}</span>` : ''}</div>`).join(''))}
+    ${formSec('', `<button class="rw" data-act="sweepchat" data-id="${id}"><span style="color:var(--brand-text);font-weight:600">Group chat</span></button>`)}`;
 }
 function sheetNewBet(){
   const n = S.newBet, ev = D.sweepEvents[n.event];
   const q = n.custom
     ? `<div class="rw"><input type="text" data-in="question" placeholder="Your question" value="${esc(n.question)}" autocomplete="off"></div>
        <div class="rw"><input type="text" data-in="draftResp" placeholder="Answer option" value="${esc(n.draftResp)}" autocomplete="off"><button class="lnk" data-act="addresp">Add</button></div>
-       ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}`
+       ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}
+       <div class="rw" style="font-size:11px;color:var(--label2)">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
     : `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.event)}</span>${I.updown}<select data-in="event" aria-label="Event">${D.sweepEvents.map((e, i) => `<option value="${i}" ${i === n.event ? 'selected' : ''}>${esc(e.event)}</option>`).join('')}</select></label>
        <div class="rw" style="font-size:11px;color:var(--label2)">Runners: ${esc(ev.runners.join(' · '))}</div>`;
-  const can = n.custom ? n.responses.length && n.question : true;
   return `${formSec('Name', `<div class="rw"><input type="text" data-in="name" placeholder="e.g. Office sweep" value="${esc(n.name)}" autocomplete="off"></div>`)}
     ${formSec('Question', `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}`)}
-    ${formSec('Invite friends', D.allFriends.map(f => `<button class="rw" data-act="invite" data-who="${f}">${avatar(f, 30)}<span class="grow">${f}</span><span style="font-size:22px;color:${n.invited.has(f) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`).join('')
+    ${formSec('Invite friends', D.allFriends.map(f => `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span style="font-size:22px;color:${n.invited.has(f) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`).join('')
       + `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>`
-      + n.phones.map((p, i) => `<div class="rw" style="font-size:13px">${I.phone}<span class="grow">${esc(p)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:20px" aria-label="Remove ${esc(p)}">${I.xfill}</button></div>`).join(''))}
-    ${formSec('', `<button class="rw cta" data-act="create" ${can ? '' : 'disabled'}>Create group bet</button>`, '£1 flat entry · the whole pot goes to the winner · 0% fees.')}`;
+      + (n.phoneErr ? `<div class="rw bad" style="font-size:12px" role="alert">${esc(n.phoneErr)}</div>` : '')
+      + n.phones.map((p, i) => `<div class="rw" style="font-size:13px">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:20px" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`).join(''),
+      'Invited by text · not in the pot until they join.')}
+    ${formSec('', `<button class="rw cta" data-act="create">Create group bet · £1</button>`, '£1 flat entry · the whole pot goes to the winner · 0% fees.')}`;
+}
+function sheetShare(){
+  const sh = S.share;
+  return `<div class="shline"><small>Sharing</small><b>${esc(sh.line)}</b></div>
+    <div class="shgrid">${S.convos.map(c => `<button data-act="shareto" data-id="${esc(c.id)}">${convoAvatar(c)}<span>${esc(c.who.length > 14 ? c.who.slice(0, 13) + '…' : c.who)}</span></button>`).join('')}</div>`;
 }
 function sheetGraph(){
   const h = pmHistory(S.sheet.fx); S.sheet.h = h;
@@ -680,24 +933,32 @@ function sheetGraph(){
     <canvas id="chart" role="img" aria-label="Price history for ${esc(h.fx.match)}. Drag to scrub."></canvas>
     <div id="legend">${h.fx.sels.map((s, i) => `<div class="lg"><i style="background:${PMC[i % PMC.length]}"></i><span>${esc(s.name)}</span><b data-li="${i}" style="color:${PMC[i % PMC.length]}"></b></div>`).join('')}</div></div>`;
 }
+const SHEETS = {
+  account: { title: 'Account', left: 'Back', label: 'Account' },
+  newbet:  { title: 'New group bet', left: 'Cancel', label: 'New group bet' },
+  graph:   { title: '', right: 'Done', label: 'Price history' },
+  sweeps:  { title: 'Group bets', left: 'New', leftAct: 'newbet', right: 'Done', label: 'Group bets' },
+  share:   { title: 'Send to', right: 'Done', label: 'Share bet', half: true }
+};
 function sheetShell(){
-  const sh = S.sheet, nav = sh.nav || [];
-  const cfg = { account: { title: 'Account', left: 'Back', right: '' }, newbet: { title: 'New group bet', left: 'Cancel', right: '' }, graph: { title: '', left: '', right: 'Done' } }[sh.type];
-  const body = sh.type === 'account' ? sheetAccount() : sh.type === 'newbet' ? sheetNewBet() : sheetGraph();
+  const sh = S.sheet, nav = sh.nav || [], cfg = SHEETS[sh.type];
+  const body = { account: sheetAccount, newbet: sheetNewBet, graph: sheetGraph, sweeps: sheetSweeps, share: sheetShare }[sh.type]();
   const pushed = nav.length ? `<div class="push sheet-pushed" style="${sh.noAnim ? 'animation:none' : ''}"><div class="nav"><button class="nb l" data-act="subback">${I.chevL}${cfg.title}</button><h2>${esc(S.sweeps.find(s => s.id === nav[0])?.name || '')}</h2><span></span></div><div class="sheet-body" data-skeep="push">${sheetSweep(nav[0])}</div></div>` : '';
-  return `<div class="nav" data-grab><span class="l">${cfg.left ? `<button class="nb" data-act="close">${cfg.left}</button>` : ''}</span><h2>${cfg.title}</h2><span class="r">${cfg.right ? `<button class="nb b" data-act="close">${cfg.right}</button>` : ''}</span></div>
+  return `<div class="nav" data-grab><span class="l">${cfg.left ? `<button class="nb" data-act="${cfg.leftAct || 'close'}">${cfg.left}</button>` : ''}</span><h2>${cfg.title}</h2><span class="r">${cfg.right ? `<button class="nb b" data-act="close">${cfg.right}</button>` : ''}</span></div>
     <div class="sheet-body" data-skeep="main">${body}</div>${pushed}`;
 }
-function renderSheet(fromAll){
+function renderSheet(){
   const host = $('#sheets');
   if (!S.sheet){ if (!host.dataset.closing) host.innerHTML = ''; return; }
-  let sheet = $('.sheet', host);
+  if (host.dataset.closing) return;   // mid dismiss animation: leave it alone
+  let sheet = $('.sheet', host); const cfg = SHEETS[S.sheet.type];
   if (!sheet){
-    host.innerHTML = `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${{account:'Account',newbet:'New group bet',graph:'Price history'}[S.sheet.type]}"></div>`;
+    host.innerHTML = `<div class="scrim"></div><div class="sheet ${cfg.half ? 'half' : ''}" role="dialog" aria-modal="true" aria-label="${cfg.label}"></div>`;
     sheet = $('.sheet', host); sheet.innerHTML = sheetShell();
     requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add('in'); $('.scrim', host).classList.add('in'); }));
-    afterSheet(); focusFirst(sheet); return;
+    afterSheet(); setTimeout(() => $('.nb', sheet)?.focus({ preventScroll: true }), 60); return;
   }
+  sheet.classList.toggle('half', !!cfg.half); sheet.setAttribute('aria-label', cfg.label);
   const keep = {}; $$('[data-skeep]', sheet).forEach(e => keep[e.dataset.skeep] = e.scrollTop);
   const f = document.activeElement, fk = f?.dataset?.in, pos = f?.selectionStart;
   sheet.innerHTML = sheetShell();
@@ -705,7 +966,6 @@ function renderSheet(fromAll){
   if (fk){ const el = $(`[data-in="${fk}"]`, sheet); if (el){ el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
   S.sheet.noAnim = true; afterSheet();
 }
-function focusFirst(sheet){ setTimeout(() => $('.nb', sheet)?.focus({ preventScroll: true }), 60); }
 function openSheet(type, extra = {}){
   S.sheet = { type, nav: [], ...extra }; if (type === 'newbet') S.newBet = newDraft(); $('#sheets').dataset.closing = ''; renderSheet();
 }
@@ -715,6 +975,7 @@ function closeSheet(){
   setTimeout(() => { S.sheet = null; host.dataset.closing = ''; host.innerHTML = ''; }, 400);
 }
 function afterSheet(){ if (S.sheet?.type === 'graph') drawChart(); }
+function shareBet(data){ S.share = data; openSheet('share'); }
 
 /* Drag-to-dismiss on the nav bar (swipe down) */
 (() => {
@@ -774,38 +1035,62 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, d = t.dataset;
+  const refresh = () => { if (S.sheet) S.sheet.noAnim = true; renderAll(); };
   switch (a){
     case 'tab': goPage(+d.i); break;
     case 'sport': S.sport = d.v; renderAll(); { const f = $('[data-keep=feed]'); if (f) f.scrollTop = 0; const c = $(`.chip[data-v="${CSS.escape(d.v)}"]`); c?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } break;
     case 'bet': { const fx = fixture(d.fx), sel = fx.sels.find(s => s.name === d.sn); placeBet(d.fx, sel); } break;
+    case 'like': S.liked.has(d.fx) ? S.liked.delete(d.fx) : S.liked.add(d.fx); renderAll(); break;
+    case 'share': { const fx = fixture(d.fx), s = fx.sels[Math.min(fx.target, fx.sels.length - 1)]; shareBet({ matchId: fx.id, selection: s.name, match: fx.match, odds: s.odds, line: s.line }); } break;
+    case 'sharef': { const b = D.friendsFeed[+d.i]; shareBet({ matchId: b.matchId, selection: b.selection, match: b.match, odds: b.odds, line: b.line }); } break;
+    case 'shareto': {
+      const c = convo(d.id), sh = S.share; if (!c || !sh) break;
+      c.msgs.push({ fromMe: true, kindBet: true, matchId: sh.matchId, selection: sh.selection, match: sh.match, odds: sh.odds, line: sh.line, text: '', t: nowLabel() });
+      toast('Sent to ' + c.who); closeSheet(); renderAll(); } break;
     case 'clear': clearSlip(); break;
     case 'rm': removeBet(d.id); break;
     case 'place': runSimulation(); break;
     case 'account': openSheet('account'); break;
+    case 'sweeps': openSheet('sweeps'); break;
     case 'graph': chartPos = 89; openSheet('graph', { fx: d.fx }); break;
     case 'newbet': openSheet('newbet'); break;
     case 'close': closeSheet(); break;
     case 'sweep': S.sheet.nav = [d.id]; S.sheet.noAnim = false; renderSheet(); break;
     case 'subback': { const p = $('.sheet-pushed'); if (p){ p.classList.add('out'); setTimeout(() => { S.sheet.nav = []; renderSheet(); }, 280); } } break;
-    case 'join': joinSweep(d.id, d.r); S.sheet.noAnim = true; renderAll(); break;
+    case 'join': joinSweep(d.id, d.r); refresh(); break;
+    case 'draw': drawSweep(d.id); refresh(); break;
+    case 'sweepchat': { const cid = sweepChat(d.id); renderAll(); if (cid) openThread(cid); } break;
+    case 'theme': setTheme(d.v); refresh(); break;
     case 'reset': resetDemo(); break;
+    case 'fx': S.expanded = (d.id && S.expanded !== d.id) ? d.id : null; renderAll(); break;
+    case 'organise': organiseParty(d.id); renderAll(); break;
+    case 'going': toggleGoing(d.id); renderAll(); break;
+    case 'partychat': { const cid = partyChat(d.id); renderAll(); if (cid) openThread(cid); } break;
     case 'copy': { const b = D.friendsFeed[+d.i], fx = fixture(b.matchId), sel = fx?.sels.find(s => s.name === b.selection) || { name: b.selection, odds: b.odds, line: b.line }; placeBet(b.matchId, sel); } break;
-    case 'thread': S.thread = d.id; renderThread(true); break;
+    case 'thread': openThread(d.id); break;
     case 'back': closeThread(); break;
     case 'chatbet': placeBet(d.fx, { name: d.sn, odds: +d.o, line: d.l }); break;
     case 'custom': S.newBet.custom = !S.newBet.custom; renderSheet(); break;
     case 'invite': S.newBet.invited.has(d.who) ? S.newBet.invited.delete(d.who) : S.newBet.invited.add(d.who); renderSheet(); break;
     case 'addresp': {
       const n = S.newBet, v = n.draftResp.replace(/\s+/g, ' ').trim(); if (!v) break;
-      if (n.responses.some(r => r.toLowerCase() === v.toLowerCase())){ toast('Already added'); n.draftResp = ''; renderSheet(); break; }
+      if (n.responses.some(r => r.toLowerCase() === v.toLowerCase())){ toast('Already added'); break; }
       if (n.responses.length >= 8){ toast('Eight answers max'); break; }
       n.responses.push(v); n.draftResp = ''; renderSheet(); } break;
     case 'rmresp': S.newBet.responses.splice(+d.i, 1); renderSheet(); break;
-    case 'addphone': { const v = S.newBet.draftPhone.trim(); if (v){ S.newBet.phones.push(v); S.newBet.draftPhone = ''; renderSheet(); } } break;
+    case 'addphone': {
+      const n = S.newBet, v = n.draftPhone.trim();
+      if (!v) n.phoneErr = 'Enter a number first';
+      else { const key = normalisePhone(v);
+        if (!key) n.phoneErr = "That doesn't look like a phone number";
+        else if (n.phones.some(p => p.key === key)) n.phoneErr = 'Already invited';
+        else { n.phones.push({ display: v, key }); n.draftPhone = ''; n.phoneErr = ''; } }
+      renderSheet(); } break;
     case 'rmphone': S.newBet.phones.splice(+d.i, 1); renderSheet(); break;
-    case 'create': createGroupBet(); closeSheet(); renderAll(); break;
+    case 'create': if (createGroupBet()){ closeSheet(); renderAll(); } else renderSheet(); break;
   }
 });
+document.addEventListener('submit', e => { if (e.target.id === 'composer'){ e.preventDefault(); sendMessage(); } });
 document.addEventListener('input', e => {
   const r = e.target;
   if (r.matches('input[type=range]')){
@@ -817,7 +1102,7 @@ document.addEventListener('input', e => {
   if (k === 'event'){ S.newBet.event = +r.value; renderSheet(); } else S.newBet[k] = r.value;
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ if (S.sheet) closeSheet(); else if (S.thread) closeThread(); }
+  if (e.key === 'Escape'){ if (S.sheet) closeSheet(); else if (S.expanded){ S.expanded = null; renderAll(); } else if (S.thread) closeThread(); }
   if (e.key === 'Enter' && e.target.matches?.('[data-in=draftResp]')){ e.preventDefault(); $('[data-act=addresp]')?.click(); }
   if (e.key === 'Enter' && e.target.matches?.('[data-in=draftPhone]')){ e.preventDefault(); $('[data-act=addphone]')?.click(); }
 });
@@ -828,7 +1113,7 @@ let pageT;
 $('#pager').addEventListener('scroll', () => {
   clearTimeout(pageT); pageT = setTimeout(() => {
     const p = $('#pager'), i = Math.round(p.scrollLeft / p.clientWidth);
-    if (i !== S.page){ S.page = i; renderBar(); blobTarget = TEAM[i]; }
+    if (i !== S.page){ S.page = i; renderBar(); teamTarget = TEAM[i]; }
   }, 60);
 }, { passive: true });
 addEventListener('resize', () => { const p = $('#pager'); p.scrollLeft = S.page * p.clientWidth; fit(); });
@@ -842,38 +1127,58 @@ function fit(){
   box.style.width = 393 * s + 'px'; box.style.height = 852 * s + 'px'; dev.style.transform = `scale(${s})`;
 }
 
-/* ===== Blob background (BlobBackground.swift) ===== */
+/* ===== Background: domain-warped noise wash, CSS-blurred, with grain (from the original web build) ===== */
 const TEAM = [[166,190,71],[61,147,166],[63,146,114],[122,134,204]];   // per page: For You / Betslip / Fixtures / Friends
-let blobTarget = TEAM[0], blobCur = TEAM[0].slice();
-const WASH = [[63,146,114],[122,134,204],[61,147,166],[138,164,224]].map(c => c.map(v => v / 255));
-const hash = (ix, iy) => { let n = (Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1)) >>> 0; n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d) >>> 0; n = Math.imul(n ^ (n >>> 12), 0x297a2d39) >>> 0; n = (n ^ (n >>> 15)) >>> 0; return n / 4294967295; };
+let teamTarget = TEAM[0];
+const WASH = [[63,146,114],[122,134,204],[61,147,166],[138,164,224]];
+const BG_L = [252,244,246], BG_D = [4,4,3];
+const cur = [WASH[0].slice(), WASH[2].slice(), TEAM[0].slice()], tgt = [WASH[0].slice(), WASH[2].slice(), TEAM[0].slice()];
+let bgCur = (isDark() ? BG_D : BG_L).slice();
+const hash = (ix, iy) => { let n = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1); n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); n ^= n >>> 15; return (n >>> 0) / 4294967296; };
 const fade = t => t * t * (3 - 2 * t);
 function noise2(x, y){ const ix = Math.floor(x), iy = Math.floor(y), fx = fade(x - ix), fy = fade(y - iy); const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
 function fbm(x, y){ let v = 0, amp = .5, f = 1; for (let i = 0; i < 4; i++){ v += amp * noise2(x * f, y * f); f *= 2; amp *= .5; } return v / .9375; }
 const sstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-function ringStop(ts, phase){ const ph = (Math.sin(ts * .03 + phase * 2.1) + 1) / 2 * (WASH.length - 1), i0 = Math.floor(ph), i1 = Math.min(i0 + 1, WASH.length - 1), k = ph - i0; return WASH[i0].map((v, j) => v * (1 - k) + WASH[i1][j] * k); }
-const blobCtx = $('#blob').getContext('2d'), W = 48, H = 96, img = blobCtx.createImageData(W, H);
+const blobCtx = $('#blob').getContext('2d'), W = 64, H = 132, img = blobCtx.createImageData(W, H), data = img.data;
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
-function paintBlob(){
-  const t = Date.now() / 1000 - 978307200, dark = isDark();
-  const bg = dark ? [4, 4, 3] : [252, 244, 246];
-  blobCur = blobCur.map((v, i) => v + (blobTarget[i] - v) * .08);
-  const team = blobCur.map(v => v / 255), s0 = ringStop(t, 0), s1 = ringStop(t, 1), d = img.data;
-  for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++){
-    const o = (iy * W + ix) * 4, edge = sstep(.52, .72, fbm(ix * .09, iy * .09 + t * .07));
-    if (edge > .02){
-      for (let j = 0; j < 3; j++){ const v = s0[j] * (1 - edge) * .5 + s1[j] * (.5 + edge * .2) + team[j] * edge * .45; d[o + j] = Math.min(1, Math.max(0, v * edge)) * 255; }
-    } else { d[o] = bg[0]; d[o + 1] = bg[1]; d[o + 2] = bg[2]; }
-    d[o + 3] = 255;
+function paintBlob(ts){
+  const t = ts * .00007;
+  for (let s = 0; s < 2; s++){
+    const ph = (Math.sin(ts * .00003 + s * 2.1) + 1) / 2 * (WASH.length - 1), i0 = Math.floor(ph), i1 = Math.min(i0 + 1, WASH.length - 1), k = ph - i0;
+    for (let i = 0; i < 3; i++) tgt[s][i] = WASH[i0][i] + (WASH[i1][i] - WASH[i0][i]) * k;
+  }
+  tgt[2] = teamTarget;
+  for (let s = 0; s < 3; s++) for (let i = 0; i < 3; i++) cur[s][i] += (tgt[s][i] - cur[s][i]) * .05;
+  const dark = isDark(), want = dark ? BG_D : BG_L;
+  for (let i = 0; i < 3; i++) bgCur[i] += (want[i] - bgCur[i]) * .12;
+  const bR = bgCur[0], bG = bgCur[1], bB = bgCur[2], strength = dark ? .62 : .56;
+  let p = 0;
+  for (let y = 0; y < H; y++){
+    const ny = y / H * 3.1;
+    for (let x = 0; x < W; x++, p += 4){
+      const nx = x / W * 1.7, wx = fbm(nx * 1.25 + t, ny * 1.25), wy = fbm(nx * 1.25 + 4.7, ny * 1.25 - t * .85), v = fbm(nx + wx * 1.9 + t * .6, ny + wy * 1.9);
+      const a = sstep(.50, .74, v) * strength;
+      if (a > 0){
+        const tt = sstep(.50, .86, v); let r, g, b;
+        if (tt < .5){ const k = tt * 2; r = cur[0][0] + (cur[1][0] - cur[0][0]) * k; g = cur[0][1] + (cur[1][1] - cur[0][1]) * k; b = cur[0][2] + (cur[1][2] - cur[0][2]) * k; }
+        else { const k = (tt - .5) * 2; r = cur[1][0] + (cur[2][0] - cur[1][0]) * k; g = cur[1][1] + (cur[2][1] - cur[1][1]) * k; b = cur[1][2] + (cur[2][2] - cur[1][2]) * k; }
+        const core = sstep(.78, .90, v) * (dark ? .35 : .22);
+        r += (255 - r) * core; g += (255 - g) * core; b += (255 - b) * core;
+        data[p] = bR + (r - bR) * a; data[p + 1] = bG + (g - bG) * a; data[p + 2] = bB + (b - bB) * a;
+      } else { data[p] = bR; data[p + 1] = bG; data[p + 2] = bB; }
+      data[p + 3] = 255;
+    }
   }
   blobCtx.putImageData(img, 0, 0);
 }
-let lastBlob = 0;
-function loop(ts){ if (ts - lastBlob > 1000 / 24){ lastBlob = ts; paintBlob(); } if (!reduceMotion) requestAnimationFrame(loop); }
+function loop(ts){ paintBlob(ts); if (!reduceMotion) requestAnimationFrame(loop); }
+const grainSVG = f => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
 
 /* ===== Boot ===== */
 const q = new URLSearchParams(location.search).get('theme'); if (q === 'dark' || q === 'light') document.documentElement.dataset.theme = q;
-rebuildFeed(); renderAll(); fit(); paintBlob(); requestAnimationFrame(loop);
+rebuildFeed(); renderAll(); fit(); $('#grain').style.backgroundImage = grainSVG(1.2);
+requestAnimationFrame(loop);
+{ const f = $('#fixscroll'); if (f) f.scrollTop = f.scrollHeight; }   // run-in map starts at the next fixture (bottom)
 </script>
 </body>
 </html>
