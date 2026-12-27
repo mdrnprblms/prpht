@@ -10,6 +10,11 @@
     pending.replaceChildren(...(rows.length ? rows.map(card) : [el('p', 'Nothing is waiting.')]));
     const reports = await API.rpc('admin_reports');
     document.getElementById('reports').replaceChildren(...(reports.length ? reports.map(report) : [el('p', 'No open reports.')]));
+    const current = await API.rpc('current_nda'), signed = await API.rpc('admin_signatures');
+    if (current) document.querySelector('#nda textarea').value = current.body;
+    document.getElementById('signatures').replaceChildren(...(signed.length
+      ? signed.map(s => el('p', `${s.full_name} · ${s.email} · version ${s.version} · ${new Date(s.signed_at).toLocaleString('en-GB')}`))
+      : [el('p', 'Nobody has signed yet.')]));
   }
   function card(e){
     const box = el('div', ''); box.className = 'ev';
@@ -53,6 +58,13 @@
       await API.rpc('admin_create_event', { p_sport: f.sport.value, p_title: f.title.value, p_start: new Date(f.start.value).toISOString(), p_runners: runners });
       form.reset(); say('Event added.');
     } catch (err){ say(err.message); }
+  });
+
+  document.getElementById('nda').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (!confirm('Publish this wording? New joiners must sign it before their invite code works.')) return;
+    try { await API.rpc('admin_publish_nda', { p_body: ev.target.elements.body.value }); say('Agreement published.'); await load(); }
+    catch (err){ say(err.message); }
   });
 
   if (!API.restore()) say('Sign in on the app first, then come back.');

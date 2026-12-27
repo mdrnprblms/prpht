@@ -26,6 +26,15 @@
   <section><h2>Waiting for a result</h2><div id="pending"></div></section>
   <section><h2>Reports</h2><div id="reports"></div></section>
   <section>
+    <h2>Non-disclosure agreement</h2>
+    <form id="nda">
+      <label>Wording. Nobody new can join until this is published. Publishing again makes a new version.
+        <textarea name="body" rows="10" required minlength="50"></textarea></label>
+      <p><button type="submit">Publish agreement</button></p>
+    </form>
+    <div id="signatures"></div>
+  </section>
+  <section>
     <h2>Add an event</h2>
     <form id="add">
       <label>Sport<select name="sport">
@@ -41,6 +50,6 @@
   </section>
 </main>
 <script src="../app/api.js?v=3"></script>
-<script src="../app/admin.js?v=6"></script>
+<script src="../app/admin.js?v=8"></script>
 </body>
 </html>

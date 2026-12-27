@@ -31,6 +31,25 @@
     save(await call('/auth/v1/verify', { type: 'email', email, token: f.code.value.trim() }));
     await enter();
   });
+  /* A code does nothing until the NDA is signed; the database checks that too. */
+  let nda = null;
+  async function beforeJoining(){
+    nda = await rpc('current_nda');
+    if (!nda){ show('none'); return fail(new Error('Joining is not open yet. Try again later.')); }
+    if (!nda.signed){ document.getElementById('nda-text').textContent = nda.body; return show('nda'); }
+    let code; try { code = localStorage.getItem('prpht-invite'); } catch {}
+    if (code) $f('join').elements.invite.value = code;
+    show('join');
+  }
+  onSubmit('nda', async f => {
+    await rpc('sign_nda', { p_version: nda.version, p_name: f.signed.value, p_agree: f.agree.checked });
+    await beforeJoining();
+  });
+  gate.querySelector('[data-copy-nda]').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([nda.body], { type: 'text/plain' }));
+    a.download = 'prpht-agreement.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   onSubmit('join', async f => {
     await rpc('join_beta', { p_code: f.invite.value, p_username: f.username.value, p_display: f.display.value, p_born: f.born.value });
     await enter();
@@ -38,15 +57,15 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=6`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'invites']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=8`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
 
   async function enter(){
     me = await rpc('my_account');
-    if (!me) return show('join');
+    if (!me) return beforeJoining();
     if (me.suspended){ show('none'); return fail(new Error('This account is suspended.')); }
     await rpc('claim_allowance'); me = await rpc('my_account');
     gate.hidden = true;
@@ -61,6 +80,7 @@
     renderAll();
     await resume().catch(e => toast(e.message));
     await social.start(me.username).catch(e => toast(e.message));
+    rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
 
   async function refresh(){

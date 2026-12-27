@@ -1,0 +1,78 @@
+/* WhatsApp and text invites for group bets and sweeps. Messages go from the sender's own phone:
+   the app only opens WhatsApp or Messages with the words filled in. Loaded after main.js. */
+let setInviteCode;
+(() => {
+  const drafts = new Map();       // wording the sender has changed, by sweep id
+  let justMade = null, justPhones = [], code = null;
+  // The beta passes in the sender's code; the demo has none.
+  setInviteCode = c => { code = c; };
+
+  function wagerLine(s){
+    const pick = s.entrants.find(e => e.who === 'You')?.pick;
+    if (s.custom) return pick ? `I say “${pick}” to “${s.event}”.` : `I wager I know the answer to this: ${s.event}`;
+    if (!pick) return `I wager I can call ${s.event} better than you.`;
+    return pick === 'Draw' ? `I wager that ${s.event} ends in a draw.` : `I wager that ${pick} wins ${s.event}.`;
+  }
+  const line = s => drafts.get(s.id) ?? wagerLine(s);
+
+  // Everything sits after the #, so the wording is never sent to the web server.
+  const joinLink = (s, wager) => new URL('../join/', location.href).href + '#' + new URLSearchParams({ w: wager, e: s.event, ...(code && { c: code }) });
+  const message = (s, wager = line(s)) => `${wager.trim()}\nPut your money where your mouth is (£1, pretend money): ${joinLink(s, wager.trim())}`
+    + (code ? `\nInvite code: ${code} (you sign a short NDA before it works)` : '');
+
+  // number: digits with country code, or empty to choose the person in the other app
+  const whatsapp = (text, number = '') => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  const sms = (text, number = '') => `sms:${number ? '+' + number : ''}?&body=${encodeURIComponent(text)}`;
+
+  function links(s, number = '', label = ''){
+    const text = message(s);
+    const row = (kind, href, words) => `<a class="rw inv" data-kind="${kind}" data-n="${number}" href="${esc(href)}"${kind === 'wa' ? ' target="_blank" rel="noopener"' : ''}><span>${words}</span></a>`;
+    return row('wa', whatsapp(text, number), label ? `WhatsApp ${esc(label)}` : 'Send by WhatsApp')
+      + row('sms', sms(text, number), label ? `Text ${esc(label)}` : 'Send by text');
+  }
+
+  function section(s, phones = []){
+    if (s.status === 'drawn') return '';
+    const words = `<div class="rw"><textarea data-wager="${esc(s.id)}" rows="3" maxlength="200" aria-label="Your wager">${esc(line(s))}</textarea></div>`;
+    const numbers = phones.map(p => links(s, p.key, p.display)).join('');
+    return `<div data-invite-for="${esc(s.id)}">${formSec('Invite a friend', words + numbers + links(s)
+      + `<button class="rw inv" data-copy="${esc(s.id)}"><span>Copy message</span></button>`,
+      'Sent from your own phone, with a link to join. prpht does not send or keep the message.')}</div>`;
+  }
+
+  const sweep = id => S.sweeps.find(x => x.id === id);
+
+  const baseSweep = sheetSweep;
+  sheetSweep = id => { const s = sweep(id); return baseSweep(id) + (s ? section(s) : ''); };
+
+  // Straight after creating a group bet, offer to send it, including to any numbers just added.
+  SHEETS.invite = { title: 'Send the invite', right: 'Done', label: 'Send the invite',
+    body: () => sweep(justMade) ? section(sweep(justMade), justPhones) : '' };
+  const baseCreate = createGroupBet;
+  createGroupBet = () => {
+    const phones = S.newBet.phones.slice();
+    if (!baseCreate()) return false;
+    justMade = S.sweeps[0].id; justPhones = phones;
+    setTimeout(() => { if (!S.sheet) openSheet('invite'); }, 450);   // once the form has slid away
+    return true;
+  };
+
+  document.addEventListener('input', e => {
+    const box = e.target.closest?.('[data-wager]'); if (!box) return;
+    const s = sweep(box.dataset.wager); if (!s) return;
+    drafts.set(s.id, box.value);
+    const text = message(s);
+    box.closest('[data-invite-for]').querySelectorAll('a[data-kind]').forEach(a =>
+      a.href = (a.dataset.kind === 'wa' ? whatsapp : sms)(text, a.dataset.n));
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    const s = sweep(b.dataset.copy); if (!s) return;
+    navigator.clipboard.writeText(message(s)).then(() => toast('Message copied'), () => toast('Could not copy'));
+  });
+
+  const style = document.createElement('style');
+  style.textContent = `.rw textarea{flex:1;min-width:0;border:0;background:transparent;outline:0;resize:none;font:inherit;font-size:16px;color:inherit;padding:0}
+    a.rw.inv{text-decoration:none}.rw.inv>span{color:var(--brand-text)}`;
+  document.head.appendChild(style);
+})();
