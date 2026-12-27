@@ -1,0 +1,292 @@
+/* Beta only: real friends, chat and head to head in place of the demo's made-up ones.
+   It reuses the demo's screens, replacing the functions that fed them. */
+function useServerSocial(rpc, refresh){
+  let box = { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] };
+  let chat = { id: null, msgs: [] }, seen = null, painted = '';
+  const say = e => toast(e instanceof TypeError ? 'No connection. Try again.' : cap(e.message));
+  const friend = id => box.friends.find(f => f.id === id);
+  const match = id => box.matches.find(m => m.id === id);
+  const title = m => GAMES[m.game].title;
+  const open = m => m.status === 'invited' || m.status === 'active';
+  const myMove = m => (m.status === 'invited' && !m.challenger) || (m.status === 'active' && m.score == null);
+  const timeLeft = m => { const h = (new Date(m.deadline) - Date.now()) / 36e5; return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`; };
+  const face = (name, size) => disc(name.slice(0, 1).toUpperCase(), '#A6BE47', size);
+  const clock = iso => new Date(iso).toLocaleString('en-GB', new Date(iso).toDateString() === new Date().toDateString()
+    ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
+  const state = m => m.status === 'invited' ? (m.challenger ? `Waiting for ${m.with_name} to accept` : 'Waiting for your answer')
+    : m.status === 'active' ? (m.score == null ? `Your turn · ${timeLeft(m)}` : `Waiting for ${m.with_name}`)
+    : m.status === 'settled' ? (m.result === 'won' ? `You won ${money(m.stake * 2 / 100)}` : m.result === 'lost' ? `${m.with_name} won` : 'Tie. Stakes returned')
+    : { declined: 'Declined', cancelled: 'Cancelled', expired: 'Time ran out. No one lost anything' }[m.status];
+
+  FRIEND_BETS.length = 0; S.convos = [];                 // the made-up friends go
+  shareBet = () => toast('Sharing bets is coming with group bets.');
+  $('#fr-feed').style.display = 'none';
+  Object.assign($('#fr-msgs').style, { flex: '1', height: 'auto', minHeight: '0' });
+  $('#p3').style.paddingTop = 'var(--safe-top)';
+
+  /* ---- Friends page ---- */
+  const small = (act, id, label, cls = '') => `<button class="gb ${cls}" data-soc="${act}" data-id="${id}">${label}</button>`;
+  const person = (p, buttons) => `<div class="convo" data-key="p${p.id}">${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>${buttons}</div>`;
+  const head = t => `<div class="msg-h"><small>${t}</small></div>`;
+  const lastLine_ = f => f.last_at == null ? 'Say hello' : f.match_id ? 'Head to head challenge' : f.deleted ? 'Message deleted' : (f.mine ? 'You: ' : '') + f.body;
+  renderFriends = function(){
+    const waiting = box.matches.filter(m => open(m) && myMove(m));
+    morph($('#fr-msgs'), `<div class="msg-h"><small>FRIENDS</small><span>${pushButton()}<button class="gb" data-soc="pick">+ Game</button></span></div>
+      <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>
+      <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
+        ${box.incoming.length ? head('REQUESTS') + box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
+        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div style="padding:4px 14px" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${box.friends.length ? box.friends.map(f => `<button class="convo" data-key="${f.id}" data-soc="thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
+          ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`).join('')
+          : `<p class="sec" style="padding:8px 14px;font-size:13px">No friends yet. Add someone by their username. Yours is <b>@${esc(box.username || '')}</b>.</p>`}
+        ${box.outgoing.length ? head('SENT') + box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
+        ${box.blocked.length ? head('BLOCKED') + box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
+      </div></div>`);
+  };
+  const bar = renderBar;
+  renderBar = function(){
+    bar();
+    const n = box.incoming.length + box.friends.reduce((t, f) => t + f.unread, 0) + box.matches.filter(m => open(m) && myMove(m)).length;
+    $('#bar [data-i="3"]')?.classList.toggle('has-news', n > 0);
+  };
+
+  /* ---- Chat ---- */
+  function matchCard(msg){
+    const m = match(msg.match_id);
+    if (!m) return `<div class="sysmsg"><span>An older challenge</span></div>`;
+    const actions = m.status === 'invited' && !m.challenger ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
+      : m.status === 'invited' ? small('cancel', m.id, 'Cancel') : small('match', m.id, m.status === 'active' && m.score == null ? 'Play' : 'View');
+    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${money(m.stake / 100)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
+  }
+  renderThread = function(){
+    const host = $('#thread-host'), f = S.thread && friend(S.thread);
+    if (!f){ host.textContent = ''; return; }
+    const msgs = chat.id === f.id ? chat.msgs : [];
+    const list = msgs.map(m => m.match_id ? matchCard(m)
+      : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><button class="tb" style="text-align:left;${m.mine ? 'background:#A6BE47d9' : ''}" ${m.deleted ? 'disabled' : `data-soc="${m.mine ? 'unsay' : 'reportmsg'}" data-id="${m.id}" title="${m.mine ? 'Delete' : 'Report'}"`}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</button><small class="ts">${clock(m.created_at)}</small></div></div>`).join('');
+    const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== msgs.length;
+    const draft = $('#msg-in')?.value;
+    morph(host, `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
+      <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle'].map(k => `<button class="friend" data-act="challenge" data-who="${f.id}" data-v="${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
+        <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:12px">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
+      <div class="sheet-body" data-key="msgs" data-th data-n="${msgs.length}" style="flex:1;padding:0"><div class="thread">${list}</div></div>
+      <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`);
+    if (draft) $('#msg-in').value = draft;
+    const body = $('[data-th]', host); if (fresh || grew) body.scrollTop = body.scrollHeight;
+  };
+  async function loadThread(){
+    const id = S.thread; if (!id || !friend(id)) return;
+    const msgs = await rpc('thread', { p_with: id });
+    if (S.thread !== id) return;
+    chat = { id, msgs }; renderThread();
+  }
+  openThread = function(id){
+    if (!friend(id)) return toast('Group chats are coming with group bets.');
+    if (S.sheet) closeSheet();
+    S.thread = id; chat = { id, msgs: [] }; renderThread(); loadThread().then(update).catch(say);
+  };
+  sendMessage = async function(){
+    const input = $('#msg-in'), text = input?.value.trim(), to = S.thread; if (!text || !to) return;
+    input.value = '';
+    try { await rpc('send_message', { p_to: to, p_body: text, p_key: crypto.randomUUID() }); await loadThread(); }
+    catch (e){ input.value = text; say(e); }
+    input.focus();
+  };
+
+  /* ---- Head to head ---- */
+  let dealt = null;                                       // which match and step the board shows
+  H2H.matches = [];
+  H2H.friends = () => box.friends;
+  H2H.pick = function(game){
+    if (!box.friends.length){ toast('Add a friend first.'); return goPage(3); }
+    this.picker = { game: game || 'farkle' }; renderOverlays();
+  };
+  H2H.challenge = async function(id, game){
+    this.picker = null; renderOverlays();
+    try {
+      await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID() });
+      toast(`${GAMES[game].title} challenge sent to ${friend(id).name}`);
+      await update(); await loadThread();
+    } catch (e){ /insufficient/.test(e.message) ? toast('Not enough balance for a £1.00 stake') : say(e); }
+  };
+  H2H.play = function(id){ this.openId = +id; dealt = null; deal(match(+id)); renderAll(); };
+  H2H.close = function(){ this.openId = null; dealt = null; renderAll(); };
+
+  const card = c => ({ rank: c % 13 + 1, suit: SUITS[Math.floor(c / 13)] });
+  /* Puts the server's version of the match on the board, unless it is already there. */
+  function deal(m){
+    if (!m) return;
+    const key = [m.id, m.step, m.status, m.score].join();
+    if (dealt === key) return;
+    dealt = key;
+    if (m.game === 'farkle') H2H.farkle = farkleBoard(m); else H2H.blackjack = blackjackBoard(m);
+  }
+  async function move(id, action, keep, step){
+    const v = await rpc('match_play', { p_id: id, p_action: action, p_keep: keep, p_step: step });
+    box.matches = H2H.matches = box.matches.map(m => m.id === id ? v : m);
+    if (v.status !== 'active') refresh().then(renderBalances).catch(() => {});
+    return v;
+  }
+  function blackjackBoard(m){
+    const b = new BlackjackGame(m.with_name, () => {});
+    const show = v => {
+      b.hands = v.cards ? [{ id: 1, cards: v.cards.map(card), stake: 1, doubled: false, stood: v.score != null, low: b.hands[0]?.low ?? new Set() }] : [];
+      b.dealer = (v.their_cards || []).map(card); b.hole = false;
+      b.phase = !v.cards ? (v.status === 'active' ? 'idle' : 'settled') : v.score == null && v.status === 'active' ? 'playerTurn' : 'settled';
+    };
+    let v = m; show(v);
+    const act = async action => {
+      if (b.busy) return;
+      b.phase = 'dealing'; b.note = null; gamesChanged();
+      try { v = await move(v.id, action, null, v.step); } catch (e){ b.note = cap(e.message); }
+      dealt = [v.id, v.step, v.status, v.score].join(); show(v); renderOverlays();
+    };
+    b.deal = () => act('start'); b.hit = () => act('hit'); b.stand = () => act('stand');
+    return b;
+  }
+  function farkleBoard(m){
+    const f = new FarkleGame(() => {});
+    let v = m;
+    const show = () => {
+      f.dice = (v.dice || []).map(n => ({ id: ++f.nextId, face: n })); f.selection = new Set(); f.tumbling = false;
+      f.setAside = v.score ?? v.set_aside ?? 0; f.points = v.score ?? 0;
+      f.phase = !v.dice ? (v.status === 'active' ? 'idle' : 'banked') : v.score == null && v.status === 'active' ? 'choosing' : v.score ? 'banked' : 'farkled';
+    };
+    show();
+    const act = async (action, keep) => {
+      f.note = null; f.tumbling = true; gamesChanged();
+      try { v = await move(v.id, action, keep, v.step); }
+      catch (e){ f.tumbling = false; f.note = cap(e.message); return gamesChanged(); }
+      dealt = [v.id, v.step, v.status, v.score].join();
+      if (action !== 'bank' && v.dice){                   // tumble the new throw into place
+        f.setAside = v.set_aside; f.stream = v.dice; f.drawn = 0; f.phase = 'choosing';
+        await f.throwDice(v.dice.length);
+      }
+      if (v.score != null) show();
+      renderOverlays();
+    };
+    const keep = () => [...f.selection].sort((a, b) => a - b);
+    f.start = () => act('start', null);
+    f.throwOn = () => f.canAct && act('keep', keep());
+    f.bank = () => f.canAct && act('bank', keep());
+    return f;
+  }
+  const farkleView_ = GAME_VIEWS['h2h-farkle'];         // nothing is at stake per point here
+  GAME_VIEWS['h2h-farkle'] = () => farkleView_().replace(/Bank £[\d.]+/, 'Bank').replace(/<div class="worth">[^<]*<\/div>/, '');
+
+  matchHTML = function(){
+    const m = H2H.open; if (!m) return '';
+    const over = !open(m);
+    const side = (name, score, av, lit) => `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${score}</b></div>`;
+    const theirs = over ? (m.their_score == null ? '—' : H2H.scoreText(m, m.their_score)) : m.their_done ? 'Played' : '—';
+    const actions = m.status === 'invited' && !m.challenger ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
+      : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}">Rematch</button>` : '';
+    return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
+      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${money(m.stake / 100)} each · pot ${money(m.stake * 2 / 100)}</span></div></div>
+      <div class="board2">${side('You', H2H.scoreText(m, m.score), '<span class="av me-av">Y</span>', m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
+      <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(state(m))}</b></div>
+      ${actions ? `<div style="display:flex;justify-content:center;gap:8px;padding-bottom:8px">${actions}</div>` : ''}<hr>
+      <div class="mgame vscroll">${m.status === 'invited' ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. Each of you then has 24 hours to play.</p>' : `<div data-game="h2h-${m.game}" data-own></div>`}</div></div>`;
+  };
+  pickerHTML = function(){
+    if (!H2H.picker) return '';
+    const g = H2H.picker.game;
+    return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
+      <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
+        <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
+        <div class="gpick">${['blackjack', 'farkle'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
+        <p>${money(1)} each · winner takes ${money(2)}</p><hr>
+        <div class="flist">${box.friends.map(f => `<button data-act="challenge" data-who="${f.id}" data-v="${g}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`).join('')}</div></div></div>`;
+  };
+
+  /* ---- Keeping up to date ---- */
+  function announce(next){
+    const unread = next.friends.reduce((t, f) => t + f.unread, 0), requests = next.incoming.length;
+    const turns = next.matches.filter(m => open(m) && myMove(m)).map(m => m.id);
+    if (seen){
+      const from = next.friends.find(f => f.unread && f.id !== S.thread);
+      if (turns.some(id => !seen.turns.includes(id))) toast('A head to head is waiting on you.');
+      else if (requests > seen.requests) toast('You have a friend request.');
+      else if (unread > seen.unread && from) toast(`New message from ${from.name}`);
+    }
+    seen = { unread, requests, turns };
+  }
+  async function update(){
+    const next = await rpc('inbox');
+    next.username = box.username;
+    announce(next); box = next; H2H.matches = next.matches;
+    const now = JSON.stringify(next) + Math.floor(Date.now() / 60000);
+    if (now === painted) return;                          // nothing changed, leave the screen alone
+    painted = now;
+    if (S.thread && !friend(S.thread)) S.thread = null;
+    if (H2H.open) deal(H2H.open);
+    renderFriends(); renderBar(); renderThread(); if (H2H.open || H2H.picker) renderOverlays();
+  }
+  let ticks = 0;
+  setInterval(() => {
+    if (document.hidden || H2H.open?.status === 'active' && H2H.open.score == null) return;
+    ticks++;
+    if (S.thread) loadThread().then(update).catch(() => {});
+    else if (H2H.open || ticks % 2 === 0) update().catch(() => {});
+  }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) update().catch(() => {}); });
+
+  /* ---- Notifications ---- */
+  const PUSH_KEY = 'BL0k7zkyGELcyDIE3lEoWm07ckFKa1rjwkO4mVT5Uwb35RRYehgN5yMxtvdCdO4DCFftI7HwCCStQ7mvw8vWg28';
+  const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let subscription = null;
+  const pushButton = () => canPush && !subscription ? '<button class="gb" data-soc="notify">Turn on notifications</button>' : '';
+  const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  async function subscribe(){
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    subscription = await reg.pushManager.getSubscription()
+      || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) });
+    await rpc('push_subscribe', { p_endpoint: subscription.endpoint, p_p256dh: b64(subscription.getKey('p256dh')), p_auth: b64(subscription.getKey('auth')) });
+    renderFriends();
+  }
+  if (canPush && Notification.permission === 'granted') subscribe().catch(() => {});
+
+  /* ---- Actions ---- */
+  const reason = () => prompt('What is wrong? An admin will read this.')?.trim();
+  const actions = {
+    thread: id => openThread(id),
+    match: id => H2H.play(id),
+    pick: () => H2H.pick(),
+    accept: id => rpc('friend_respond', { p_user: id, p_accept: true }),
+    decline: id => rpc('friend_respond', { p_user: id, p_accept: false }),
+    unblock: id => rpc('unblock_player', { p_user: id }),
+    yes: id => rpc('match_respond', { p_id: +id, p_accept: true }).then(refresh),
+    no: id => rpc('match_respond', { p_id: +id, p_accept: false }),
+    cancel: id => rpc('match_cancel', { p_id: +id }),
+    block: id => confirm(`Block ${friend(id).name}? You stop being friends and any unfinished game is cancelled.`)
+      && rpc('block_player', { p_user: id }),
+    report: async id => { const why = reason(); if (why){ await rpc('report_player', { p_user: id, p_message: null, p_reason: why }); toast('Reported'); } },
+    reportmsg: async id => { const why = reason(); if (why){ await rpc('report_player', { p_user: S.thread, p_message: +id, p_reason: why }); toast('Reported'); } },
+    unsay: async id => { if (confirm('Delete this message for both of you?')){ await rpc('delete_message', { p_id: +id }); await loadThread(); } },
+    notify: async () => {
+      if (await Notification.requestPermission() !== 'granted') return toast('Notifications are blocked in this browser.');
+      await subscribe(); toast('Notifications on');
+    }
+  };
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-soc]'); if (!t || t.disabled) return;
+    try {
+      await actions[t.dataset.soc](t.dataset.id);
+      if (!['thread', 'match', 'pick'].includes(t.dataset.soc)){ painted = ''; await update(); renderBalances(); }
+    } catch (err){ /insufficient/.test(err.message) ? toast('Not enough balance for a £1.00 stake') : say(err); }
+  });
+  document.addEventListener('submit', async e => {
+    if (e.target.dataset.socForm !== 'add') return;
+    e.preventDefault();
+    const input = e.target.elements.username, name = input.value.trim(); if (!name) return;
+    try { toast(await rpc('friend_request', { p_username: name }) === 'friends' ? 'You are now friends' : 'Request sent'); input.value = ''; await update(); }
+    catch (err){ say(err); }
+  });
+
+  return {
+    start: async username => { box.username = username; renderAll(); await update(); renderAll(); },
+    async signOut(){ if (subscription){ await rpc('push_unsubscribe', { p_endpoint: subscription.endpoint }); await subscription.unsubscribe(); } }
+  };
+}

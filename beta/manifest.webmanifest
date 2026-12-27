@@ -1,0 +1,2 @@
+{ "name": "prpht beta", "short_name": "prpht", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#FCF4F6", "theme_color": "#FCF4F6" }

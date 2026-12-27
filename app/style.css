@@ -753,3 +753,8 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .card .rail{width:auto;flex-direction:row;align-items:flex-end;gap:4px}
 .card .rail .rl{width:56px}
 .ohsheet{padding:16px 24px 32px}.ohsheet canvas.chart{height:160px}.ohsheet .lg b{color:var(--label)}
+
+/* ===== Beta: real friends ===== */
+.unread{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--on-accent)!important;font-size:11px;font-weight:900;display:grid;place-items:center;flex:none}
+.tab.has-news span::after{content:'';display:inline-block;width:7px;height:7px;margin-left:4px;border-radius:50%;background:#E5484D;vertical-align:top}
+.bb .gb{color:#000}

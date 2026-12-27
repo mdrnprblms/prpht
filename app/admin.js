@@ -8,6 +8,8 @@
     const rows = await API.rpc('admin_pending');
     document.getElementById('main').hidden = false;
     pending.replaceChildren(...(rows.length ? rows.map(card) : [el('p', 'Nothing is waiting.')]));
+    const reports = await API.rpc('admin_reports');
+    document.getElementById('reports').replaceChildren(...(reports.length ? reports.map(report) : [el('p', 'No open reports.')]));
   }
   function card(e){
     const box = el('div', ''); box.className = 'ev';
@@ -23,6 +25,20 @@
     };
     for (const s of e.selections || []) act(s + ' won', `Settle "${e.match}" with ${s} as the winner? This pays out and cannot be undone.`, 'admin_set_result', { p_event: e.id, p_winner: s });
     act('Void', `Void "${e.match}" and return all stakes? This cannot be undone.`, 'admin_void_event', { p_event: e.id });
+    return box;
+  }
+  function report(r){
+    const box = el('div', ''); box.className = 'ev';
+    box.append(el('b', `${r.reporter || 'deleted'} reported ${r.reported || 'deleted'}`), el('small', new Date(r.created_at).toLocaleString('en-GB')), el('p', r.reason));
+    if (r.quoted) box.append(el('p', `Message: "${r.quoted}"`));
+    for (const [label, suspend] of [['Dismiss', false], ['Suspend the player', true]]){
+      const b = el('button', label);
+      b.addEventListener('click', async () => {
+        if (suspend && !confirm(`Suspend ${r.reported}?`)) return;
+        try { await API.rpc('admin_resolve_report', { p_id: r.id, p_suspend: suspend }); say('Saved.'); await load(); } catch (err){ say(err.message); }
+      });
+      box.append(b);
+    }
     return box;
   }
   form.addEventListener('submit', async ev => {
