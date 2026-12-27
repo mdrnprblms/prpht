@@ -723,3 +723,13 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .login button{height:50px;border-radius:99px;background:var(--accent);color:#000;font-weight:600;text-align:center}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .login p{color:#FF6961}}
 :root[data-theme=dark] .login p{color:#FF6961}
+
+/* Beta sign-in */
+.gate{width:100%;max-width:320px}
+.gate h1{margin:0 0 32px;display:flex;justify-content:center}
+.gate form{max-width:none}
+.gate form[hidden]{display:none}
+.gate .hint{color:var(--label2);min-height:0;margin-bottom:16px;line-height:1.4}
+.login .gate button.alt{background:none;color:var(--label2);height:44px;margin-top:4px;font-size:13px}
+.login .gate button:disabled{opacity:.5}
+.login .gate>p[role=alert]{margin-top:12px;text-align:center}
