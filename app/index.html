@@ -22,7 +22,19 @@
   </defs>
 </svg>
 
-<main class="stage">
+<main class="login" id="login" hidden>
+  <form novalidate>
+    <h1><img src="../logo.svg" alt="prpht" width="166" height="56"></h1>
+    <label for="lg-user">Username</label>
+    <input id="lg-user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label for="lg-pass">Password</label>
+    <input id="lg-pass" name="password" type="password" autocomplete="current-password">
+    <p role="alert"></p>
+    <button type="submit">Log in</button>
+  </form>
+</main>
+
+<main class="stage" hidden>
  <div class="fit" id="fit">
   <div class="device" id="device">
     <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="r">
@@ -57,9 +69,6 @@
  </div>
 </main>
 
-<script src="data.js"></script>
-<script src="rules.js"></script>
-<script src="games.js"></script>
-<script src="main.js"></script>
+<script src="login.js"></script>
 </body>
 </html>

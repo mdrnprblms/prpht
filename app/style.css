@@ -709,3 +709,17 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .party>span,.acca span{color:var(--label2)}
 .party .ghost{color:var(--label)}
 .stats{height:auto;min-height:56px;padding:8px 0}
+
+/* ===== Login screen ===== */
+.stage[hidden],.login[hidden]{display:none}
+.login{min-height:100dvh;display:grid;place-items:center;background:var(--bg);
+  padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.login form{display:flex;flex-direction:column;width:100%;max-width:320px}
+.login h1{margin:0 0 32px;display:flex;justify-content:center}
+.login label{font-size:13px;font-weight:600;margin:0 4px 6px;color:var(--label2)}
+.login input{height:50px;margin:0 0 16px;padding:0 16px;font-size:17px;border-radius:14px;
+  border:1px solid var(--sep);background:var(--sys-bg)}
+.login p{margin:0 4px 12px;min-height:2.5em;font-size:13px;color:#C4001A}
+.login button{height:50px;border-radius:99px;background:var(--accent);color:#000;font-weight:600;text-align:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .login p{color:#FF6961}}
+:root[data-theme=dark] .login p{color:#FF6961}
