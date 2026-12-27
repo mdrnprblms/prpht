@@ -1,5 +1,5 @@
-/* Closed beta: real accounts and balance from Supabase. The demo at /app is unaffected.
-   Bets and games still run on the device; they move to the server in later milestones. */
+/* Closed beta: real accounts, bets and games from Supabase. The demo at /app is unaffected.
+   Head to head and group bets still run on the device; they move in later milestones. */
 (() => {
   const { save, restore, call, token, rpc, get } = API;
   const gate = document.getElementById('login');
@@ -38,8 +38,8 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=4`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=5`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -53,10 +53,12 @@
     document.querySelector('.stage').hidden = false;
     await load();
     useRealBoard();
+    const resume = useServerGames(rpc);
     await refresh().catch(e => toast(e.message));
     await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
     renderAll();
+    await resume().catch(e => toast(e.message));
   }
 
   async function refresh(){
@@ -133,7 +135,7 @@
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`).join('');
     return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc(me.display_name.slice(0, 2).toUpperCase(), '#A6BE47', 54)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
-        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Sportsbook bets are saved to your account. Casino games and group bets are not yet, so they do not change your saved balance.')}
+        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Sportsbook bets and casino games are saved to your account. Head to head and group bets are not yet, so they do not change your saved balance.')}
       ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:13px">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
