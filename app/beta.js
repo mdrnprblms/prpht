@@ -1,35 +1,11 @@
 /* Closed beta: real accounts and balance from Supabase. The demo at /app is unaffected.
    Bets and games still run on the device; they move to the server in later milestones. */
 (() => {
-  const URL_ = 'https://wlobgdezxpixbnhfzhcz.supabase.co';
-  const KEY = 'sb_publishable_DeFWKS_UUJxZG1umUex0bQ_2NG2bN06';   // public by design; the database enforces access
-  const STORE = 'prpht-session';
+  const { save, restore, call, token, rpc, get } = API;
   const gate = document.getElementById('login');
   const $f = name => gate.querySelector(`form[data-step="${name}"]`);
   const error = gate.querySelector('[role=alert]');
-  let session = null, me = null, email = '';
-
-  const save = s => {
-    session = s && { access: s.access_token, refresh: s.refresh_token, expires: Date.now() + (s.expires_in - 60) * 1000 };
-    try { s ? localStorage.setItem(STORE, JSON.stringify(session)) : localStorage.removeItem(STORE); } catch {}
-  };
-
-  async function call(path, body, token){
-    const res = await fetch(URL_ + path, { method: 'POST',
-      headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-      body: JSON.stringify(body || {}) });
-    const text = await res.text(), data = text ? JSON.parse(text) : null;
-    if (!res.ok) throw Object.assign(new Error(data?.message || data?.msg || data?.error_description || 'Something went wrong. Try again.'), { status: res.status });
-    return data;
-  }
-  async function token(){
-    if (session && Date.now() > session.expires){
-      try { save(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh })); }
-      catch (e){ if (e.status >= 400 && e.status < 500) save(null); throw e; }
-    }
-    return session?.access;
-  }
-  const rpc = async (fn, args) => call('/rest/v1/rpc/' + fn, args, await token());
+  let me = null, bets = [], email = '', slipKey = null;
 
   function show(step){
     gate.hidden = false;
@@ -63,7 +39,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=4`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -76,28 +52,98 @@
     gate.hidden = true;
     document.querySelector('.stage').hidden = false;
     await load();
-    S.balance = me.balance / 100;
+    useRealBoard();
+    await refresh().catch(e => toast(e.message));
+    await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
     renderAll();
   }
 
-  const KINDS = { welcome: 'Welcome credit', allowance: 'Weekly credit', refill: 'Top-up', adjustment: 'Adjustment' };
+  async function refresh(){
+    me = await rpc('my_account'); bets = await rpc('my_bets');
+    S.balance = me.balance / 100;
+  }
+
+  /* The betslip page shows real fixtures: the demo's board code, fed from the database. */
+  const when = iso => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  let events = {};
+  async function loadBoard(){
+    const rows = await get('events?select=id,title,home,away,commence_time,sports(title,sport),prices(selection,price)'
+      + `&winner=is.null&voided=is.false&commence_time=gt.${new Date().toISOString()}&order=commence_time`);
+    events = {};
+    const sports = {};
+    for (const r of rows){
+      if (!r.prices.length) continue;
+      const match = r.title || `${r.home} v ${r.away}`;
+      events[r.id] = { match, starts: r.commence_time };
+      const order = p => p.selection === r.home ? 0 : p.selection === 'Draw' ? 1 : p.selection === r.away ? 2 : 3;
+      const picks = [...r.prices].sort((a, b) => order(a) - order(b) || a.price - b.price)
+        .map(p => ({ label: p.selection, sel: { name: p.selection, odds: Number(p.price) } }));
+      const g = sports[r.sports.sport] ||= { sport: r.sports.sport, count: 0, leagues: [] };
+      let l = g.leagues.find(x => x.league === r.sports.title);
+      if (!l) g.leagues.push(l = { league: r.sports.title, events: [] });
+      l.events.push({ fixture: { id: r.id, match, time: when(r.commence_time) }, markets: [{ name: r.title ? 'Winner' : 'Match result', picks }] });
+      g.count++;
+    }
+    S.board = Object.values(sports);
+    // drop slip selections that have closed or changed price
+    const live = new Set(rows.flatMap(r => r.prices.map(p => `${r.id}:${p.selection}:${Number(p.price)}`)));
+    S.bets = S.bets.filter(b => live.has(`${b.matchId}:${b.selection}:${b.odds}`));
+    renderAll();
+  }
+
+  function useRealBoard(){
+    S.board = []; S.bets = [];
+    const demoPlace = placeBet;
+    // The demo's other pages still list made-up fixtures, which cannot be bet on here.
+    placeBet = (fx, sel) => {
+      if (!events[fx]) return toast('Demo fixture. Real ones are on the Betslip page.');
+      slipKey = null; demoPlace(fx, sel);
+      const b = S.bets.find(x => x.matchId === fx); if (b) b.match = events[fx].match;
+      renderAll();
+    };
+    runSimulation = placeSlip;       // the slip's main button
+  }
+
+  async function placeSlip(){
+    if (S.simulating || !S.bets.length) return;
+    S.simulating = true; renderAll();
+    const singles = S.bets.map(b => ({ event: b.matchId, selection: b.selection, price: b.odds, stake: Math.round(b.stake * 100) }));
+    // the same key is reused if a send fails, so a retry can't charge twice
+    slipKey ||= JSON.stringify(singles) + ':' + crypto.randomUUID();
+    if (!slipKey.startsWith(JSON.stringify(singles))) slipKey = JSON.stringify(singles) + ':' + crypto.randomUUID();
+    try {
+      await rpc('place_slip', { p_singles: singles, p_acca: hasAcca() ? 100 : null, p_key: slipKey });
+      slipKey = null; S.simulating = false; S.bets = []; closeSheet(); toast('Bets placed');
+      await refresh();
+    } catch (e){
+      S.simulating = false; toast(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+      if (/price|closed|offered/.test(e.message)) await loadBoard().catch(() => {});
+    }
+    renderAll();
+  }
+
+  const KINDS = { stake: 'Bet placed', return: 'Stake returned', winnings: 'Winnings', welcome: 'Welcome credit', allowance: 'Weekly credit', refill: 'Top-up', adjustment: 'Adjustment' };
   function accountSheet(){
     const rows = me.history.map(h => `<div class="rw hist"><div class="grow"><b>${esc(KINDS[h.kind] || h.kind)}</b><span style="display:block">${esc(h.memo || new Date(h.created_at).toLocaleDateString('en-GB'))}</span></div>
       <div class="r"><b class="${h.amount > 0 ? 'good' : 'bad'}">${h.amount > 0 ? '+' : '-'}${money(Math.abs(h.amount) / 100)}</b></div></div>`).join('');
     const seg = ['system', 'light', 'dark'].map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('');
     const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-beta="${act}">${label}</button>`;
+    const betRows = bets.map(b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span style="display:block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
+      <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`).join('');
     return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc(me.display_name.slice(0, 2).toUpperCase(), '#A6BE47', 54)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
-        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets and games are not saved to your account yet, so this returns to your saved balance when you reload.')}
-      ${formSec('Saved history', rows)}
+        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Sportsbook bets are saved to your account. Casino games and group bets are not yet, so they do not change your saved balance.')}
+      ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:13px">No bets yet</div>')}
+      ${formSec('Balance history', rows)}
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
-      ${me.admin ? formSec('Admin', btn('invite', 'Create an invite code')) : ''}
+      ${me.admin ? formSec('Admin', btn('invite', 'Create an invite code') + btn('admin', 'Results and manual events')) : ''}
       ${formSec('Account', btn('export', 'Download my data') + btn('signout', 'Sign out') + btn('delete', 'Delete account', 'destr'))}`;
   }
 
   const actions = {
-    async refill(){ await rpc('refill'); me = await rpc('my_account'); S.balance = me.balance / 100; renderAll(); },
+    async admin(){ location.href = 'admin.html'; },
+    async refill(){ await rpc('refill'); await refresh(); renderAll(); },
     async invite(){ const code = await rpc('create_invite'); prompt('Invite code. Each one works once.', code); },
     async export(){
       const a = document.createElement('a');
@@ -110,7 +156,10 @@
       await rpc('delete_me'); save(null); location.reload();
     }
   };
+  // Fresh balance and results whenever the account page is opened or the app is returned to
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && me && gate.hidden) refresh().then(loadBoard).catch(() => {}); });
   document.addEventListener('click', e => {
+    if (me && gate.hidden && e.target.closest('[data-act="account"]')) refresh().then(renderAll).catch(() => {});
     const b = e.target.closest('[data-beta]');
     if (b) actions[b.dataset.beta]().catch(err => toast(err.message));
   });
@@ -121,9 +170,9 @@
     const hash = new URLSearchParams(location.hash.slice(1));
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     if (hash.get('access_token')) save({ access_token: hash.get('access_token'), refresh_token: hash.get('refresh_token'), expires_in: +hash.get('expires_in') || 3600 });
-    else try { session = JSON.parse(localStorage.getItem(STORE)); } catch {}
+    else restore();
     if (hash.get('error_description')){ show('email'); return fail(new Error(hash.get('error_description'))); }
-    if (!session) return show('email');
+    if (!hash.get('access_token') && !restore()) return show('email');
     try { await enter(); } catch (e){ show('email'); fail(e); }
   })();
 })();

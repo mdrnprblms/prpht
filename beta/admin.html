@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>prpht admin</title>
+<style>
+  :root{color-scheme:light dark}
+  body{font:16px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px 64px}
+  section{margin-top:32px}
+  .ev{border:1px solid #8886;border-radius:12px;padding:12px;margin-bottom:12px}
+  .ev small{opacity:.7;display:block;margin-bottom:8px}
+  button,input,select,textarea{font:inherit}
+  button{min-height:44px;padding:0 16px;margin:0 8px 8px 0;border-radius:10px;border:1px solid #8886;cursor:pointer}
+  label{display:block;margin-top:12px}
+  input,select,textarea{display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:4px;border-radius:10px;border:1px solid #8886}
+  #msg{position:sticky;top:0;padding:8px 0;font-weight:600;background:Canvas}
+</style>
+</head>
+<body>
+<p><a href="./">Back to the app</a></p>
+<h1>Results and manual events</h1>
+<div id="msg" role="status"></div>
+<main id="main" hidden>
+  <section><h2>Waiting for a result</h2><div id="pending"></div></section>
+  <section>
+    <h2>Add an event</h2>
+    <form id="add">
+      <label>Sport<select name="sport">
+        <option value="manual_racing">Horse racing</option><option value="manual_love_island">Love Island</option>
+        <option value="manual_cricket">Cricket</option><option value="manual_tennis">Tennis</option>
+      </select></label>
+      <label>Title<input name="title" required placeholder="Gold Cup"></label>
+      <label>Starts (your local time)<input name="start" type="datetime-local" required></label>
+      <label>Selections, one per line, with decimal odds after an equals sign
+        <textarea name="runners" rows="6" required placeholder="Galopin Des Champs = 1.8&#10;Fastorslow = 5"></textarea></label>
+      <p><button type="submit">Add event</button></p>
+    </form>
+  </section>
+</main>
+<script src="../app/api.js?v=3"></script>
+<script src="../app/admin.js?v=3"></script>
+</body>
+</html>

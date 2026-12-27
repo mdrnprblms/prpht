@@ -6,7 +6,7 @@
   --accent:#A6BE47;          /* Brand.whiteGrape */
   --brand-text:#3E5210;      /* Brand.brandText (light) */
   --brand-fixed:#3E5210;     /* Brand.textBrand */
-  --win:#61AD34;             /* Brand.winGreen */
+  --win:#36701A; --on-accent:#12180A;             /* Brand.winGreen */
   --bg:#FCF4F6;              /* Brand.bgLight */
   --sage:#F4F8E8; --sage-b:#DCE8C0;
   --p:0,0,0;                 /* Color.primary */
@@ -733,3 +733,23 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .login .gate button.alt{background:none;color:var(--label2);height:44px;margin-top:4px;font-size:13px}
 .login .gate button:disabled{opacity:.5}
 .login .gate>p[role=alert]{margin-top:12px;text-align:center}
+
+/* ===== Parity with iOS: contrast, and the return as the centre of each card ===== */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--win:#61AD34}}
+:root[data-theme=dark]{--win:#61AD34}
+.tab[aria-selected=true] span,.plus b,.copy,.me .tb,.pill,.cta,.solid,.send,.dd-pill,.gbtn.primary,.gpick button[aria-pressed=true],
+.openm em,.odd[aria-pressed=true],.slipcap,.bet[aria-pressed=true],.picker button[aria-pressed=true],.go{color:var(--on-accent)}
+.go .spin{border-color:rgba(18,24,10,.3);border-top-color:var(--on-accent)}
+.slipcap .n{background:var(--on-accent);color:var(--accent)}
+.card .pmh p{margin-bottom:10px}
+.ohist{align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:99px;background:rgba(var(--p),.07);font-size:12px;font-weight:700;flex:none}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;margin-bottom:6px}
+.hero>div{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:var(--label2)}
+.hero>b{font-weight:900;line-height:1;color:var(--win);white-space:nowrap}
+.stakecoin{width:42px;height:42px;display:grid;place-items:center;background:var(--accent);
+  clip-path:polygon(50% 0,75% 6.7%,93.3% 25%,100% 50%,93.3% 75%,75% 93.3%,50% 100%,25% 93.3%,6.7% 75%,0 50%,6.7% 25%,25% 6.7%)}
+.stakecoin i{width:30px;height:30px;border-radius:50%;background:#D5D8DC;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;color:#12180A}
+.card .foot{align-items:center}
+.card .rail{width:auto;flex-direction:row;align-items:flex-end;gap:4px}
+.card .rail .rl{width:56px}
+.ohsheet{padding:16px 24px 32px}.ohsheet canvas.chart{height:160px}.ohsheet .lg b{color:var(--label)}

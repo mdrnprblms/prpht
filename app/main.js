@@ -408,23 +408,31 @@ function pmHistory(id){
   });
   return pmCache[id] = { fx, series };
 }
+const returnFigure = n => Math.round(n * 100) % 100 === 0 ? `£${Math.round(n)}` : money(n);
+function sheetOdds(){
+  const h = pmHistory(S.oddsFx), pos = S.chart[S.oddsFx] ?? 89;
+  const legend = h.fx.sels.map((s, i) => `<div class="lg"><i style="background:${PMC[i % PMC.length]}"></i><span>${esc(s.name)}</span><b>${Math.floor(h.series[i][pos] * 100)}%</b></div>`).join('');
+  return `<div class="pmh ohsheet"><h3>${esc(h.fx.match)}</h3><p>${esc(KICK.label(h.fx.time))} · ${esc(h.fx.league)}</p>
+    <canvas class="chart" data-own data-fx="${S.oddsFx}" role="img" aria-label="Price history for ${esc(h.fx.match)}. Drag to scrub."></canvas>${legend}</div>`;
+}
 function fixtureCard(fx){
   const market = D.marketSports.includes(fx.sport), liked = S.liked.has(fx.id);
   const sel = fx.sels[Math.min(fx.target, fx.sels.length - 1)], on = isPlaced(fx.id, sel.name);
   const icon = fx.sport === 'For You' ? (D.fyIcon[fx.id] || 'Football') : fx.sport;
-  const h = pmHistory(fx.id), pos = S.chart[fx.id] ?? 89;
-  const legend = h.fx.sels.map((s, i) => `<div class="lg"><i style="background:${PMC[i % PMC.length]}"></i><span>${esc(s.name)}</span><b style="color:${PMC[i % PMC.length]}">${Math.floor(h.series[i][pos] * 100)}%</b></div>`).join('');
+  const h = pmHistory(fx.id);
   const bet = `data-act="bet" data-fx="${fx.id}" data-sn="${esc(sel.name)}" data-o="${sel.odds}"`;
   const pills = market ? `<div class="bets">${fx.sels.map(s => { const p = isPlaced(fx.id, s.name);
     return `<button class="bet squish" data-act="bet" data-fx="${fx.id}" data-sn="${esc(s.name)}" data-o="${s.odds}" aria-pressed="${p}" aria-label="Bet £1 on ${esc(s.name)} at ${frac(s.odds)}"><span class="n">${p ? esc(s.name) : '£1 bet ' + esc(s.name)}</span><span class="o">→ ${money(s.odds)}</span></button>`; }).join('')}</div>`
-    : `<div class="stake1"><span>£1 →</span><b>${money(sel.odds)}</b></div>`;
+    : '';
+  const hero = market ? '' : `<div class="hero" role="img" aria-label="£1 bet returns ${money(sel.odds)}"><div><span class="stakecoin"><i>£1</i></span><span>returns</span></div><b style="font-size:${Math.min(96, Math.floor(420 / returnFigure(sel.odds).length))}px">${returnFigure(sel.odds)}</b></div>`;
   return `<article class="card">
     <div class="meta"><span class="badge" style="color:${fx.color};background:${fx.color}26">${sportIcon(icon) || '<i></i>'}${esc(icon)}</span><span class="mk">${esc(fx.market)}</span></div>
     <div class="pmh"><h3>${esc(h.fx.match)}</h3><p>${esc(KICK.label(h.fx.time))} · ${esc(h.fx.league)}</p>
-      <canvas class="chart" data-own data-fx="${fx.id}" role="img" aria-label="Price history for ${esc(h.fx.match)}. Drag to scrub."></canvas>${legend}</div>
+    </div><button class="ohist squish" data-act="odds" data-fx="${fx.id}">${I.trend}Odds history</button>
     <div class="grow"></div>
     <h2 class="headline">${esc(sel.line)}</h2>
-    ${pills}
+    <div class="grow"></div>
+    ${hero}${pills}
     <div class="grow"></div>
     <div class="foot"><div class="price"><b>${frac(sel.odds)}</b><span>odds</span></div>
       <div class="rail">${market ? '' : `<button class="rl squish ${on ? 'on' : ''}" ${bet} aria-pressed="${on}">${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : '£1 bet'}</span></button>`}
@@ -718,6 +726,7 @@ const SHEETS = {
   account: { title: 'Account', left: 'Back', label: 'Account', body: sheetAccount },
   newbet:  { title: 'New group bet', left: 'Cancel', label: 'New group bet', body: sheetNewBet },
   share:   { title: 'Send to', right: 'Done', label: 'Share bet', cls: 'half', body: sheetShare },
+  odds:    { title: 'Odds history', right: 'Done', label: 'Odds history', cls: 'half', body: sheetOdds },
   slip:    { label: 'Bet slip', cls: 'slip' }
 };
 function sheetShell(){
@@ -776,7 +785,7 @@ function shareBet(data){ S.share = data; openSheet('share'); }
 document.addEventListener('pointerdown', e => {
   const cv = e.target.closest('canvas.chart'); if (!cv) return;
   const x0 = e.clientX, y0 = e.clientY, id = cv.dataset.fx;
-  const set = x => { const r = cv.getBoundingClientRect(); S.chart[id] = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 89); renderForYou(); drawCharts(); };
+  const set = x => { const r = cv.getBoundingClientRect(); S.chart[id] = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 89); renderAll(); drawCharts(); };
   const move = ev => { if (Math.abs(ev.clientX - x0) >= Math.abs(ev.clientY - y0)) set(ev.clientX); };
   const stop = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', stop); document.removeEventListener('pointercancel', stop); };
   set(e.clientX);
@@ -794,6 +803,7 @@ document.addEventListener('click', e => {
     case 'playmatch': H2H.play(d.id); break;
     case 'tab': goPage(+d.i); break;
     case 'bet': placeBet(d.fx, { name: d.sn, odds: +d.o }); break;
+    case 'odds': S.oddsFx = d.fx; openSheet('odds'); drawCharts(); break;
     case 'like': S.liked.has(d.fx) ? S.liked.delete(d.fx) : S.liked.add(d.fx); renderAll(); break;
     case 'share': { const fx = fixture(d.fx), s = fx.sels[Math.min(fx.target, fx.sels.length - 1)]; shareBet({ matchId: fx.id, selection: s.name, match: fx.match, odds: s.odds, line: s.line }); } break;
     case 'sharef': { const b = FRIEND_BETS[+d.i]; shareBet({ matchId: b.matchId, selection: b.selection, match: b.match, odds: b.odds, line: b.line }); } break;
