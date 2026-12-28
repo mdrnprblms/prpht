@@ -67,7 +67,7 @@ function useMiniMenu({ openTable }) {
 
   const style = document.createElement('style');
   style.textContent = `
-    .mm{position:absolute;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;padding:10px 16px 16px}
+    .mm{position:absolute;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:10px;align-content:start;padding:10px 16px 16px}
     .mm button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:108px;padding:18px 8px 12px;border-radius:18px;background:var(--cell);color:var(--label);text-align:center}
     .mm>button:nth-child(odd):has(+.mm-all){grid-column:1/-1}
     .mm button:active{transform:scale(.97)}

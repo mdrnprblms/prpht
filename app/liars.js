@@ -2,7 +2,7 @@
    until a call. Loaded after server-social.js, which runs the challenge, stakes and match screen. */
 function useLiarsDice({ rpc }) {
   GI.liars =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8.5 8V6a3 3 0 0 1 3-3H18a3 3 0 0 1 3 3v6.500a3 3 0 0 1-3 3h-2" stroke-linejoin="round"/><circle cx="7" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg>';
+    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8.5 8V6a3 3 0 0 1 3-3H18a3 3 0 0 1 3 3v6.500a3 3 0 0 1-3 3h-2" stroke-linejoin="round"/><circle cx="7" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg>';
   // head to head only, so it stays out of the lists of instant games
   Object.defineProperty(GAMES, 'liars', { value: { title: 'Liar’s Dice', friend: true }, enumerable: false });
 
