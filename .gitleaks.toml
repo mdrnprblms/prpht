@@ -1,7 +1,7 @@
-# The Supabase publishable key is public by design: the database enforces access.
+# The publishable key and the push public key are public by design.
 [extend]
 useDefault = true
 
 [[allowlists]]
-description = "Supabase publishable key"
-regexes = ['''^sb_publishable_''']
+description = "Keys that are public by design"
+regexes = ['''^sb_publishable_''', '''^BL0k7zkyGELcyDIE3lEoWm07ckFKa1rj''']  # and the public half of the push key
