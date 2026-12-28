@@ -1516,10 +1516,14 @@ function sheetSlip() {
 
 /* ===== Fixtures: the run-in map ===== */
 const MAP = { sp: 220, pb: 152, pt: 84, amp: 25 };
-/* Larger text needs more room between fixtures, and a straighter path so names stay on screen. */
+/* Larger text needs more room between fixtures, as does a narrow phone where names take more lines, and a straighter path so names stay on screen. */
 function sizeMap() {
   const k = Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 17);
-  Object.assign(MAP, { sp: 220 + 130 * (k - 1), pb: 152 + 90 * (k - 1), amp: Math.max(0, 25 - 20 * (k - 1)) });
+  Object.assign(MAP, {
+    sp: 220 + 180 * (k - 1) + (innerWidth < 350 ? 30 : 0),
+    pb: 152 + 90 * (k - 1),
+    amp: Math.max(0, 25 - 20 * (k - 1)),
+  });
 }
 function mapNode(pt) {
   const r = pt.row,
