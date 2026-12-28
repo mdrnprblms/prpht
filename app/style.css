@@ -746,9 +746,8 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .hero{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;margin-bottom:6px}
 .hero>div{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:var(--label2)}
 .hero>b{font-weight:900;line-height:1;color:var(--win);white-space:nowrap}
-.stakecoin{width:42px;height:42px;display:grid;place-items:center;background:var(--accent);
-  clip-path:polygon(50% 0,75% 6.7%,93.3% 25%,100% 50%,93.3% 75%,75% 93.3%,50% 100%,25% 93.3%,6.7% 75%,0 50%,6.7% 25%,25% 6.7%)}
-.stakecoin i{width:30px;height:30px;border-radius:50%;background:#D5D8DC;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;color:#12180A}
+.stakecoin{width:42px;height:42px;flex:none}.stakecoin polygon{fill:var(--accent)}
+.stakecoin circle{fill:#D5D8DC}.stakecoin text{text-anchor:middle;font-size:14px;font-weight:900;fill:#12180A}
 .card .foot{align-items:center}
 .card .rail{width:auto;flex-direction:row;align-items:flex-end;gap:4px}
 .card .rail .rl{width:56px}

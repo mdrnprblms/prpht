@@ -11,7 +11,7 @@
     document.querySelector('.stage').hidden = false;
     for (const f of ['data', 'rules', 'games', 'main', 'invites']){
       const s = document.createElement('script');
-      s.src = f + '.js?v=8'; s.async = false;   // keep execution order
+      s.src = f + '.js?v=9'; s.async = false;   // keep execution order
       document.body.appendChild(s);
     }
   }
