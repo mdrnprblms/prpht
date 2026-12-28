@@ -7,6 +7,9 @@ let useServerGroups, groupsHTML, groupCard;
   let views = [], parties = [], fixtures = [];
   let viewing = null, partyId = null, chat = { kind: null, id: null }, draft = '', busy = false;
   let partyForm = null;
+  let sports = [], friendBets = [], hideBets = false, friendsOnly = false;
+  let off = new Set();                               // sports switched off on the fixtures page; none to begin with
+  try { off = new Set(JSON.parse(localStorage.getItem('prpht-sports-off') || '[]')); } catch {}
   const clips = new Map();                          // storage path -> signed address
   const say = e => toast(e instanceof TypeError ? 'No connection. Try again.' : /insufficient/.test(e.message) ? 'Not enough balance' : cap(e.message));
   const gbp = pence => money(pence / 100);
@@ -37,16 +40,20 @@ let useServerGroups, groupsHTML, groupCard;
   }
 
   async function update(){
-    const g = await rpc('my_groups');
+    const [g, f] = await Promise.all([rpc('my_groups'), rpc('friends_bets')]);
+    friendBets = f.bets; hideBets = f.hidden;
     // keep the chat already loaded for the page that is open
     views = g.sweeps.map(v => String(v.id) === viewing ? view(viewing) || v : v);
     parties = g.parties.map(p => p.id === partyId ? parties.find(x => x.id === partyId) || p : p);
     fill();
   }
   async function loadFixtures(){
-    const rows = await get('events?select=id,title,home,away,commence_time,sports(title),prices(selection,price)'
-      + `&winner=is.null&voided=is.false&commence_time=gt.${new Date().toISOString()}&order=commence_time&limit=60`);
-    fixtures = rows.filter(r => r.prices.length).map(r => ({ id: r.id, match: r.title || `${r.home} v ${r.away}`, league: r.sports.title,
+    const [rows, all] = await Promise.all([get('events?select=id,title,home,away,commence_time,sports(title,sport),prices(selection,price)'
+      + `&winner=is.null&voided=is.false&commence_time=gt.${new Date().toISOString()}&order=commence_time&limit=300`),
+      get('sports?select=sport')]);
+    sports = [...new Set(all.map(s => s.sport))].sort();
+    fixtures = rows.filter(r => r.prices.length).map(r => ({ id: r.id, match: r.title || `${r.home} v ${r.away}`, league: r.sports.title, sport: r.sports.sport,
+      prices: Object.fromEntries(r.prices.map(p => [p.selection, Number(p.price)])),
       time: r.commence_time, answers: r.prices.sort((a, b) => a.price - b.price).map(p => p.selection) }));
   }
 
@@ -203,18 +210,43 @@ let useServerGroups, groupsHTML, groupCard;
   createGroupBet = () => { if (!busy) create(); return false; };     // the form stays until the server has it
 
   /* ---- Fixtures map and watch parties: real fixtures ---- */
+  const betsOn = id => friendBets.filter(b => b.event === id).map(b => ({ who: b.name, selection: b.selection, price: Number(b.price) }));
   clusters = () => {
-    const out = fixtures.slice(0, 12).map(f => ({ id: f.id, info: f, match: f.match, bets: [] }));
+    const wanted = fixtures.filter(f => !off.has(f.sport));
+    const picked = friendsOnly ? wanted.filter(f => betsOn(f.id).length) : wanted.filter((f, i) => i < 12 || betsOn(f.id).length);
+    const out = picked.map(f => ({ id: f.id, info: f, match: f.match, bets: betsOn(f.id) }));
+    // your own watch parties stay on the map whatever is filtered
     for (const p of parties) if (!out.some(r => r.id === p.event) && new Date(p.starts) > Date.now())
-      out.push({ id: p.event, info: { time: p.starts, league: '' }, match: p.match, bets: [] });
+      out.push({ id: p.event, info: { time: p.starts, league: '' }, match: p.match, bets: betsOn(p.event) });
     return out.sort((a, b) => new Date(a.info.time) - new Date(b.info.time));
   };
   const demoNode = mapNode;
   mapNode = pt => {
     const p = S.parties[pt.row.id];
+    if (pt.row.bets.length) return demoNode(pt);      // the demo's ring of friends and bet count
     return demoNode(pt).replace(/<span class="orbl">.*?<\/small><\/span>/, `<span class="orbl"><b>${p ? p.going.length : '+'}</b><small>${p ? 'going' : 'party'}</small></span>`)
       .replace(/, 0 bets"/, '"');
   };
+  const betsHTML = r => {
+    if (!r.bets.length) return `<p class="sec" style="font-size:12px">No bets from your friends yet</p>`;
+    return `<div class="mxbets">${r.bets.map(b => {
+      const now = r.info.prices?.[b.selection], on = isPlaced(r.id, b.selection);
+      return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
+        <b class="good" style="font-size:11px">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
+    }).join('')}</div>`;
+  };
+  /* Sport switches along the top of the fixtures page. */
+  const demoFixtures = pageFixtures;
+  const chip = (grp, value, label, on) => `<button class="fchip" data-grp="${grp}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+  pageFixtures = () => `<div class="fchips" data-key="filters" role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>`
+    + (clusters().length ? demoFixtures() : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:13px">${friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p></div>`);
+  const style = document.createElement('style');
+  style.textContent = `.fchips{display:flex;flex-wrap:wrap;gap:6px;padding:calc(var(--safe-top) + 6px) 12px 8px;flex:none}
+    .fchip{font-size:12px;font-weight:700;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--sep);color:var(--label2)}
+    .fchip[aria-pressed=true]{background:#A6BE47;border-color:#A6BE47;color:#000}`;
+  document.head.appendChild(style);
+  const refilter = () => { S.expanded = null; morph($('#p2'), pageFixtures()); const f = $('#fixscroll'); if (f) f.scrollTop = f.scrollHeight; };
+
   mapExpanded = rows => {
     const r = rows.find(p => p.id === S.expanded); if (!r) return '';
     const here = parties.filter(p => p.event === r.id);
@@ -222,6 +254,7 @@ let useServerGroups, groupsHTML, groupCard;
       <div class="two"><button class="${p.me_going ? 'ghost' : 'solid'}" data-grp="going" data-id="${p.id}">${p.me_going ? "You're going" : "I'm in"}</button><button class="ghost" data-grp="party" data-id="${p.id}">Details</button></div></div>`).join('');
     return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
       <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${cards}
+      ${betsHTML(r)}
       ${here.some(p => p.hosting) ? '' : `<button class="outline wide" data-grp="organise" data-id="${esc(r.id)}">Organise watch party</button>`}
       <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
       <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
@@ -246,6 +279,18 @@ let useServerGroups, groupsHTML, groupCard;
   const money_ = async (fn, args) => { await rpc(fn, args); await refresh(); await reload(); };
   const chatArgs = () => ({ p_sweep: chat.kind === 'sweep' ? +chat.id : null, p_party: chat.kind === 'party' ? +chat.id : null });
   const actions = {
+    sport: v => {
+      off.has(v) ? off.delete(v) : off.add(v);
+      try { localStorage.setItem('prpht-sports-off', JSON.stringify([...off])); } catch {}
+      refilter();
+    },
+    friends: () => { friendsOnly = !friendsOnly; refilter(); },
+    copy: (v, id) => {
+      const price = fixtures.find(f => f.id === id)?.prices[v];
+      if (price && !isPlaced(id, v)) placeBet(id, { name: v, odds: price });
+      if (isPlaced(id, v)) toast('Added to your bet slip');
+    },
+    hide: async () => { await rpc('set_hide_bets', { p_hide: !hideBets }); await update(); renderSheet(); },
     open: (v, id) => openSweep(id),
     party: (v, id) => openParty(id),
     join: async v => { await money_('sweep_join', { ...bet(), p_pick: v || null }); toast(`You're in · ${view(viewing).pick}`); },
@@ -333,7 +378,10 @@ let useServerGroups, groupsHTML, groupCard;
     }, 4000);
     return { async start(){
       uid = await API.userId();
-      await loadFixtures(); await update(); redraw(); renderAll();
+      Object.keys(PHOTOS).forEach(k => delete PHOTOS[k]);   // the demo's photos are of its made-up friends
+      const account = SHEETS.account.body;
+      SHEETS.account.body = () => account() + formSec('Friends', `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!hideBets}" data-grp="hide" aria-label="Show friends my bets"></button></div>`);
+      await loadFixtures(); await update().catch(say); redraw(); renderAll();
       await followLink();
     } };
   };
