@@ -9,7 +9,7 @@ function useMiniMenu({ openTable }){
   const menu = document.createElement('div'); menu.className = 'mm'; menu.hidden = true;
   menu.innerHTML = Object.entries(GAMES).map(([id, g]) =>
       `<button data-mini="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`).join('')
-    + `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff the computer or a friend</small></button>`
+    + `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>`
     + '<button class="mm-all" data-mini="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
   const back = document.createElement('button'); back.className = 'mm-back'; back.hidden = true; back.textContent = '‹ All games';
   page.append(menu, back);
@@ -30,7 +30,7 @@ function useMiniMenu({ openTable }){
   const show = next => { pick = next; S.feedVersion++; Crash.suspend(); renderAll(); };
   menu.addEventListener('click', e => {
     const id = e.target.closest('[data-mini]')?.dataset.mini; if (!id) return;
-    if (id === 'liars') return window.openLiars ? openLiars() : H2H.pick('liars');   // no card to scroll to
+    if (id === 'liars') return H2H.pick('liars');   // no card to scroll to
     show(id);
     if (id === 'roulette') openTable();
   });

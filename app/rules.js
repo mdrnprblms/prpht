@@ -126,7 +126,7 @@ function farkleBestKeep(dice){
   }
   return { indices, score };
 }
-const farkleMultiplier = points => Math.min(10, pence(points / 500));
+const farkleMultiplier = points => Math.min(10, Math.floor(points / 6) / 100);
 /* The friend's turn: take the best set each throw, bank once past `bankAt`. */
 function farkleTurn(stream, bankAt = 350){
   let drawn = 0, remaining = 6, total = 0;

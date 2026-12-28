@@ -2,6 +2,8 @@
    The server deals, rolls, scores and pays (quick_*); this only shows it. Loaded after minis.js. */
 function useQuickGames({ rpc, refresh }){
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  // the only ones where no way of playing beats the house; the rest are for friends
+  const SOLO = ['hilo', 'dice', 'mines'];
   const LIST = {
     hilo: { title: 'Higher or Lower', line: 'Longest streak wins', icon: svg('<path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5"/>'),
       rules: 'Call whether the next card is higher or lower. Aces are high and the same rank counts as right. You both get the same deck.' },
@@ -103,7 +105,7 @@ function useQuickGames({ rpc, refresh }){
     return `<p class="qg-rules">${g.rules}</p>
       <p class="qg-h">Stake each</p>
       <div class="qg-stakes">${STAKES.map(p => `<button data-stake="${p}" aria-pressed="${stake === p}">${pounds(p)}</button>`).join('')}</div>
-      ${id === 'react' ? '' : gbtn('solo', `Play the computer · ${pounds(stake)}`)}
+      ${SOLO.includes(id) ? gbtn('solo', `Play the computer · ${pounds(stake)}`) : ''}
       <p class="qg-h">Challenge a friend</p>
       ${friends.length ? friends.map(f => `<div class="qg-line">${avatar(f.name, 36)}<b>${esc(f.name)}</b><button class="gb" data-challenge="${f.id}" ${busy ? 'disabled' : ''}>Challenge · ${pounds(stake)}</button></div>`).join('')
         : '<p class="qg-sub">Add a friend on the Friends page first.</p>'}
@@ -129,7 +131,7 @@ function useQuickGames({ rpc, refresh }){
       <p class="qg-verdict ${g.result === 'won' ? 'good' : g.result === 'lost' ? 'bad' : ''}" role="status">${esc(status(g))}</p>
       ${body}
       ${reveal ? `<p class="qg-h">${esc(g.with_name)} had</p><div class="qg-row">${reveal}</div>` : ''}
-      ${over && g.solo ? (g.game === 'react' ? '' : gbtn('again', `Play again · ${pounds(g.stake)}`)) : over && H2H.friends().some(f => f.id === g.with) ? gbtn('rematch', `Rematch · ${pounds(g.stake)}`, 'secondary') : ''}`;
+      ${over && g.solo ? (SOLO.includes(g.game) ? gbtn('again', `Play again · ${pounds(g.stake)}`) : '') : over && H2H.friends().some(f => f.id === g.with) ? gbtn('rematch', `Rematch · ${pounds(g.stake)}`, 'secondary') : ''}`;
   }
 
   function paint(force){
