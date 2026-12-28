@@ -5,8 +5,8 @@ function useDuels({ rpc, refresh }){
   const TITLES = { penalty: 'Penalty Shootout', plinko: 'Plinko', darts: 'Darts 101' };
   const LINES = { penalty: 'Five kicks each', plinko: 'Three balls each', darts: 'Race down from 101' };
   const RULES = {
-    penalty: 'Pick where to shoot your five penalties and where to dive for theirs. A kick goes in if the keeper goes the other way. Most goals wins.',
-    plinko: 'Drop three balls through the pegs. Highest total wins.',
+    penalty: 'Take turns: five shots each, with the other player in goal. A kick goes in if the keeper goes the other way. Most goals wins.',
+    plinko: 'Choose where to let go. The ball bounces its own way down, so no two drops are alike. Three balls each, highest total wins.',
     darts: 'Stop the sight across, then down, to throw. Get from 101 to exactly nought in the fewest darts. A dart that would take you below nought doesn’t count.' };
   const ICONS = {
     penalty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 19V5h20v14"/><circle cx="12" cy="15" r="3.5"/></svg>',
@@ -17,7 +17,7 @@ function useDuels({ rpc, refresh }){
   const SIDES = ['Left', 'Middle', 'Right'];
 
   let list = [], friends = [], box = null, game = null, at = null, busy = false, fetched = 0, timer = 0, raf = 0;
-  let picks = [], col = 4, aim = null;
+  let aimX = 90, aim = null;
 
   const open_ = d => d.status === 'invited' || d.status === 'active';
   const mine = d => (d.status === 'invited' && !d.challenger) || (d.status === 'active' && !d.done);
@@ -79,55 +79,157 @@ function useDuels({ rpc, refresh }){
       ${over.length ? `<h3>Finished</h3><ul>${over.map(row).join('')}</ul>` : ''}`;
   }
 
-  /* ---- penalties ---- */
-  const goal = (cls, inner) => `<div class="du-goal ${cls}"><div class="du-net">${inner}</div></div>`;
-  const dots = (from, label) => `<p class="du-kicks"><span>${label}</span>${[0,1,2,3,4].map(i =>
-    `<i class="${picks.length === from + i ? 'now' : ''}">${picks[from + i] === undefined ? i + 1 : SIDES[picks[from + i]][0]}</i>`).join('')}</p>`;
+  /* ---- penalties: a pitch, a keeper and a ball; every kick is played out ---- */
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scored = k => k.dive !== null && k.dive !== undefined && k.shot !== k.dive;
+  const known = d => d.pen.mine.filter(k => k.dive !== null).length;
+  const seen = (d, n) => {
+    const key = 'prpht-pen-' + d.id;
+    try { if (n === undefined) return +localStorage.getItem(key) || 0; localStorage.setItem(key, n); } catch { return n === undefined ? known(d) : 0; }
+  };
 
-  function penalty(d){
-    if (d.status === 'active' && !d.done){
-      const shooting = picks.length < 5, ready = picks.length === 10;
-      return `<p class="du-big">${ready ? 'All picked' : shooting ? `Shot ${picks.length + 1} of 5: where are you putting it?` : `Save ${picks.length - 4} of 5: which way do you dive?`}</p>
-        ${goal('', SIDES.map((s, i) => `<button data-du="pick" data-id="${i}" ${ready ? 'disabled' : ''}>${s}</button>`).join(''))}
-        ${dots(0, 'Your shots')}${dots(5, 'Your dives')}
-        <div class="du-acts"><button class="gbtn secondary" data-du="undo" ${picks.length ? '' : 'disabled'}>Undo</button>
-        <button class="gbtn primary" data-du="send" ${ready ? '' : 'disabled'}>Lock them in</button></div>`;
-    }
-    const me = d.state, them = d.their_state;
-    const kicks = (label, shots, dives, good) => `<h3>${label}</h3><ol class="du-kickrows">${shots.map((s, i) => {
-      const scored = s !== dives[i];
-      return `<li class="${scored === good ? 'good' : ''}"><span>${SIDES[s]}</span><b>${scored ? 'Goal' : 'Saved'}</b><span>keeper ${SIDES[dives[i]].toLowerCase()}</span></li>`; }).join('')}</ol>`;
-    if (d.status !== 'settled' || !me || !them) return `<p class="du-big">Picks locked in. Waiting for ${esc(d.with_name)}.</p>`;
-    return `<p class="du-big">${d.score} – ${d.their_score}</p>${kicks('Your shots', me.shots, them.dives, true)}${kicks(`${esc(d.with_name)}’s shots`, them.shots, me.dives, false)}`;
+  function pitch(tap){
+    let net = '';
+    for (let x = 42; x < 270; x += 12) net += `<line x1="${x}" y1="30" x2="${x}" y2="140"/>`;
+    for (let y = 42; y < 140; y += 12) net += `<line x1="30" y1="${y}" x2="270" y2="${y}"/>`;
+    const zones = tap ? SIDES.map((side, i) => `<rect class="du-zone" data-du="kick" data-id="${i}" x="${33 + i * 79}" y="33" width="76" height="104" rx="8"/>`).join('') : '';
+    return `<svg class="du-pitch" viewBox="0 0 300 200" role="img" aria-label="Goal, keeper and ball">
+      <rect width="300" height="200" rx="14" fill="#2f7d3b"/><rect y="140" width="300" height="60" fill="#276a32"/>
+      <path d="M8 200 L40 140 H260 L292 200" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+      <g class="du-netting">${net}</g>
+      <path d="M30 140 V30 H270 V140" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <g class="du-keeper"><g stroke="#ffd60a" stroke-width="9" stroke-linecap="round" fill="none"><path d="M140 100 L120 78"/><path d="M160 100 L180 78"/></g>
+        <g stroke="#141b02" stroke-width="9" stroke-linecap="round"><path d="M144 122 L138 140"/><path d="M156 122 L162 140"/></g>
+        <rect x="137" y="92" width="26" height="34" rx="9" fill="#ffd60a"/><circle cx="150" cy="80" r="11" fill="#e8b48c"/>
+        <circle cx="118" cy="76" r="6" fill="#fff"/><circle cx="182" cy="76" r="6" fill="#fff"/></g>
+      <circle cx="150" cy="178" r="2" fill="#fff"/>
+      <g class="du-shot"><circle cx="150" cy="176" r="10" fill="#fff" stroke="#141b02" stroke-width="1.500"/><path d="M150 171 l5 4 -2 6 h-6 l-2 -6 z" fill="#141b02"/></g>
+      ${zones}<text class="du-call" x="150" y="166"></text></svg>`;
   }
 
-  /* ---- plinko: the board is 180 wide, nine slots of 20; a ball's place is counted in half slots ---- */
-  const px = pos => 10 + pos * 10, py = i => 14 + i * 18;
+  /* One kick: dive is null while nobody has gone in goal for it yet. */
+  async function animate(shot, dive){
+    const root = box?.querySelector('.du-pitch'); if (!root) return;
+    const ball = root.querySelector('.du-shot'), keeper = root.querySelector('.du-keeper'), call = root.querySelector('.du-call');
+    for (const el of [ball, keeper]) el.getAnimations().forEach(a => a.cancel());
+    call.textContent = '';
+    const open = dive === null || dive === undefined, saved = !open && shot === dive;
+    const x = [-74, 0, 74][shot], quick = still();
+    const to = (tx, ty, size) => `translate(${tx}px,${ty}px) scale(${size})`;
+    const leap = open ? null : ['translate(-62px,4px) rotate(-64deg)', 'translate(0px,-16px) rotate(0deg)', 'translate(62px,4px) rotate(64deg)'][dive];
+    const fly = saved ? [{ transform: to(0, 0, 1) }, { transform: to(x, -86, .72), offset: .7 }, { transform: to(x * 1.12, -48, .8) }]
+      : [{ transform: to(0, 0, 1) }, { transform: to(x, shot === 1 ? -112 : -104, .62), offset: .8 }, { transform: to(x, -96, .62) }];
+    const time = quick ? 1 : 750;
+    const moves = [ball.animate(fly, { duration: time, easing: 'ease-out', fill: 'forwards' })];
+    if (leap) moves.push(keeper.animate([{ transform: 'translate(0px,0px) rotate(0deg)' }, { transform: leap }],
+      { duration: quick ? 1 : 420, delay: quick ? 0 : 140, easing: 'ease-out', fill: 'forwards' }));
+    await Promise.all(moves.map(a => a.finished.catch(() => {})));
+    call.textContent = open ? 'Shot placed' : saved ? 'SAVED!' : 'GOAL!';
+    call.classList.toggle('in', !open && !saved);
+    if (!open && !saved && !quick) root.querySelector('.du-netting').animate(
+      [{ transform: 'translateY(0px)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(2px)' }, { transform: 'translateY(0px)' }], { duration: 320 });
+    await sleep(open ? 420 : 850);
+  }
+
+  const tally = (label, kicks, mineShots) => `<p class="du-kicks"><span>${label}</span>${[0,1,2,3,4].map(i => {
+    const k = kicks[i], done = k && k.dive !== null;
+    const cls = !k ? '' : !done ? 'placed' : scored(k) ? 'goal' : 'miss';
+    const word = !k ? `kick ${i + 1} to come` : !done ? 'waiting for the keeper' : scored(k) ? 'goal' : 'saved';
+    return `<i class="${cls}" aria-label="${word}">${!k ? i + 1 : !done ? SIDES[k.shot][0] : scored(k) ? '●' : '✕'}</i>`; }).join('')}</p>`;
+
+  function penalty(d){
+    const pen = d.pen || { turn: null, mine: [], faced: [] }, turn = d.status === 'active' ? pen.turn : null;
+    const them = esc(d.with_name);
+    const head = turn === 'shots' ? `Shot ${pen.mine.length + 1} of 5: where are you putting it?`
+      : turn === 'dives' ? `${them} is shooting. Save ${pen.faced.length + 1} of 5: which way do you dive?`
+      : d.status === 'settled' ? `${d.score} – ${d.their_score}`
+      : pen.waiting_on === 'dives' ? `Waiting for ${them} to get in goal` : pen.waiting_on === 'shots' ? `Waiting for ${them} to take their five` : cap(d.status);
+    const goals = list => list.filter(scored).length;
+    return `<p class="du-big">${head}</p>${pitch(!!turn)}
+      ${turn ? `<div class="du-acts">${SIDES.map((side, i) => `<button class="gbtn secondary" data-du="kick" data-id="${i}">${turn === 'shots' ? 'Shoot' : 'Dive'} ${side.toLowerCase()}</button>`).join('')}</div>` : ''}
+      ${tally(`You · ${goals(pen.mine)}`, pen.mine)}${tally(`${them} · ${goals(pen.faced)}`, pen.faced)}
+      ${!turn && known(d) ? `<div class="du-acts"><button class="gbtn secondary" data-du="watch" data-id="mine">Watch your shots</button>
+        ${pen.faced.length ? '<button class="gbtn secondary" data-du="watch" data-id="faced">Watch theirs</button>' : ''}</div>` : ''}`;
+  }
+
+  /* Your shots play out the first time you see where their keeper went. */
+  function replay(kicks, from){
+    return act(async () => {
+      for (const k of kicks.slice(from)){ if (!box || at === null) break; say(''); await animate(k.shot, k.dive); }
+      paint();
+    });
+  }
+  function catchUp(){
+    const d = at && found();
+    if (busy || !d || d.game !== 'penalty' || !d.pen) return;
+    const had = seen(d), now = known(d);
+    if (now <= had) return;
+    seen(d, now);
+    replay(d.pen.mine.filter(k => k.dive !== null), had);
+  }
+
+  const kick = i => act(async () => {
+    const d = found(), shooting = d.pen.turn === 'shots';
+    const v = await send(shooting ? { shot: i } : { dive: i });
+    const k = (shooting ? v.pen.mine : v.pen.faced)[(shooting ? d.pen.mine : d.pen.faced).length];
+    if (k) await animate(k.shot, k.dive);
+    Object.assign(d, v); if (shooting) seen(d, known(d)); badges(); paint();
+    if (v.status === 'settled') money_();
+  });
+
+  /* ---- plinko: the server simulates each ball; this replays its path ---- */
   const total = balls => (balls || []).reduce((a, b) => a + b.points, 0);
+  const clamp = x => Math.max(5, Math.min(175, x));
 
   function plinko(d){
     const balls = d.state?.balls || [], playing = d.status === 'active' && !d.done;
     let pegs = '';
-    for (let i = 0; i < 8; i++) for (let p = i % 2; p <= 16; p += 2) pegs += `<circle cx="${px(p)}" cy="${py(i) + 9}" r="2"/>`;
-    const slots = PRIZES.map((v, i) => `<g><rect x="${i * 20 + 1}" y="158" width="18" height="18" rx="3"/><text x="${i * 20 + 10}" y="170">${v}</text></g>`).join('');
-    const landed = balls.map((b, n) => `<circle class="du-ball old" cx="${px(b.slot * 2)}" cy="${152 - balls.slice(0, n).filter(x => x.slot === b.slot).length * 7}" r="4"/>`).join('');
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 9 - i % 2; k++) pegs += `<circle cx="${10 + (i % 2) * 10 + 20 * k}" cy="${30 + 16 * i}" r="2"/>`;
+    const slots = PRIZES.map((v, i) => `<g data-slot="${i}"><rect x="${i * 20 + 1}" y="160" width="18" height="18" rx="3"/><text x="${i * 20 + 10}" y="172">${v}</text></g>`).join('');
+    const walls = [1,2,3,4,5,6,7,8].map(i => `<line x1="${i * 20}" y1="152" x2="${i * 20}" y2="160"/>`).join('');
+    const landed = balls.map((b, n) => `<circle class="du-ball old" cx="${b.slot * 20 + 10}" cy="${155 - balls.slice(0, n).filter(x => x.slot === b.slot).length * 7}" r="3.800"/>`).join('');
     const scores = (label, set) => `<p class="du-line"><span>${label}</span><b>${(set || []).map(b => b.points).join(' + ') || '0'} = ${total(set)}</b></p>`;
-    return `<svg class="du-board" viewBox="0 0 180 180" role="img" aria-label="Plinko board">
-        <g class="du-pegs">${pegs}</g><g class="du-slots">${slots}</g>${landed}
-        ${playing ? `<circle class="du-ball" cx="${px(col * 2)}" cy="6" r="4.5"/>` : ''}</svg>
-      ${playing ? `<div class="du-cols">${PRIZES.map((_, i) => `<button data-du="col" data-id="${i}" class="${i === col ? 'on' : ''}" aria-label="Drop from position ${i + 1}" aria-pressed="${i === col}">▼</button>`).join('')}</div>
+    return `<svg class="du-board ${playing ? 'aiming' : ''}" viewBox="0 0 180 180" role="img" aria-label="Plinko board">
+        <g class="du-pegs">${pegs}</g><g class="du-walls">${walls}</g><g class="du-slots">${slots}</g>${landed}
+        ${playing ? `<line class="du-guide" x1="${aimX}" y1="12" x2="${aimX}" y2="26"/><circle class="du-ball live" cx="${aimX}" cy="8" r="3.800"/>` : ''}</svg>
+      ${playing ? `<input class="du-slide" type="range" min="5" max="175" step="1" value="${aimX}" aria-label="Where to drop the ball">
         <div class="du-acts"><button class="gbtn primary" data-du="drop">Drop ball ${balls.length + 1} of 3</button></div>` : ''}
       ${scores('You', balls)}${d.their_state ? scores(esc(d.with_name), d.their_state.balls) : d.done ? `<p class="du-big">Waiting for ${esc(d.with_name)}.</p>` : ''}`;
   }
 
-  async function fall(path){
-    const ball = box?.querySelector('.du-ball:not(.old)'); if (!ball) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    for (let i = 0; i < path.length; i++){
-      ball.setAttribute('cx', px(path[i])); ball.setAttribute('cy', i ? py(i - 1) + 18 : 6);
-      await sleep(190);
-    }
-    await sleep(350);
+  function setAim(x){
+    aimX = Math.round(clamp(x));
+    box.querySelector('.du-ball.live')?.setAttribute('cx', aimX);
+    const guide = box.querySelector('.du-guide'), slide = box.querySelector('.du-slide');
+    if (guide){ guide.setAttribute('x1', aimX); guide.setAttribute('x2', aimX); }
+    if (slide) slide.value = aimX;
+  }
+  function drag(e){
+    const svg = e.target.closest?.('.du-board.aiming'); if (!svg || busy || (e.type === 'pointermove' && !e.buttons)) return;
+    const r = svg.getBoundingClientRect(), side = Math.min(r.width, r.height);       // the board is square, centred
+    setAim((e.clientX - r.left - (r.width - side) / 2) * 180 / side);
+  }
+
+  /* The path comes as thirty points a second. */
+  async function fall(b){
+    const ball = box?.querySelector('.du-ball.live'); if (!ball) return;
+    const path = b.path;
+    box.querySelector('.du-guide')?.remove();
+    if (!still()) await new Promise(done => {
+      const start = performance.now();
+      const frame = t => {
+        const at_ = (t - start) / 1000 * 30, i = Math.floor(at_);
+        if (i >= path.length - 1 || !ball.isConnected) return done();
+        const f = Math.max(0, at_ - i), [x0, y0] = path[Math.max(0, i)], [x1, y1] = path[Math.max(0, i) + 1];
+        ball.setAttribute('cx', x0 + (x1 - x0) * f); ball.setAttribute('cy', y0 + (y1 - y0) * f);
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    });
+    ball.setAttribute('cx', b.slot * 20 + 10); ball.setAttribute('cy', 155);
+    box.querySelector(`[data-slot="${b.slot}"]`)?.classList.add('hit');
+    say(`${b.points} points`);
+    await sleep(700);
   }
 
   /* ---- darts: the double ring's outer edge is 100 from the middle ---- */
@@ -209,28 +311,28 @@ function useDuels({ rpc, refresh }){
   }
 
   // a move carries the count of moves made, so asking again after a lost reply never plays twice
-  const move = what => act(async () => {
+  async function send(what){
     const d = found(), args = { p_id: d.id, p_move: what, p_step: d.step };
-    let v;
-    try { v = await rpc('duel_play', args); }
-    catch (e){ if (!(e instanceof TypeError)) throw e; await sleep(800); v = await rpc('duel_play', args); }
-    if (game === 'plinko') await fall(v.state.balls[v.state.balls.length - 1].path);
-    Object.assign(d, v); picks = []; badges(); paint();
+    try { return await rpc('duel_play', args); }
+    catch (e){ if (!(e instanceof TypeError)) throw e; await sleep(800); return rpc('duel_play', args); }
+  }
+  const move = what => act(async () => {
+    const d = found(), v = await send(what);
+    if (game === 'plinko' && v.state.balls.length > (d.state?.balls?.length || 0)) await fall(v.state.balls[v.state.balls.length - 1]);
+    Object.assign(d, v); badges(); paint();
     if (v.status === 'settled') money_();
   });
 
   function click(e){
-    const b = e.target.closest('[data-du]'); if (!b || b.disabled) return;
+    const b = e.target.closest('[data-du]'); if (!b || b.disabled || (b.tagName !== 'BUTTON' && b.tagName !== 'rect' && b.dataset.du !== 'aim')) return;
     const what = b.dataset.du, id = b.dataset.id;
-    if (what === 'close') return at ? (at = null, picks = [], say(''), paint()) : close();
+    if (what === 'close') return at ? (at = null, say(''), paint()) : close();
     if (busy) return;
     if (what === 'aim') return throwAim();
-    if (what === 'pick'){ if (picks.length < 10) picks.push(+id); return paint(); }
-    if (what === 'undo'){ picks.pop(); return paint(); }
-    if (what === 'send') return move({ shots: picks.slice(0, 5), dives: picks.slice(5) });
-    if (what === 'col'){ col = +id; return paint(); }
-    if (what === 'drop') return move({ col });
-    if (what === 'play'){ at = +id; picks = []; say(''); return paint(); }
+    if (what === 'kick') return kick(+id);
+    if (what === 'watch'){ const d = found(); return replay(d.pen[id].filter(k => k.dive !== null), 0); }
+    if (what === 'drop') return move({ x: aimX });
+    if (what === 'play'){ at = +id; say(''); paint(); return catchUp(); }
     if (what === 'solo') return solo();
     if (what === 'new') return act(async () => {
       await rpc('duel_challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID() });
@@ -240,7 +342,7 @@ function useDuels({ rpc, refresh }){
       if (what === 'cancel') await rpc('duel_cancel', { p_id: +id });
       else await rpc('duel_respond', { p_id: +id, p_accept: what === 'accept' });
       await load(); await money_();
-      if (what === 'accept' && found_(+id)?.status === 'active'){ at = +id; picks = []; }
+      if (what === 'accept' && found_(+id)?.status === 'active') at = +id;
       paint();
     });
   }
@@ -252,19 +354,22 @@ function useDuels({ rpc, refresh }){
     let id;
     try { id = await rpc('solo_start', args); }
     catch (e){ if (!(e instanceof TypeError)) throw e; await sleep(800); id = await rpc('solo_start', args); }
-    await load(); at = id; picks = []; paint(); money_();
+    await load(); at = id; paint(); money_();
   });
 
-  function close(){ cancelAnimationFrame(raf); clearInterval(timer); box?.remove(); box = null; at = null; picks = []; busy = false; }
+  function close(){ cancelAnimationFrame(raf); clearInterval(timer); box?.remove(); box = null; at = null; busy = false; }
 
   function open(which){
     if (box) return;
-    game = which; at = null; picks = [];
+    game = which; at = null;
     box = document.createElement('div');
     box.className = 'ov du'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', TITLES[game]);
     box.innerHTML = `<div class="du-head"><button data-du="close">Done</button><b></b><span class="js-bal">${money(S.balance)}</span></div>
       <p class="du-say" role="status"></p><div class="du-body"></div>`;
     box.addEventListener('click', click);
+    box.addEventListener('pointerdown', drag);
+    box.addEventListener('pointermove', drag);
+    box.addEventListener('input', e => { if (e.target.matches('.du-slide')) setAim(+e.target.value); });
     document.querySelector('#sheets').parentElement.appendChild(box);
     paint();
     load().then(paint).catch(trouble);
@@ -273,7 +378,7 @@ function useDuels({ rpc, refresh }){
       const d = at && found();
       if (busy || document.hidden || (d && d.status === 'active' && !d.done)) return;
       const before = JSON.stringify(list);
-      load().then(() => { if (JSON.stringify(list) !== before){ paint(); money_(); } }).catch(() => {});
+      load().then(() => { if (!busy && JSON.stringify(list) !== before){ paint(); money_(); catchUp(); } }).catch(() => {});
     }, 8000);
     box.querySelector('[data-du="close"]').focus({ preventScroll: true });
   }
@@ -290,7 +395,7 @@ function useDuels({ rpc, refresh }){
     .du-tiles i[hidden]{display:none}
     .du{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
     .du.busy .du-body{opacity:.75}
-    .du-head{display:grid;grid-template-columns:minmax(64px,1fr) auto minmax(64px,1fr);gap:6px;align-items:center;padding:4px 16px}
+    .du-head{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);gap:6px;align-items:center;padding:4px 16px}
     .du-head button{justify-self:start;white-space:nowrap;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
     .du-head b{min-width:0;text-align:center;font-size:.8235rem;line-height:1.25}
     .du-head span{justify-self:end;font-weight:900}
@@ -307,23 +412,27 @@ function useDuels({ rpc, refresh }){
     .du-big{margin:8px 0 10px;text-align:center;font-weight:900;font-size:1.0588rem}
     .du-acts{display:flex;gap:8px;margin:14px 0}.du-acts .gbtn{flex:1}
     .du-line{display:flex;justify-content:space-between;margin:8px 4px 0;font-size:.8235rem}.du-line.center{justify-content:center;color:var(--label2);margin:0 0 6px}
-    .du-goal{padding:8px 8px 0;border:6px solid #fff;border-bottom:0;border-radius:8px 8px 0 0;background:#2f7d3b;box-shadow:0 0 0 1px var(--sep)}
-    .du-net{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:150px;padding-bottom:8px}
-    .du-net button{display:grid;place-items:center;text-align:center;padding:0;border-radius:8px;border:1px dashed rgba(255,255,255,.7);background:repeating-linear-gradient(45deg,transparent 0 9px,rgba(255,255,255,.14) 9px 10px),repeating-linear-gradient(-45deg,transparent 0 9px,rgba(255,255,255,.14) 9px 10px);color:#fff;font-weight:900}
-    .du-net button:active:not(:disabled){background-color:rgba(255,255,255,.3)}
+    .du-pitch{display:block;width:100%;touch-action:manipulation}
+    .du-netting line{stroke:#fff;stroke-opacity:.22;stroke-width:1}
+    .du-keeper{transform-box:view-box;transform-origin:150px 108px}
+    .du-shot{transform-box:view-box;transform-origin:150px 176px}
+    .du-zone{fill:transparent;stroke:#fff;stroke-opacity:.45;stroke-dasharray:5 5;cursor:pointer}
+    .du-zone:active{fill:rgba(255,255,255,.2)}
+    .du-call{fill:#fff;font-size:26px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:#141b02;stroke-width:4px}
+    .du-call.in{fill:#ffd60a}
+    .du.busy .du-zone{display:none}
     .du-kicks{display:flex;align-items:center;gap:6px;margin:12px 0 0}.du-kicks span{flex:1;font-size:.7647rem;color:var(--label2)}
     .du-kicks i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--cell);font-style:normal;font-weight:900;font-size:.7647rem}
-    .du-kicks i.now{box-shadow:0 0 0 2px var(--brand-text)}
-    .du-kickrows{margin:0;padding:0;list-style:none}
-    .du-kickrows li{display:grid;grid-template-columns:1fr 1fr 1.4fr;margin-top:4px;padding:8px 12px;border-radius:10px;background:var(--cell);font-size:.7647rem}
-    .du-kickrows li.good{background:var(--accent);color:#141b02}
-    .du-kickrows b{text-align:center}.du-kickrows span:last-child{text-align:right}
+    .du-kicks i.goal{background:var(--accent);color:#141b02}.du-kicks i.miss{background:#c8402f;color:#fff}.du-kicks i.placed{box-shadow:0 0 0 2px var(--brand-text)}
     .du-board{display:block;width:100%;max-height:52vh}
     .du-pegs circle{fill:var(--label2)}
     .du-slots rect{fill:var(--cell);stroke:var(--sep)}.du-slots text{fill:var(--label);font-size:7px;font-weight:900;text-anchor:middle}
-    .du-ball{fill:var(--accent);stroke:#141b02;stroke-width:1;transition:cx .18s ease-in,cy .18s ease-in}
-    .du-cols{display:grid;grid-template-columns:repeat(9,1fr)}
-    .du-cols button{min-height:40px;color:var(--label2)}.du-cols button.on{color:var(--brand-text);font-size:1.2rem}
+    .du-ball{fill:var(--accent);stroke:#141b02;stroke-width:1}
+    .du-board.aiming{touch-action:none;cursor:ew-resize}
+    .du-walls line{stroke:var(--label2);stroke-width:1.500}
+    .du-guide{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+    .du-slots g.hit rect{fill:var(--accent)}.du-slots g.hit text{fill:#141b02}
+    .du-slide{display:block;width:100%;margin:10px 0 0;accent-color:var(--accent)}
     .du-board.dart{max-width:340px;margin:0 auto;touch-action:manipulation}
     .du-board.dart text{fill:var(--label);font-size:11px;font-weight:900;text-anchor:middle}
     .du-dart{fill:#ffd60a;stroke:#000;stroke-width:1.5}
