@@ -449,8 +449,14 @@
       .catch(() => {});
   }
 
+  let hideText = null; // null until the database can say, and the setting is left off the page
   async function refresh() {
-    [me, bets, record] = await Promise.all([rpc('my_account'), rpc('my_bets'), rpc('my_record').catch(() => null)]);
+    [me, bets, record, hideText] = await Promise.all([
+      rpc('my_account'),
+      rpc('my_bets'),
+      rpc('my_record').catch(() => null),
+      rpc('message_privacy').catch(() => null),
+    ]);
     S.balance = me.balance / 100;
   }
 
@@ -602,6 +608,14 @@
       ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:.7647rem">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${window.Install?.section() || ''}
+      ${
+        hideText === null
+          ? ''
+          : formSec(
+              'Privacy',
+              `<div class="rw"><div class="grow">Hide message text<small>Notifications say only who it is from</small></div><button class="switch" role="switch" aria-checked="${hideText}" data-beta="hidetext" aria-label="Hide message text"></button></div>`,
+            )
+      }
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
       ${me.admin ? formSec('Admin', btn('invite', 'Create an invite code') + btn('admin', 'Results and manual events')) : ''}
       ${formSec('Account', btn('export', 'Download my data') + btn('signout', 'Sign out') + btn('delete', 'Delete account', 'destr'))}`;
@@ -616,6 +630,10 @@
     async frame() {
       await rpc('set_frame', { p_show: !mine().frame });
       await applyFaces();
+      renderAll();
+    },
+    async hidetext() {
+      hideText = await rpc('message_privacy', { p_hide: !hideText });
       renderAll();
     },
     async admin() {
@@ -663,12 +681,27 @@
       if (
         !(await ask({
           title: 'Delete your account?',
-          text: 'This removes your sign-in and profile and cannot be undone.',
-          action: 'Delete account',
+          text: 'This removes your sign-in and profile and cannot be undone. We will email you a code to confirm it is you.',
+          action: 'Email me a code',
           destructive: true,
         }))
       )
         return;
+      // the address comes from the signed-in session, so the code can only go to its owner
+      const email = JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email;
+      await call('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {
+        email,
+        create_user: false,
+      });
+      const code = await ask({
+        title: 'Enter the code',
+        text: `We emailed a code to ${email}. Entering it here deletes your account.`,
+        action: 'Delete account',
+        destructive: true,
+        input: { label: 'Code from the email', rows: 1, max: 10 },
+      });
+      if (!code) return;
+      save(await call('/auth/v1/verify', { type: 'email', email, token: code }));
       await rpc('delete_me');
       save(null);
       location.reload();
