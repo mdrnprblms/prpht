@@ -29,5 +29,13 @@ const API = (() => {
   }
   const rpc = async (fn, args) => call('/rest/v1/rpc/' + fn, args, await token());
   const get = async path => request('GET', '/rest/v1/' + path, null, await token());
-  return { save, restore, call, token, rpc, get };
+  const userId = async () => JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  /* Group bet clips live in a private bucket: upload into your own folder, watch through a short-lived address. */
+  async function upload(path, file){
+    const res = await fetch(URL_ + '/storage/v1/object/clips/' + path, { method: 'POST', body: file,
+      headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': file.type } });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The video did not upload');
+  }
+  const signed = async path => URL_ + '/storage/v1' + (await call('/storage/v1/object/sign/clips/' + path, { expiresIn: 3600 }, await token())).signedURL;
+  return { save, restore, call, token, rpc, get, userId, upload, signed };
 })();

@@ -1,11 +1,13 @@
 /* WhatsApp and text invites for group bets and sweeps. Messages go from the sender's own phone:
    the app only opens WhatsApp or Messages with the words filled in. Loaded after main.js. */
-let setInviteCode;
+let setInviteCode, offerSweep;
 (() => {
   const drafts = new Map();       // wording the sender has changed, by sweep id
   let justMade = null, justPhones = [], code = null;
   // The beta passes in the sender's code; the demo has none.
   setInviteCode = c => { code = c; };
+  // The beta creates group bets on the server, so it says when there is one to send.
+  offerSweep = (id, phones) => { justMade = id; justPhones = phones; setTimeout(() => { if (!S.sheet) openSheet('invite'); }, 450); };
 
   function wagerLine(s){
     const pick = s.entrants.find(e => e.who === 'You')?.pick;
@@ -16,7 +18,7 @@ let setInviteCode;
   const line = s => drafts.get(s.id) ?? wagerLine(s);
 
   // Everything sits after the #, so the wording is never sent to the web server.
-  const joinLink = (s, wager) => new URL('../join/', location.href).href + '#' + new URLSearchParams({ w: wager, e: s.event, ...(code && { c: code }) });
+  const joinLink = (s, wager) => new URL('../join/', location.href).href + '#' + new URLSearchParams({ w: wager, e: s.event, ...(code && { c: code }), ...(s.code && { j: s.code }) });
   const message = (s, wager = line(s)) => `${wager.trim()}\nPut your money where your mouth is (£1, pretend money): ${joinLink(s, wager.trim())}`
     + (code ? `\nInvite code: ${code} (you sign a short NDA before it works)` : '');
 
@@ -32,7 +34,7 @@ let setInviteCode;
   }
 
   function section(s, phones = []){
-    if (s.status === 'drawn') return '';
+    if (s.status === 'drawn' || s.noShare) return '';
     const words = `<div class="rw"><textarea data-wager="${esc(s.id)}" rows="3" maxlength="200" aria-label="Your wager">${esc(line(s))}</textarea></div>`;
     const numbers = phones.map(p => links(s, p.key, p.display)).join('');
     return `<div data-invite-for="${esc(s.id)}">${formSec('Invite a friend', words + numbers + links(s)

@@ -9,5 +9,7 @@
     show('code', `Your invite code: ${code}`);
     try { localStorage.setItem('prpht-invite', code); } catch {}   // filled in for you at sign-up
   }
+  const bet = (q.get('j') || '').toUpperCase();
+  if (/^[0-9A-F]{12}$/.test(bet)){ try { localStorage.setItem('prpht-join', bet); } catch {} }   // opens that group bet after sign-in
   if (q.get('w')) document.getElementById('intro').textContent = 'A friend says:';
 })();

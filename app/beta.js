@@ -1,5 +1,5 @@
 /* Closed beta: real accounts, bets and games from Supabase. The demo at /app is unaffected.
-   Group bets still run on the device; they move in a later milestone. */
+   Friends, group bets and watch parties are in server-social.js and server-groups.js. */
 (() => {
   const { save, restore, call, token, rpc, get } = API;
   const gate = document.getElementById('login');
@@ -57,8 +57,8 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=10`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'server-groups', 'invites', 'safer']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=11`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -74,6 +74,7 @@
     useRealBoard();
     const resume = useServerGames(rpc);
     social = useServerSocial(rpc, refresh);
+    const groups = useServerGroups(rpc, get, async () => { await refresh(); renderBalances(); });
     await refresh().catch(e => toast(e.message));
     await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
@@ -81,6 +82,7 @@
     renderAll();
     await resume().catch(e => toast(e.message));
     await social.start(me.username).catch(e => toast(e.message));
+    await groups.start().catch(e => toast(e.message));
     rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
 
@@ -158,7 +160,7 @@
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`).join('');
     return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc(me.display_name.slice(0, 2).toUpperCase(), '#A6BE47', 54)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
-        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games and head to head are saved to your account. Group bets are not yet, so they do not change your saved balance. Messages are not end-to-end encrypted, and reported ones are read by an admin.')}
+        'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games, head to head and group bets are saved to your account. Messages are not end-to-end encrypted, and reported ones are read by an admin.')}
       ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:13px">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}

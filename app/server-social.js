@@ -19,7 +19,7 @@ function useServerSocial(rpc, refresh){
     : { declined: 'Declined', cancelled: 'Cancelled', expired: 'Time ran out. No one lost anything' }[m.status];
 
   FRIEND_BETS.length = 0; S.convos = [];                 // the made-up friends go
-  shareBet = () => toast('Sharing bets is coming with group bets.');
+  shareBet = () => toast('Sharing bets is not in the beta yet.');
   $('#fr-feed').style.display = 'none';
   Object.assign($('#fr-msgs').style, { flex: '1', height: 'auto', minHeight: '0' });
   $('#p3').style.paddingTop = 'var(--safe-top)';
@@ -36,6 +36,7 @@ function useServerSocial(rpc, refresh){
       <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
         ${box.incoming.length ? head('REQUESTS') + box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
         ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div style="padding:4px 14px" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${box.friends.length ? box.friends.map(f => `<button class="convo" data-key="${f.id}" data-soc="thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`).join('')
           : `<p class="sec" style="padding:8px 14px;font-size:13px">No friends yet. Add someone by their username. Yours is <b>@${esc(box.username || '')}</b>.</p>`}
@@ -62,7 +63,7 @@ function useServerSocial(rpc, refresh){
     const host = $('#thread-host'), f = S.thread && friend(S.thread);
     if (!f){ host.textContent = ''; return; }
     const msgs = chat.id === f.id ? chat.msgs : [];
-    const list = msgs.map(m => m.match_id ? matchCard(m)
+    const list = msgs.map(m => m.match_id ? matchCard(m) : (m.sweep_id || m.party_id) && groupCard ? groupCard(m)
       : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><button class="tb" style="text-align:left;${m.mine ? 'background:#A6BE47d9' : ''}" ${m.deleted ? 'disabled' : `data-soc="${m.mine ? 'unsay' : 'reportmsg'}" data-id="${m.id}" title="${m.mine ? 'Delete' : 'Report'}"`}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</button><small class="ts">${clock(m.created_at)}</small></div></div>`).join('');
     const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== msgs.length;
     const draft = $('#msg-in')?.value;
@@ -81,7 +82,7 @@ function useServerSocial(rpc, refresh){
     chat = { id, msgs }; renderThread();
   }
   openThread = function(id){
-    if (!friend(id)) return toast('Group chats are coming with group bets.');
+    if (!friend(id)) return;
     if (S.sheet) closeSheet();
     S.thread = id; chat = { id, msgs: [] }; renderThread(); loadThread().then(update).catch(say);
   };
