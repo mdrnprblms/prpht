@@ -1,0 +1,5 @@
+# Generated data, and pages whose layout matters
+app/data.js
+*.html
+*.md
+package-lock.json

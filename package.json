@@ -1,0 +1,17 @@
+{
+  "name": "prpht-web",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write app beta join tools test *.js",
+    "stamp": "node tools/stamp.mjs",
+    "test": "node --test test/*.test.mjs",
+    "lint": "eslint .",
+    "check": "prettier --check app beta join tools test *.js && eslint . && node tools/stamp.mjs --check && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
+  }
+}

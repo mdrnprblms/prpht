@@ -1,0 +1,51 @@
+# How the web app fits together
+
+Plain JavaScript and CSS. Files are classic scripts that share one global scope, so **the order they load in matters**.
+
+## Loading
+
+`app/index.html` loads `login.js`, which loads the demo after its password screen.
+
+`beta/index.html` loads `api`, `saved`, `trace`, `install`, `update`, then `beta`. After sign-in `beta.js` loads the rest,
+in the order of the list in its `load()` function: first the demo's own files, then the files that replace parts of them.
+
+## The shared core (also the demo)
+
+| File | Job |
+|---|---|
+| `data.js` | The demo's made-up fixtures, friends and chats (generated) |
+| `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
+| `games.js` | The five house games and head to head: a model and a view for each |
+| `main.js` | State (`S`), drawing, the card pager, sheets, pages, background |
+| `invites.js` | WhatsApp and text invites |
+
+## The beta
+
+These replace functions the core declares, such as `renderFriends`, `placeBet` and `feedSlots`. Some wrap the version before
+them, so moving a file in the list changes behaviour.
+
+| File | Job |
+|---|---|
+| `api.js` | Sign-in session and every call to Supabase |
+| `saved.js` | The copy kept on the phone, so the app opens at once. Wraps `API.rpc`, `API.get` and `API.save` |
+| `beta.js` | Sign-in steps, starting everything, bet slip, account page |
+| `server-games.js` | House games decided by the server |
+| `server-social.js` | Friends, messages (`Outbox`), head to head, notifications |
+| `server-groups.js` | Group bets, watch parties, the fixtures page |
+| `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
+| `minis.js`, `table.js` | Mini Games menu, roulette table |
+| `foryou.js`, `stories.js` | For You feed, stories |
+| `safer.js` | Limits and breaks |
+| `back.js` | The phone's back button. It lists how to close every layer, so add any new full-screen view there |
+| `install.js`, `update.js`, `trace.js` | Home screen prompt, self-update, record of use |
+| `admin.js` | `beta/admin.html` |
+
+## Patterns to know
+
+- **Drawing.** Pages are template strings. `morph(element, html)` changes only what differs, so typing and animations survive.
+  Put `data-key` on repeated items. `renderAll()` redraws every page. Pass anything a person typed through `esc()`.
+- **Clicks.** One listener per module on `document`, matched by a data attribute (`data-act` in the core, `data-soc`, `data-grp`,
+  `data-beta` and others in the beta).
+- **Money.** Pounds on screen, pence on the server. `S.balance` is in pounds.
+- **Retries.** Anything that stakes or sends carries a key or a step number, so asking again after a lost reply never does it twice.
+- **Staying current.** By asking on a timer: messages, groups and quick games each have their own.
