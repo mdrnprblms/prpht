@@ -3891,6 +3891,10 @@ button.hint {
   margin-bottom: 16px;
   line-height: 1.4;
 }
+.gate .hint b {
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
 .login .gate button.alt {
   background: none;
   color: var(--label2);

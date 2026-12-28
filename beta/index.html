@@ -18,7 +18,7 @@
 <title>prpht beta</title>
 <link rel="icon" href="../circle.svg">
 <link rel="preload" href="../app/fonts/ZalandoSansExpanded-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../app/style.css?v=e1c43499">
+<link rel="stylesheet" href="../app/style.css?v=f553f1bf">
 <style>
   .login .gate .hint{color:var(--label2)!important;min-height:0}
   .nda{max-height:38dvh;overflow-y:auto;white-space:pre-wrap;font-size:.7647rem;line-height:1.5;padding:14px;border-radius:14px;background:rgba(var(--p),.05)}
@@ -57,6 +57,11 @@
       <input id="b-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
       <button type="submit">Sign in</button>
       <button type="button" class="alt" data-back>Use a different email</button>
+    </form>
+    <form data-step="confirm" hidden>
+      <p class="hint"><span>This link signs you in as <b id="b-whose"></b>. Only continue if that is your address and you asked for it.</span></p>
+      <button type="submit">Sign in</button>
+      <button type="button" class="alt" data-decline>That is not me</button>
     </form>
     <form data-step="nda" hidden>
       <p class="hint">Before you join, read and sign this agreement.</p>
@@ -129,12 +134,12 @@
  </div>
 </main>
 
-<script src="../app/api.js?v=df41f882"></script>
+<script src="../app/api.js?v=296ad940"></script>
 <script src="../app/saved.js?v=fc0c1d39"></script>
 <script src="../app/trace.js?v=a7f6f016"></script>
 <script src="../app/install.js?v=3eeb46d3"></script>
 <script src="../app/update.js?v=7c18d686"></script>
-<script src="../app/beta.js?v=c987108f"></script>
+<script src="../app/beta.js?v=4543f35f"></script>
 <script>
 /* A swipe moves only what can scroll that way, never the page itself (menu and all). */
 (() => {

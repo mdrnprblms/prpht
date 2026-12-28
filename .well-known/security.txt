@@ -1,0 +1,5 @@
+# Found a security problem in prpht? Please tell us before anyone else.
+Contact: mailto:info@prpht.net
+Expires: 2027-12-28T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://prpht.net/.well-known/security.txt

@@ -36,8 +36,12 @@
       button.disabled = false;
     });
   }
+  const ASKED = 'prpht-asked';
   onSubmit('email', async f => {
     email = f.email.value.trim();
+    try {
+      localStorage.setItem(ASKED, email.toLowerCase()); // so the link can be matched to whoever asked for it
+    } catch {}
     await call('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {
       email,
       create_user: true,
@@ -51,6 +55,51 @@
       throw new Error('That’s your invite code. Tap the link in your email first, then enter it on the next screen.');
     save(await call('/auth/v1/verify', { type: 'email', email, token }));
     await enter();
+  });
+  /* Anyone can send anyone a sign-in link, so one never quietly signs you in to someone else's account.
+     The server says whose link it is. It goes straight in if that address was typed in this browser, or is already
+     signed in here. Otherwise (asked for in another browser, or not asked for at all) the person is shown the address first. */
+  let offered = null;
+  async function arrive(refresh) {
+    const signedIn = restore() && API.signedInAs();
+    let link;
+    try {
+      // only what the server returns is used, never the tokens' own claims
+      link = await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: refresh });
+    } catch {
+      if (signedIn) return enter();
+      show('email');
+      return fail(new Error(STALE));
+    }
+    const whose = (link.user?.email || '').toLowerCase();
+    let asked = null;
+    try {
+      asked = localStorage.getItem(ASKED);
+    } catch {}
+    if (whose && (signedIn ? signedIn === link.user.id : asked === whose)) return accept(link);
+    offered = link;
+    document.getElementById('b-whose').textContent = whose || 'an unknown address';
+    show('confirm');
+  }
+  const STALE = 'That sign-in link has expired or was already used. Ask for a new one.';
+  function accept(link) {
+    try {
+      localStorage.removeItem(ASKED);
+    } catch {}
+    save(link);
+    return enter();
+  }
+  onSubmit('confirm', () => accept(offered));
+  gate.querySelector('[data-decline]').addEventListener('click', async () => {
+    offered = null;
+    error.textContent = '';
+    if (!restore()) return show('email');
+    try {
+      await enter();
+    } catch (e) {
+      show('email');
+      fail(e);
+    }
   });
   /* A code does nothing until the NDA is signed; the database checks that too. */
   let nda = null;
@@ -655,19 +704,16 @@
     // Arriving from the emailed sign-in link
     const hash = new URLSearchParams(location.hash.slice(1));
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    if (hash.get('access_token'))
-      save({
-        access_token: hash.get('access_token'),
-        refresh_token: hash.get('refresh_token'),
-        expires_in: +hash.get('expires_in') || 3600,
-      });
-    else restore();
-    if (hash.get('error_description')) {
-      show('email');
-      return fail(new Error(hash.get('error_description')));
-    }
-    if (!hash.get('access_token') && !restore()) return show('email');
     try {
+      if (hash.get('refresh_token')) return await arrive(hash.get('refresh_token'));
+      const signedIn = restore();
+      // our own words: whatever is in the address could have been written by anyone
+      if (hash.get('error') || hash.get('error_description')) {
+        if (!signedIn) {
+          show('email');
+          return fail(new Error(STALE));
+        }
+      } else if (!signedIn) return show('email');
       await enter();
     } catch (e) {
       show('email');

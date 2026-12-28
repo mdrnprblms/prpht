@@ -78,7 +78,15 @@ const API = (() => {
       body: file,
       headers: { apikey: KEY, Authorization: 'Bearer ' + (await token()), 'Content-Type': file.type },
     });
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The upload did not work');
+    if (!res.ok) {
+      const said = (await res.json().catch(() => null))?.message || '';
+      // the database allows so many a day; the storage service words that as a broken rule
+      throw new Error(
+        /row-level security/.test(said)
+          ? 'That is enough uploads for today. Try again tomorrow.'
+          : said || 'The upload did not work',
+      );
+    }
   }
   const signed = async (path, bucket = 'clips') =>
     URL_ +

@@ -1,1 +1,12 @@
 node_modules/
+
+# Working files that do not belong in a public repository
+*.log
+*.psd
+*.ai
+*.csv
+*.xls*
+*.doc*
+*.ppt*
+*.pdf
+.env*

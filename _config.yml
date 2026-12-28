@@ -1,0 +1,4 @@
+# What GitHub Pages publishes. Folders starting with a dot are left out unless named here,
+# and notes and tools for developers are not part of the site.
+include: [.well-known]
+exclude: [README.md, ARCHITECTURE.md, IDEA.md, package.json, package-lock.json, eslint.config.js, node_modules, tools, test]
