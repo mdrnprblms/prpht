@@ -5,6 +5,9 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true })
-    .then(open => open[0] ? open[0].focus() : clients.openWindow('./')));
+  e.waitUntil(
+    clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then(open => (open[0] ? open[0].focus() : clients.openWindow('./'))),
+  );
 });

@@ -6,42 +6,60 @@
   const KEY = 'prpht-auth';
   const gate = document.getElementById('login');
 
-  function start(){
+  function start() {
     gate.remove();
     document.querySelector('.stage').hidden = false;
-    for (const f of ['data', 'rules', 'games', 'main', 'invites']){
+    for (const f of ['data', 'rules', 'games', 'main', 'invites']) {
       const s = document.createElement('script');
-      s.src = f + '.js?v=18'; s.async = false;   // keep execution order
+      s.src = f + '.js?v=7de59eb7';
+      s.async = false; // keep execution order
       document.body.appendChild(s);
     }
   }
 
   // Hashing needs HTTPS (or localhost)
-  if (!window.isSecureContext){ location.replace('https://' + location.host + location.pathname + location.search); return; }
+  if (!window.isSecureContext) {
+    location.replace('https://' + location.host + location.pathname + location.search);
+    return;
+  }
 
-  let saved; try { saved = sessionStorage.getItem(KEY); } catch {}
+  let saved;
+  try {
+    saved = sessionStorage.getItem(KEY);
+  } catch {}
   if (saved === HASH) return start();
 
   let theme = new URLSearchParams(location.search).get('theme');
-  if (theme !== 'dark' && theme !== 'light') { try { theme = localStorage.getItem('prpht-theme'); } catch {} }
+  if (theme !== 'dark' && theme !== 'light') {
+    try {
+      theme = localStorage.getItem('prpht-theme');
+    } catch {}
+  }
   if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
 
-  const form = gate.querySelector('form'), user = form.elements.username, pass = form.elements.password;
+  const form = gate.querySelector('form'),
+    user = form.elements.username,
+    pass = form.elements.password;
   const error = gate.querySelector('[role=alert]');
   gate.hidden = false;
 
-  form.addEventListener('input', () => { error.textContent = ''; });
+  form.addEventListener('input', () => {
+    error.textContent = '';
+  });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const text = user.value.trim().toLowerCase() + ':' + pass.value;
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
-    if (hash !== HASH){
+    if (hash !== HASH) {
       error.textContent = 'Wrong username or password. Try again.';
-      pass.value = ''; pass.focus();
+      pass.value = '';
+      pass.focus();
       return;
     }
-    try { sessionStorage.setItem(KEY, HASH); } catch {}
+    try {
+      sessionStorage.setItem(KEY, HASH);
+    } catch {}
     start();
   });
 })();

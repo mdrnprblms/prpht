@@ -1,42 +1,69 @@
 /* Beta only: choosing Mini Games, top left, opens a menu of them. Pick one, or scroll through the lot.
    Loaded after foryou.js and table.js. */
-function useMiniMenu({ openTable }){
-  let pick = null;                                   // null: the menu. 'all', or one game
-  const LINES = { coinFlip: 'Heads or tails', multiplier: 'Cash out before it breaks', roulette: 'The full table',
-    blackjack: 'Beat the dealer', farkle: 'Six dice, push your luck' };
+function useMiniMenu({ openTable }) {
+  let pick = null; // null: the menu. 'all', or one game
+  const LINES = {
+    coinFlip: 'Heads or tails',
+    multiplier: 'Cash out before it breaks',
+    roulette: 'The full table',
+    blackjack: 'Beat the dealer',
+    farkle: 'Six dice, push your luck',
+  };
 
   const page = document.querySelector('.pager').parentElement;
-  const menu = document.createElement('div'); menu.className = 'mm'; menu.hidden = true;
-  menu.innerHTML = Object.entries(GAMES).map(([id, g]) =>
-      `<button data-mini="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`).join('')
-    + `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>`
-    + '<button class="mm-all" data-mini="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
-  const back = document.createElement('button'); back.className = 'mm-back'; back.hidden = true; back.textContent = '‹ All games';
+  const menu = document.createElement('div');
+  menu.className = 'mm';
+  menu.hidden = true;
+  menu.innerHTML =
+    Object.entries(GAMES)
+      .map(([id, g]) => `<button data-mini="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`)
+      .join('') +
+    `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>` +
+    '<button class="mm-all" data-mini="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
+  const back = document.createElement('button');
+  back.className = 'mm-back';
+  back.hidden = true;
+  back.textContent = '‹ All games';
   page.append(menu, back);
 
   const slots = feedSlots;
-  feedSlots = () => S.sport !== MINI ? slots() : pick === 'all' ? slots() : pick ? [{ game: pick }] : [];
+  feedSlots = () => (S.sport !== MINI ? slots() : pick === 'all' ? slots() : pick ? [{ game: pick }] : []);
 
   const draw = renderForYou;
   renderForYou = () => {
     draw();
-    const head = document.getElementById('fy-head'), mini = S.sport === MINI, top = head.offsetTop + head.offsetHeight + 'px';
-    menu.hidden = !mini || !!pick; back.hidden = !mini || !pick;
+    const head = document.getElementById('fy-head'),
+      mini = S.sport === MINI,
+      top = head.offsetTop + head.offsetHeight + 'px';
+    menu.hidden = !mini || !!pick;
+    back.hidden = !mini || !pick;
     menu.style.top = back.style.top = top;
     page.classList.toggle('mm-in', mini && !!pick);
     if (mini) document.getElementById('feed-empty').hidden = true;
   };
 
-  const show = next => { pick = next; S.feedVersion++; Crash.suspend(); renderAll(); };
+  const show = next => {
+    pick = next;
+    S.feedVersion++;
+    Crash.suspend();
+    renderAll();
+  };
   menu.addEventListener('click', e => {
-    const id = e.target.closest('[data-mini]')?.dataset.mini; if (!id) return;
-    if (id === 'liars') return H2H.pick('liars');   // no card to scroll to
+    const id = e.target.closest('[data-mini]')?.dataset.mini;
+    if (!id) return;
+    if (id === 'liars') return H2H.pick('liars'); // no card to scroll to
     show(id);
     if (id === 'roulette') openTable();
   });
   back.addEventListener('click', () => show(null));
   // choosing Mini Games again starts at the menu
-  document.addEventListener('change', e => { if (e.target.dataset?.sel === 'sport') pick = null; }, true);
+  document.addEventListener(
+    'change',
+    e => {
+      if (e.target.dataset?.sel === 'sport') pick = null;
+    },
+    true,
+  );
 
   const style = document.createElement('style');
   style.textContent = `
