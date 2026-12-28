@@ -421,9 +421,21 @@
     renderAll();
     useBack();
     returnToPlace();
+    namePrompt().catch(() => {});
     rpc('invite_for_message')
       .then(setInviteCode)
       .catch(() => {});
+  }
+
+  /* A note from an admin suggesting a new display name. "Not now" asks again the next time the app opens. */
+  async function namePrompt() {
+    const note = await rpc('name_prompt');
+    if (!note || !(await ask({ title: note.title, text: note.message, action: 'Yes', cancel: 'Not now' }))) return;
+    await rpc('accept_name_prompt');
+    await refresh();
+    S.me = me.display_name;
+    renderAll();
+    toast('Your name is now ' + me.display_name);
   }
 
   let hideText = null; // null until the database can say, and the setting is left off the page
