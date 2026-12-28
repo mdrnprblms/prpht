@@ -6,11 +6,14 @@ import vm from 'node:vm';
 
 const read = f => readFileSync(new URL(`../app/${f}.js`, import.meta.url), 'utf8');
 const box = { TypeError, setTimeout: f => f(), localStorage: { getItem: () => null }, Date, console };
-vm.runInNewContext(read('api') + ';globalThis.API = API', box);
+vm.runInNewContext(read('brand') + read('api') + ';globalThis.API = API', box);
 const { API } = box;
 const rules = { module: { exports: {} }, crypto, TextEncoder, setTimeout };
-vm.runInNewContext(read('rules') + ';globalThis.T = { WHEEL, wheelSpin, pounds, shuffle }', rules);
-const { WHEEL, wheelSpin, pounds, shuffle } = rules.T;
+vm.runInNewContext(
+  read('rules') + read('challenges') + ';globalThis.T = { Challenge, WHEEL, wheelSpin, pounds, shuffle }',
+  rules,
+);
+const { Challenge, WHEEL, wheelSpin, pounds, shuffle } = rules.T;
 
 test('a lost reply is asked for once more with the same details', async () => {
   const calls = [];
@@ -58,4 +61,19 @@ test('pence and shuffling', () => {
   const list = [1, 2, 3, 4, 5];
   assert.deepEqual([...shuffle(list)].sort(), list);
   assert.deepEqual(list, [1, 2, 3, 4, 5], 'the original is left alone');
+});
+
+test('where a game stands, whichever kind it is', () => {
+  const g = { with_name: 'Dee', stake: 200, challenger: true };
+  const say = more => Challenge.status({ ...g, ...more });
+  assert.equal(say({ status: 'invited' }), 'Waiting for Dee to accept');
+  assert.equal(say({ status: 'invited', challenger: false }), 'Dee has challenged you');
+  assert.equal(say({ status: 'active', my_turn: true }), 'Your turn');
+  assert.equal(say({ status: 'active', done: true }), 'Waiting for Dee');
+  assert.equal(say({ status: 'settled', result: 'won' }), 'You won £4.00');
+  assert.equal(say({ status: 'settled', result: 'won', stake: undefined }), 'You won £2.00', 'duels are always £1');
+  assert.equal(Challenge.waitingOnMe({ status: 'active', done: false }), true);
+  assert.equal(Challenge.waitingOnMe({ status: 'settled', my_turn: true }), false);
+  assert.equal(Challenge.timeLeft({ deadline: Date.now() + 90 * 60000 }), '1h left');
+  assert.equal(Challenge.timeLeft({ deadline: Date.now() - 1000 }), '1m left');
 });

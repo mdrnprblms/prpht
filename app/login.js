@@ -9,9 +9,9 @@
   function start() {
     gate.remove();
     document.querySelector('.stage').hidden = false;
-    for (const f of ['data', 'rules', 'games', 'background', 'main', 'invites']) {
+    for (const f of ['data', 'brand', 'rules', 'games', 'background', 'main', 'invites']) {
       const s = document.createElement('script');
-      s.src = f + '.js?v=40fa4905';
+      s.src = f + '.js?v=ffe20271';
       s.async = false; // keep execution order
       document.body.appendChild(s);
     }

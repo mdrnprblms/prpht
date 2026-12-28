@@ -17,7 +17,7 @@ test('Only a plain file in a folder reaches a storage address', async () => {
     ),
   };
   Object.assign(box, { atob, URL, setTimeout, clearTimeout, AbortController, AbortSignal, console, window: box });
-  vm.runInNewContext(source('api.js') + ';this.API = API', box);
+  vm.runInNewContext(source('brand.js') + source('api.js') + ';this.API = API', box);
   const uid = '11111111-2222-4333-8444-555555555555';
   for (const bad of [
     '/../../../../auth/v1/logout',

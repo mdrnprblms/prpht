@@ -37,18 +37,13 @@ function useDuels({ rpc, refresh }) {
   let aimX = 90,
     aim = null;
 
-  const open_ = d => d.status === 'invited' || d.status === 'active';
-  const mine = d => (d.status === 'invited' && !d.challenger) || (d.status === 'active' && !d.done);
+  const { open: open_, waitingOnMe: mine, timeLeft } = Challenge;
   const found = () => list.find(d => d.id === at);
   const say = text => {
     const el = box?.querySelector('.du-say');
     if (el) el.textContent = text;
   };
   const trouble = e => say(API.why(e));
-  const timeLeft = d => {
-    const h = (new Date(d.deadline) - Date.now()) / 36e5;
-    return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`;
-  };
   const money_ = () =>
     refresh()
       .then(() => {
@@ -98,22 +93,7 @@ function useDuels({ rpc, refresh }) {
   }
 
   /* ---- lobby: challenge a friend, and the games under way ---- */
-  const status = d =>
-    d.status === 'invited'
-      ? d.challenger
-        ? 'Waiting for them to accept'
-        : 'Has challenged you'
-      : d.status === 'active'
-        ? d.done
-          ? 'Waiting for their turn'
-          : 'Your turn'
-        : d.status === 'settled'
-          ? d.result === 'won'
-            ? 'You won £2.00'
-            : d.result === 'lost'
-              ? 'You lost'
-              : 'Tie, stakes returned'
-          : cap(d.status);
+  const status = d => esc(Challenge.status(d));
 
   const row = d => {
     const btn = (act, label, kind = 'secondary') =>

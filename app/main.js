@@ -745,7 +745,7 @@ function sweepChat(id) {
     S.convos.unshift({
       id: cid,
       who: s.name,
-      color: '#A6BE47',
+      color: BRAND.accent,
       group: true,
       members: ['You', ...s.entrants.map(e => e.who).filter(w => w !== 'You')],
       msgs: [
@@ -806,7 +806,7 @@ function createGroupBet() {
   S.convos.unshift({
     id: 'sw-' + sw.id,
     who: name,
-    color: '#A6BE47',
+    color: BRAND.accent,
     group: true,
     members: ['You', ...n.invited],
     msgs: [
@@ -852,7 +852,7 @@ function partyChat(id) {
     S.convos.unshift({
       id: cid,
       who: p.match,
-      color: '#A6BE47',
+      color: BRAND.accent,
       group: true,
       members: ['You', ...p.invited],
       msgs: [sys(`Watch party at ${p.where} · ${p.when}`), { who: p.invited[0] || 'Simon', text: 'in', t: 'now' }],
@@ -898,7 +898,7 @@ function addToCalendar(id) {
     'VERSION:2.0',
     'PRODID:-//prpht//demo//EN',
     'BEGIN:VEVENT',
-    `UID:${id}-${+start}@prpht.net`,
+    `UID:${id}-${+start}@${BRAND.site}`,
     `DTSTAMP:${at(new Date())}`,
     `DTSTART:${at(start)}`,
     `DTEND:${at(end)}`,
@@ -1244,7 +1244,7 @@ function feedSlots() {
     PLACEMENTS.forEach(([game, at], dealt) => out.splice(Math.min(at + dealt, out.length), 0, { game }));
   return out;
 }
-const PMC = ['#A6BE47', '#55828B', '#7D84B2', '#8FA6CB', '#D946EF'];
+const PMC = [BRAND.accent, '#55828B', '#7D84B2', '#8FA6CB', '#D946EF'];
 function pmSeed(str) {
   let h = 2166136261;
   for (const b of new TextEncoder().encode(str)) {
@@ -1333,7 +1333,7 @@ function fixtureCard(fx) {
 function gameCard(game) {
   const g = GAMES[game];
   return `<article class="card game">
-    <div class="meta"><span class="badge" style="color:var(--brand-text);background:#A6BE4726">${GI[game]}Mini Game</span>
+    <div class="meta"><span class="badge" style="color:var(--brand-text);background:var(--accent-soft)">${GI[game]}Mini Game</span>
       ${g.friend ? `<button class="friend" data-act="friendgame" data-v="${game}">${GI.friends}Play a friend</button>` : '<span class="mk">Instant</span>'}</div>
     <h2 class="gtitle">${g.title}</h2><p class="pitch">${g.pitch}</p>
     <div class="gbody" data-game="${game}" data-own></div></article>`;
@@ -1407,7 +1407,7 @@ function renderForYou() {
       icon,
       [...D.sportsList, MINI].map(s => [s, s]),
     )}
-    <img class="logo" src="../logo.svg" alt="prpht">
+    <img class="logo" src="../logo.svg" alt="${BRAND.name}">
     <div class="right">${balance()}${acctBtn()}</div>`,
   );
   feedList = feedSlots();
@@ -1796,7 +1796,7 @@ function sheetAccount() {
   const seg = ['system', 'light', 'dark']
     .map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`)
     .join('');
-  return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', '#A6BE47', 54)}<div><b style="font-size:1rem">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
+  return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', BRAND.accent, 54)}<div><b style="font-size:1rem">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
     ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div><div style="font-size:.7059rem;font-weight:700;margin-top:4px" class="${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
     ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round((won / S.history.length) * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
     ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}

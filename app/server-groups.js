@@ -303,7 +303,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     const list = chatMessages()
       .map(
         m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
-      <div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
+      <div class="tb" ${m.mine ? 'style="background:var(--accent-bubble)"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
       )
       .join('');
     return `<div class="gchat"><div style="padding:8px 16px"><button class="lnk" data-grp="${chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${chat.id}">Back</button></div>
@@ -484,7 +484,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     <button class="outline wide" data-grp="gotit">Got it</button></div>`;
   const header =
     shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
-    <img class="logo" src="../logo.svg" alt="prpht"><div class="right">${balance()}${acctBtn()}</div></div>`;
+    <img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>`;
   const pageBody = shut =>
     `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>` +
     (clusters().length

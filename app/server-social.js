@@ -47,7 +47,7 @@ const Outbox = (() => {
             seen.add(twin.id);
             return '';
           }
-          return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb" style="background:#A6BE47d9">${esc(o.text)}</div>${
+          return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb" style="background:var(--accent-bubble)">${esc(o.text)}</div>${
             o.failed
               ? `<small class="ts unsent" role="alert">Not sent <button data-out="again" data-key="${o.key}">Try again</button><button data-out="drop" data-key="${o.key}">Delete</button></small>`
               : '<small class="ts">Sending…</small>'
@@ -71,8 +71,7 @@ function useServerSocial(rpc, refresh) {
   const friend = id => box.friends.find(f => f.id === id);
   const match = id => box.matches.find(m => m.id === id);
   const title = m => GAMES[m.game].title;
-  const open = m => m.status === 'invited' || m.status === 'active';
-  const myMove = m => (m.status === 'invited' && !m.challenger) || (m.status === 'active' && m.my_turn);
+  const { open, waitingOnMe: myMove, timeLeft } = Challenge;
   // length: points (Farkle) or hands won (Blackjack), 0 being a single round. Stake is chosen separately.
   const TARGETS = {
     farkle: [0, ...Array.from({ length: 19 }, (_, i) => 1000 + i * 500)],
@@ -101,10 +100,6 @@ function useServerSocial(rpc, refresh) {
     const n = h => h.score || 'bust';
     return `Last hand: you ${n(l.mine)}, ${m.with_name} ${n(l.theirs)}. ${l.result === 'won' ? 'Yours' : l.result === 'lost' ? 'Theirs' : 'Tie'}`;
   }
-  const timeLeft = m => {
-    const h = (new Date(m.deadline) - Date.now()) / 36e5;
-    return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`;
-  };
   const face = (name, size) => avatar(name, size);
   const clock = iso =>
     new Date(iso).toLocaleString(
@@ -113,22 +108,7 @@ function useServerSocial(rpc, refresh) {
         ? { hour: '2-digit', minute: '2-digit' }
         : { day: 'numeric', month: 'short' },
     );
-  const state = m =>
-    m.status === 'invited'
-      ? m.challenger
-        ? `Waiting for ${m.with_name} to accept`
-        : 'Waiting for your answer'
-      : m.status === 'active'
-        ? m.my_turn
-          ? `Your turn · ${timeLeft(m)}`
-          : `Waiting for ${m.with_name}`
-        : m.status === 'settled'
-          ? m.result === 'won'
-            ? `You won ${pounds(m.stake * 2)}`
-            : m.result === 'lost'
-              ? `${m.with_name} won`
-              : 'Tie. Stakes returned'
-          : { declined: 'Declined', cancelled: 'Cancelled', expired: 'Time ran out. No one lost anything' }[m.status];
+  const state = m => Challenge.status(m) + (Challenge.myTurn(m) ? ` · ${timeLeft(m)}` : '');
 
   FRIEND_BETS.length = 0;
   S.convos = []; // the made-up friends go
@@ -154,7 +134,7 @@ function useServerSocial(rpc, refresh) {
     const waiting = box.matches.filter(m => open(m) && myMove(m));
     morph(
       $('#fr-msgs'),
-      `<div class="fxhead" data-key="head"><button class="gb" data-soc="pick">+ Game</button><img class="logo" src="../logo.svg" alt="prpht"><div class="right">${balance()}${acctBtn()}</div></div>
+      `<div class="fxhead" data-key="head"><button class="gb" data-soc="pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
       ${pushButton() ? `<div class="msg-h" data-key="push"><span>${pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
@@ -215,7 +195,7 @@ function useServerSocial(rpc, refresh) {
           ? matchCard(m)
           : (m.sweep_id || m.party_id) && groupCard
             ? groupCard(m)
-            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
+            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.mine ? 'style="background:var(--accent-bubble)"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
       )
       .join('');
     const fresh = !$('.thread-v', host),
@@ -581,7 +561,6 @@ function useServerSocial(rpc, refresh) {
   });
 
   /* ---- Notifications ---- */
-  const PUSH_KEY = 'BL0k7zkyGELcyDIE3lEoWm07ckFKa1rjwkO4mVT5Uwb35RRYehgN5yMxtvdCdO4DCFftI7HwCCStQ7mvw8vWg28';
   const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   let subscription = null;
   const pushButton = () =>
@@ -597,7 +576,7 @@ function useServerSocial(rpc, refresh) {
     await navigator.serviceWorker.ready;
     subscription =
       (await reg.pushManager.getSubscription()) ||
-      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) }));
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(BRAND.pushKey) }));
     await rpc('push_subscribe', {
       p_endpoint: subscription.endpoint,
       p_p256dh: b64(subscription.getKey('p256dh')),

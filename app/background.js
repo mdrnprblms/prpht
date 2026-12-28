@@ -77,7 +77,7 @@ const Background = (() => {
   function cardColour() {
     if (S.page) return PAGE_TINT[S.page];
     const fx = currentSlot()?.fx;
-    return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || '#A6BE47');
+    return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || BRAND.accent);
   }
   const covered = () => H2H.open || S.sheet?.type === 'newbet' || !!$('.device > .gw');
 

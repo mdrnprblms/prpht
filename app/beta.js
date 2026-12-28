@@ -157,6 +157,7 @@
       'background',
       'main',
       'fixtures',
+      'challenges',
       'server-games',
       'server-social',
       'liars',
@@ -179,7 +180,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=38398bca`;
+            s.src = `../app/${name}.js?v=f8ee4a49`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;

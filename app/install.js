@@ -6,8 +6,7 @@ window.Install = (() => {
   const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const android = /android/i.test(ua);
   const HIDE = 'prpht-install-hidden';
-  const HOW =
-    'Tap the Share button in your browser, then Add to Home Screen. If it is not there, open prpht.net/beta in Safari.';
+  const HOW = `Tap the Share button in your browser, then Add to Home Screen. If it is not there, open ${BRAND.site}/beta in Safari.`;
   let offer = null,
     card = null; // offer: the browser's own install prompt
 

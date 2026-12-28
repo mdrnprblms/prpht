@@ -1,7 +1,6 @@
 /* Shared by the beta app and the admin page: sign-in session and database calls. */
 const API = (() => {
-  const URL_ = 'https://wlobgdezxpixbnhfzhcz.supabase.co';
-  const KEY = 'sb_publishable_DeFWKS_UUJxZG1umUex0bQ_2NG2bN06'; // public by design; the database enforces access
+  const { server: URL_, key: KEY } = BRAND;
   const STORE = 'prpht-session';
   let session = null;
 

@@ -1000,7 +1000,7 @@ const H2H = {
     const msg = { fromMe: true, text, t: 'now' };
     let c = S.convos.find(c => c.who === friend);
     if (c) S.convos.splice(S.convos.indexOf(c), 1);
-    else c = { id: 'h2h-' + friend.toLowerCase(), who: friend, color: '#A6BE47', msgs: [] };
+    else c = { id: 'h2h-' + friend.toLowerCase(), who: friend, color: BRAND.accent, msgs: [] };
     c.msgs.push(msg);
     S.convos.unshift(c);
   },

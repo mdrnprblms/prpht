@@ -14,6 +14,7 @@ in the order of the list in its `load()` function: first the demo's own files, t
 | File | Job |
 |---|---|
 | `data.js` | The demo's made-up fixtures, friends and chats (generated) |
+| `brand.js` | Name, address, server and keys: what changes between brands |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
 | `main.js` | State (`S`), drawing, the card pager, sheets, pages |
@@ -35,6 +36,7 @@ them, so moving a file in the list changes behaviour.
 | `server-social.js` | Friends, messages (`Outbox`), head to head, notifications |
 | `server-groups.js` | Group bets, watch parties, the fixtures page |
 | `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
+| `challenges.js` | Whose move it is, time left and wording, for every game between two people |
 | `window.js` | The full-screen window that `duels`, `quick` and `table` open in |
 | `minis.js`, `table.js` | Mini Games menu, roulette table |
 | `foryou.js`, `stories.js` | For You feed, stories |

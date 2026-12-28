@@ -55,8 +55,7 @@ function useQuickGames({ rpc, refresh }) {
   const SUIT = ['♠', '♥', '♦', '♣'],
     SUIT_NAME = ['spades', 'hearts', 'diamonds', 'clubs'];
   const HANDS = ['', 'High card', 'Pair', 'Flush', 'Run', 'Running flush', 'Prial'];
-  const open = g => g.status === 'invited' || g.status === 'active';
-  const myMove = g => (g.status === 'invited' && !g.challenger) || (g.status === 'active' && g.my_turn);
+  const { open, waitingOnMe: myMove, status } = Challenge;
 
   let games = [],
     win = null,
@@ -101,22 +100,6 @@ function useQuickGames({ rpc, refresh }) {
       return n <= -1e9 ? 'No answer' : n === 0 ? 'Spot on' : `Out by ${(-n).toLocaleString('en-GB')}`;
     return `${Math.round(-n)} ms`;
   }
-  const status = g =>
-    g.status === 'invited'
-      ? g.challenger
-        ? `Waiting for ${g.with_name} to accept`
-        : `${g.with_name} has challenged you`
-      : g.status === 'active'
-        ? g.my_turn
-          ? 'Your turn'
-          : `Waiting for ${g.with_name}`
-        : g.status === 'settled'
-          ? g.result === 'won'
-            ? `You won ${pounds(g.stake * 2)}`
-            : g.result === 'lost'
-              ? `${g.with_name} won`
-              : 'A tie. Stakes returned'
-          : { declined: 'Declined', cancelled: 'Called off', expired: 'Time ran out' }[g.status];
 
   /* ---- The boards: what you can do on your turn, and what you did ---- */
   const BOARDS = {

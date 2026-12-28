@@ -25,6 +25,9 @@
 /* ===== Tokens (ported from Theme.swift + iOS system colours) ===== */
 :root {
   --accent: #a6be47; /* Brand.whiteGrape */
+  --accent-fixed: #a6be47; /* the light green, in dark too */
+  --accent-soft: #a6be4726; /* behind a badge */
+  --accent-bubble: #a6be47d9; /* your own messages */
   --brand-text: #3e5210; /* Brand.brandText (light) */
   --brand-fixed: #3e5210; /* Brand.textBrand */
   --win: #36701a;
