@@ -4,7 +4,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const D = DATA;
 /* Shown as the nearest price a bookmaker would quote. Returns are always worked out from the exact price. */
 const PRICES = [
   '1/100',
@@ -97,9 +96,8 @@ const isDark = () =>
     ? document.documentElement.dataset.theme === 'dark'
     : matchMedia('(prefers-color-scheme:dark)').matches;
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const PHOTOS = { dee: 'dee', marcus: 'marcus', priya: 'priya', simon: 'simon' };
-const FRIEND_BETS = [...D.friendsFeed, ...EXTRA_FRIEND_BETS].sort((a, b) => agoMinutes(a.ago) - agoMinutes(b.ago));
-const KICK = kickoffParser(D.fixtures.map(f => f.time));
+const PHOTOS = {}; // lower-cased name -> picture
+const KICK = kickoffParser([]);
 
 /* ===== Icons (SF Symbol stand-ins) ===== */
 const svg = (d, w = 2) => `<svg class="i s" viewBox="0 0 24 24" stroke-width="${w}">${d}</svg>`;
@@ -197,7 +195,7 @@ const sportIcon = s =>
     ? `<span class="sico" style="--src:url(../icon-${SPORT_ASSET[s]}.svg)"></span>`
     : SYM[s]
       ? svg(SYM[s])
-      : D.marketSports.includes(s)
+      : S.markets.includes(s)
         ? I.trend
         : '';
 /* A square cut from the middle, small. Redrawing it also drops where it was taken. */

@@ -63,7 +63,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
   // only the sports that have real fixtures; set before the header is drawn
   const drawForYou = renderForYou;
   renderForYou = () => {
-    D.sportsList = ['For You', ...S.board.map(g => g.sport)];
+    S.sports = ['For You', ...S.board.map(g => g.sport)];
     drawForYou();
   };
 

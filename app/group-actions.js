@@ -268,7 +268,6 @@
     Groups.refresh = refresh_;
     S.sweeps = [];
     S.parties = {};
-    for (const k in PHOTOS) delete PHOTOS[k]; // the demo's faces; real ones follow, and anyone without one gets an initial
     let ticks = 0;
     setInterval(async () => {
       if (document.hidden || Groups.busy) return;

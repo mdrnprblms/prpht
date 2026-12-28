@@ -28,8 +28,8 @@ function put(file, change) {
 
 // Two files load a list of others and give them all one version: a change to any of them changes it.
 function lateFiles(file) {
-  const list = text(file).match(/\[\s*'data',[^\]]*\]/);
-  if (!list) throw new Error(`${file}: the list of scripts starting with 'data' was not found`);
+  const list = text(file).match(/\[\s*'(?:data|rules)',[^\]]*\]/);
+  if (!list) throw new Error(`${file}: the list of scripts starting with 'data' or 'rules' was not found`);
   return [...list[0].matchAll(/'([\w-]+)'/g)].map(m => `app/${m[1]}.js`);
 }
 for (const file of ['app/beta.js', 'app/login.js']) {

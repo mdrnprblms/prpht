@@ -979,155 +979,17 @@ const H2H = {
   picker: null,
   farkle: null,
   blackjack: null,
-  theirTurn: false,
   get open() {
     return this.matches.find(m => m.id === this.openId);
-  },
-  friends: () => [...new Set(FRIEND_BETS.map(b => b.who))].sort(),
-  pick(game) {
-    this.picker = { game: game || 'farkle' };
-    renderOverlays();
-  },
-  choose(game) {
-    this.picker.game = game;
-    renderOverlays();
   },
   cancel() {
     this.picker = null;
     renderOverlays();
   },
-  post(text, friend) {
-    const msg = { fromMe: true, text, t: 'now' };
-    let c = S.convos.find(c => c.who === friend);
-    if (c) S.convos.splice(S.convos.indexOf(c), 1);
-    else c = { id: 'h2h-' + friend.toLowerCase(), who: friend, color: BRAND.accent, msgs: [] };
-    c.msgs.push(msg);
-    S.convos.unshift(c);
-  },
-  challenge(friend, game) {
-    if (!Bank.debit()) {
-      toast(`Not enough balance for a ${money(STAKE)} stake`);
-      return;
-    }
-    const match = { id: randomHex(8), game, opponent: friend, stake: STAKE, mine: null, theirs: null, payout: null };
-    this.matches.unshift(match);
-    this.post(
-      `Challenged you to ${GAMES[game].title} · ${money(STAKE)} each, winner takes ${money(STAKE * 2)}`,
-      friend,
-    );
-    toast(`${GAMES[game].title} challenge sent to ${friend}`);
-    this.picker = null;
-    this.play(match.id);
-  },
-  play(id) {
-    this.openId = id;
-    this.theirTurn = false;
-    const match = this.open;
-    if (match.game === 'farkle') {
-      this.farkle = new FarkleGame(points => this.finishFarkle(match, points));
-      renderAll();
-      this.farkle.start();
-    } else {
-      this.blackjack = new BlackjackGame(match.opponent, (mine, theirs) => this.settle(match, mine, theirs));
-      renderAll();
-      this.blackjack.deal();
-    }
-  },
-  async finishFarkle(match, mine) {
-    this.theirTurn = true;
-    renderOverlays();
-    await sleep(900);
-    const p = await RGS.farkle();
-    this.theirTurn = false;
-    this.settle(match, mine, farkleTurn(p.stream));
-  },
-  /* Walking out of a live turn settles it where it stands: no free retry on a stake already taken. */
-  close() {
-    const match = this.open,
-      f = this.farkle,
-      b = this.blackjack;
-    this.openId = null;
-    if (match && match.payout == null) {
-      if (match.game === 'farkle') {
-        const mine = f.phase === 'farkled' ? 0 : f.setAside;
-        f.run++;
-        RGS.farkle().then(p => this.settle(match, mine, farkleTurn(p.stream)));
-      } else {
-        b.onEnd = () => {};
-        this.settle(match, 0, Math.max(1, handScore(b.dealer).total));
-      }
-    }
-    renderAll();
-  },
   scoreText(match, score) {
     return score == null ? '—' : score === 0 ? (match.game === 'farkle' ? 'Farkle' : 'Bust') : String(score);
   },
-  result(m) {
-    return m.mine == null ? null : m.mine > m.theirs ? 'won' : m.mine < m.theirs ? 'lost' : 'tied';
-  },
-  settle(match, mine, theirs) {
-    if (match.payout != null) return;
-    match.mine = mine;
-    match.theirs = theirs;
-    const result = this.result(match),
-      mult = result === 'won' ? 2 : result === 'tied' ? 1 : 0;
-    const t = s => this.scoreText(match, s);
-    match.payout = pence(match.stake * mult);
-    Bank.credit(match.payout);
-    Bank.record(
-      `${GAMES[match.game].title} · vs ${match.opponent}`,
-      `${t(mine)} v ${t(theirs)}`,
-      match.stake,
-      match.payout,
-      mult,
-    );
-    this.post(
-      result === 'won'
-        ? `${t(mine)} plays ${t(theirs)} — that's mine 🫡`
-        : result === 'lost'
-          ? `${t(mine)} plays ${t(theirs)} — all yours`
-          : `${t(mine)} apiece. Tie, stakes back`,
-      match.opponent,
-    );
-    renderAll();
-  },
-  openWith(friend) {
-    return this.matches.filter(m => m.opponent === friend && m.payout == null);
-  },
 };
-
-function pickerHTML() {
-  if (!H2H.picker) return '';
-  const g = H2H.picker.game;
-  return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
-    <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
-      <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
-      <div class="gpick">${['blackjack', 'farkle'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-      <p>${money(STAKE)} each · winner takes ${money(STAKE * 2)}</p><hr>
-      <div class="flist">${H2H.friends()
-        .map(
-          f =>
-            `<button data-act="challenge" data-who="${f}" data-v="${g}">${avatar(f, 36)}<b>${f}</b><span>Challenge</span></button>`,
-        )
-        .join('')}</div></div></div>`;
-}
-function matchHTML() {
-  const m = H2H.open;
-  if (!m) return '';
-  const res = H2H.result(m);
-  const side = (name, score, av, lit) =>
-    `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${H2H.scoreText(m, score)}</b></div>`;
-  const verdict = H2H.theirTurn
-    ? `<span class="sec">${esc(m.opponent)} is playing…</span>`
-    : res
-      ? `<b class="${res === 'won' ? 'good' : res === 'lost' ? 'bad' : ''}">${res === 'won' ? `You win ${money(m.payout)}` : res === 'lost' ? `${esc(m.opponent)} takes it` : 'Tie — stake back'}</b>`
-      : '';
-  return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${GAMES[m.game].title} against ${esc(m.opponent)}">
-    <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${GAMES[m.game].title}</b><span>${money(m.stake)} each · pot ${money(m.stake * 2)}</span></div></div>
-    <div class="board2">${side('You', m.mine, '<span class="av me-av">Y</span>', res === 'won')}<span class="v">v</span>${side(m.opponent, m.theirs, avatar(m.opponent, 30), res === 'lost')}</div>
-    <div class="mverdict">${verdict}</div><hr>
-    <div class="mgame vscroll"><div data-game="h2h-${m.game}" data-own></div></div></div>`;
-}
 
 /* ===== Render and dispatch ===== */
 const GAME_VIEWS = {

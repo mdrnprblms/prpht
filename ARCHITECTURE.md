@@ -7,34 +7,47 @@ Plain JavaScript and CSS. Files are classic scripts that share one global scope,
 `app/index.html` loads `login.js`, which loads the demo after its password screen.
 
 `beta/index.html` loads `api`, `saved`, `trace`, `install`, `update`, then `beta`. After sign-in `beta.js` loads the rest,
-in the order of the list in its `load()` function: first the demo's own files, then the files that replace parts of them.
+in the order of the list in its `load()` function: first the shared files, then its own.
 
-## The shared core (also the demo)
+## Shared by the demo and the beta
 
 | File | Job |
 |---|---|
-| `data.js` | The demo's made-up fixtures, friends and chats (generated) |
 | `brand.js` | Name, address, server and keys: what changes between brands |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
+| `hooks.js` | What the two versions do differently: blanks that each one fills in, and `ACTIONS`, what each tap does |
 | `helpers.js` | Shared by every file: finding elements, escaping text, prices, icons. |
 | `state.js` | What the app knows (`S`) and the sums made from it. |
 | `dialogs.js` | Messages that slide in, questions, slide to confirm, message options, and which layer can be used. |
-| `actions.js` | What people can do to a bet slip, a group bet or a watch party. |
+| `actions.js` | What people can do to a bet slip, and adding to the calendar. |
 | `pager.js` | Drawing without losing scroll or focus (`morph`), and the one-card-a-swipe pager. |
 | `page-foryou.js` | Faces, balances and other shared pieces, then the For You page. |
 | `page-slip.js` | The Bet slip page: the board, and the slip itself. |
 | `page-fixtures.js` | The Fixtures page: the run-in map. |
-| `pages.js` | The Friends page, the bottom menu, drawing whichever page is on show, and the chat over it. |
+| `pages.js` | The bottom menu, moving between pages and drawing whichever is on show. |
 | `sheets.js` | Everything that slides up from the bottom. |
 | `main.js` | What a tap, a form or a key does, then start. Loaded last of the shared files. |
 | `background.js` | The moving colour behind every page (WebGL 2) |
 | `invites.js` | WhatsApp and text invites |
 
+## The demo
+
+Loaded by `login.js` and never by the beta.
+
+| File | Job |
+|---|---|
+| `data.js` | Made-up fixtures, friends and chats (generated) |
+| `demo-feed.js` | For You cards, price history and the board |
+| `demo-slip.js` | A bet slip that settles itself, and the account page |
+| `demo-groups.js` | Group bets, watch parties and friends' bets |
+| `demo-friends.js` | Friends, messages, sharing and head to head |
+| `demo.js` | Fills in the shared state, sheets and taps from the four above |
+
 ## The beta
 
-These replace functions the core declares, such as `renderFriends`, `placeBet` and `feedSlots`. Some wrap the version before
-them, so moving a file in the list changes behaviour.
+These fill in what `hooks.js` leaves blank, such as `renderFriends` and `feedSlots`, and wrap a few shared functions, such as
+`placeBet`. Some wrap the version before them, so moving a file in the list changes behaviour.
 
 | File | Job |
 |---|---|
@@ -66,7 +79,7 @@ them, so moving a file in the list changes behaviour.
 - **Drawing.** Pages are template strings. `morph(element, html)` changes only what differs, so typing and animations survive.
   Put `data-key` on repeated items. `renderAll()` redraws the page on show and everything over it;
   `goPage()` draws the others as they arrive. Pass anything a person typed through `esc()`.
-- **Clicks.** One listener per module on `document`, matched by a data attribute (`data-act` in the core, `data-soc`, `data-grp`,
+- **Clicks.** One listener per module on `document`, matched by a data attribute (`data-act` in the shared files, looked up in `ACTIONS`; `data-soc`, `data-grp`,
   `data-beta` and others in the beta).
 - **Money.** Pounds on screen, pence on the server. `S.balance` is in pounds.
 - **Retries.** Anything that stakes or sends carries a key or a step number, so asking again after a lost reply never does it twice.

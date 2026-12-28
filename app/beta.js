@@ -151,10 +151,10 @@
 
   async function load() {
     const names = [
-      'data',
       'rules',
       'games',
       'background',
+      'hooks',
       'helpers',
       'state',
       'dialogs',
@@ -196,7 +196,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=d40474bb`;
+            s.src = `../app/${name}.js?v=aedecb59`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -492,15 +492,13 @@
   function useRealBoard() {
     S.board = [];
     S.bets = [];
+    fixture = id => events[id];
     const demoPlace = placeBet;
     // The demo's other pages still list made-up fixtures, which cannot be bet on here.
     placeBet = (fx, sel) => {
       if (!events[fx]) return fault('Betting on that has closed');
       slipKey = null;
       demoPlace(fx, sel);
-      const b = S.bets.find(x => x.matchId === fx);
-      if (b) b.match = events[fx].match;
-      renderAll();
     };
     runSimulation = placeSlip; // the slip's main button
   }

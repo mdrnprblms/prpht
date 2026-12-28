@@ -15,6 +15,7 @@
       'rules',
       'games',
       'background',
+      'hooks',
       'helpers',
       'state',
       'dialogs',
@@ -25,11 +26,16 @@
       'page-fixtures',
       'pages',
       'sheets',
+      'demo-groups',
+      'demo-slip',
+      'demo-friends',
+      'demo-feed',
+      'demo',
       'main',
       'invites',
     ]) {
       const s = document.createElement('script');
-      s.src = f + '.js?v=f5967d6b';
+      s.src = f + '.js?v=b8a45caa';
       s.async = false; // keep execution order
       document.body.appendChild(s);
     }

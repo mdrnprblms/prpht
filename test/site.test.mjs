@@ -43,11 +43,11 @@ test('the home screen icons exist', () => {
 });
 
 test('the sport icons and demo photos exist', () => {
-  const list = name => read('app/helpers.js').match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
+  const list = (file, name) => read(file).match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
   const values = s => [...s.matchAll(/:\s*'([^']+)'/g)].map(m => m[1]);
   const files = [
-    ...values(list('SPORT_ASSET')).map(s => `icon-${s}.svg`),
-    ...values(list('PHOTOS')).map(s => `dp-${s}.jpg`),
+    ...values(list('app/helpers.js', 'SPORT_ASSET')).map(s => `icon-${s}.svg`),
+    ...values(list('app/demo-groups.js', 'DEMO_PHOTOS')).map(s => `dp-${s}.jpg`),
   ];
   assert.ok(files.length > 6);
   assert.deepEqual(
@@ -60,7 +60,7 @@ test('scripts loaded after sign-in exist', () => {
   for (const file of ['app/beta.js', 'app/login.js']) {
     const names = [
       ...read(file)
-        .match(/\[\s*'data',[^\]]*\]/)[0]
+        .match(/\[\s*'(?:data|rules)',[^\]]*\]/)[0]
         .matchAll(/'([\w-]+)'/g),
     ].map(m => m[1]);
     assert.ok(names.length > 3);
@@ -86,4 +86,9 @@ test('every script in app/ is loaded by something', () => {
     .filter(f => f.endsWith('.js'))
     .filter(f => !lists.includes(`'${f.slice(0, -3)}'`) && !pages.includes(`${f}?`) && !pages.includes(`${f}"`));
   assert.deepEqual(lost, []);
+});
+
+test('the beta loads nothing made for the demo', () => {
+  const list = read('app/beta.js').match(/\[\s*'rules',[^\]]*\]/)[0];
+  assert.doesNotMatch(list, /'(data|demo[\w-]*)'/);
 });

@@ -70,10 +70,11 @@
     shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
     <img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>`;
   const addEvent = `<button class="hint" data-grp="newevent">${I.pluscirc}Add an event</button>`;
+  mapHint = () => addEvent;
   const pageBody = shut =>
     `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
     (clusters().length
-      ? demoFixtures().replace(/<button class="hint" data-act="custombet">[\s\S]*?<\/button>/, () => addEvent)
+      ? demoFixtures()
       : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
   // behind an open card nothing else on the page can be reached
   pageFixtures = () => {

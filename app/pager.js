@@ -184,9 +184,9 @@ class Pager {
         ? ((i % this.count) + this.count) % this.count
         : Math.min(Math.max(i, 0), this.count - 1);
   }
-  /* Rebuild only when the list itself changes; otherwise patch each card in place. */
+  /* Rebuild only when the list itself changes, or its length does; otherwise patch each card in place. */
   set(key, items) {
-    if (key !== this.key) {
+    if (key !== this.key || items.length !== this.slots.length) {
       this.key = key;
       this.index = 0;
       this.host.textContent = '';

@@ -53,8 +53,6 @@ function useServerSocial(rpc, refresh) {
     );
   const state = m => Challenge.status(m) + (Challenge.myTurn(m) ? ` · ${timeLeft(m)}` : '');
 
-  FRIEND_BETS.length = 0;
-  S.convos = []; // the made-up friends go
   $('#fr-feed').style.display = 'none';
   Object.assign($('#fr-msgs').style, { flex: '1', height: 'auto', minHeight: '0' });
   $('#p3').style.paddingTop = 'var(--safe-top)';

@@ -62,29 +62,6 @@ function mapRules(pts, mapH) {
     })
     .join('');
 }
-function mapExpanded(rows) {
-  const r = rows.find(p => p.id === S.expanded);
-  if (!r) return '';
-  const party = S.parties[r.id],
-    youIn = party && party.going.includes('You');
-  const partyHTML = party
-    ? `<div class="party"><small>Watch party</small><b>${esc(party.where)}</b><span>${esc(party.when)} · ${party.going.length} going</span>
-        <div class="two"><button class="${youIn ? 'ghost' : 'solid'}" data-act="going" data-id="${esc(r.id)}">${youIn ? "You're going" : "I'm in"}</button><button class="ghost" data-act="partychat" data-id="${esc(r.id)}">Group chat</button></div></div>`
-    : `<button class="outline wide" data-act="organise" data-id="${esc(r.id)}">Organise watch party</button>`;
-  const bets = r.bets.length
-    ? `<div class="mxbets">${r.bets
-        .map(b => {
-          const on = isPlaced(b.matchId, b.selection);
-          return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)} · ${esc(b.selection)}</b><span>${esc(b.line)}</span></div>
-      <b class="t11 good">${frac(b.odds)}</b><button class="mini ${on ? 'done' : ''}" data-act="copy" data-i="${b.idx}">${on ? 'Copied' : 'Copy'}</button></div>`;
-        })
-        .join('')}</div>`
-    : `<p class="t12 sec">No bets from your friends yet</p>`;
-  return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
-    <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${partyHTML}${bets}
-    <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
-    <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
-}
 function pageFixtures() {
   sizeMap();
   const rows = clusters(),
@@ -110,7 +87,7 @@ function pageFixtures() {
   return `<div class="fill vscroll" id="fixscroll" ${open ? 'inert' : ''}><div class="map" style="height:${mapH}px">
       <svg viewBox="0 0 100 ${mapH}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="t1"/><path d="${d}" class="t2"/></svg>
       ${mapRules(pts, mapH)}${pts.map(mapNode).join('')}</div>
-      <button class="hint" data-act="custombet">${I.pluscirc}Add a custom bet to create a private event</button></div>${open}`;
+      ${mapHint()}</div>${open}`;
 }
 let anchored = false;
 function anchorMap() {

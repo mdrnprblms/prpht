@@ -4,104 +4,15 @@ const formSec = (h, body, f) =>
   `${h ? `<div class="sec-h">${h}</div>` : '<div class="h16"></div>'}<div class="group">${body}</div>${f ? `<div class="sec-f">${f}</div>` : ''}`;
 const kv = (k, v) =>
   `<div class="rw"><span>${k}</span><span class="grow"></span><span class="val">${esc(v)}</span></div>`;
-function sheetAccount() {
-  const hist = S.history
-    .slice(0, 30)
-    .map(
-      h => `<div class="rw hist"><div class="grow"><b>${esc(h.label)}</b><span class="cut block">${esc(h.type)} · ${esc(h.match)}</span></div>
-    <div class="r"><b class="${h.won ? 'good' : 'bad'}">${h.won ? '+' + money(h.returns) : '-' + money(h.stake)}</b><span>${frac(h.odds)}</span></div></div>`,
-    )
-    .join('');
-  const sw = S.sweeps
-    .map(s => {
-      const me = s.entrants.find(e => e.who === 'You');
-      return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div class="ends"><b class="cut t14">${esc(s.name)}</b><b class="t13 c-brand">${money(sweepPot(s))}</b></div>
-    <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${me ? `<small class="youre-in good">${I.seal}You're in${me.pick ? ' — ' + esc(me.pick) : ''}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`;
-    })
-    .join('');
-  const prof = pl(),
-    won = S.history.filter(h => h.won).length;
-  const seg = ['system', 'light', 'dark']
-    .map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`)
-    .join('');
-  return `<div class="mt16 group"><div class="p14-16 rw">${disc('LP', BRAND.accent, 54)}<div><b class="t17">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
-    ${formSec('Balance', `<div class="block rw"><div class="big js-bal">${money(S.balance)}</div><div class="t12 bold mt4 ${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
-    ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round((won / S.history.length) * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
-    ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
-    ${formSec('Group bets', sw)}
-    ${formSec('Bet history', (S.history.length ? '' : `<div class="t13 rw ter">No bets yet</div>`) + hist + `<button class="t17 rw destr" data-act="reset">Reset demo</button>`)}`;
-}
-function sheetSweep(id) {
-  const s = S.sweeps.find(x => x.id === id);
-  if (!s) return '';
-  const me = s.entrants.find(e => e.who === 'You'),
-    drawn = s.status === 'drawn';
-  const runners = drawn
-    ? `<div class="t13 bold rw"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
-    : me
-      ? `<div class="t13 bold rw good">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span class="c-brand">Draw it</span></button>`
-      : s.runners
-          .map(
-            r =>
-              `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
-          )
-          .join('') +
-        `<button class="rw" data-act="join" data-id="${id}"><span class="c-brand">Join · £1, draw at random</span></button>`;
-  return `${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', cap(s.status)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
-    ${s.video ? formSec('Clip', `<video class="clip" src="${s.video}" controls playsinline></video>`) : ''}
-    ${formSec('Runners', runners, s.custom ? 'Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.' : '')}
-    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="t13 val">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
-    ${formSec('', `<button class="rw" data-act="sweepchat" data-id="${id}"><span class="c-brand">Group chat</span></button>`)}`;
-}
-function sheetNewBet() {
-  const n = S.newBet,
-    ev = D.sweepEvents[n.event];
-  const q = n.custom
-    ? `<div class="rw"><input type="text" data-in="question" placeholder="Your question" value="${esc(n.question)}" autocomplete="off"></div>
-       <div class="rw"><input type="text" data-in="draftResp" placeholder="Answer option" value="${esc(n.draftResp)}" autocomplete="off"><button class="lnk" data-act="addresp">Add</button></div>
-       ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}
-       <div class="t11 c-quiet rw">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
-    : `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.event)}</span>${I.updown}<select data-in="event" aria-label="Event">${D.sweepEvents.map((e, i) => `<option value="${i}" ${i === n.event ? 'selected' : ''}>${esc(e.event)}</option>`).join('')}</select></label>
-       <div class="t11 c-quiet rw">Runners: ${esc(ev.runners.join(' · '))}</div>`;
-  const clip = n.video
-    ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b class="t14">Video attached</b><small>${esc(n.video.name)}</small></div><button class="t20 ter" data-act="rmvideo" aria-label="Remove video">${I.xfill}</button></div>`
-    : `<label class="rw pick"><span class="c-brand t20">${I.video}</span><span>Attach video</span><input type="file" accept="video/*" data-video aria-label="Attach video"></label>`;
-  return `${formSec('Name', `<div class="rw"><input type="text" data-in="name" placeholder="e.g. Office sweep" value="${esc(n.name)}" autocomplete="off"></div>`)}
-    ${formSec('Question', `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}`)}
-    ${formSec('Clip', clip, 'Attach a video — the shout, the celebration, the reason you think this is a lock.')}
-    ${formSec(
-      'Invite friends',
-      D.allFriends
-        .map(
-          f =>
-            `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span class="tick ${n.invited.has(f) ? 'on' : ''}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`,
-        )
-        .join('') +
-        `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>` +
-        (n.phoneErr ? `<div class="t12 rw bad" role="alert">${esc(n.phoneErr)}</div>` : '') +
-        n.phones
-          .map(
-            (p, i) =>
-              `<div class="t13 rw">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="t20 ter" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`,
-          )
-          .join(''),
-      'Invited by text · not in the pot until they join.',
-    )}
-    ${formSec('', `<button class="rw cta" data-act="create">Create group bet · £1</button>`, '£1 flat entry · the whole pot goes to the winner · 0% fees.')}`;
-}
-function sheetShare() {
-  return `<div class="shline"><small>Sharing</small><b>${esc(S.share.line)}</b></div>
-    <div class="shgrid">${S.convos.map(c => `<button data-act="shareto" data-id="${esc(c.id)}">${convoAvatar(c)}<span>${esc(c.who.length > 14 ? c.who.slice(0, 13) + '…' : c.who)}</span></button>`).join('')}</div>`;
-}
 /* Extra sections for the account page: functions that return HTML, shown in the order they were added. */
 const ACCOUNT = [];
+/* The demo and the beta each give account and newbet their body, and add sheets of their own. */
 const SHEETS = {
-  account: { title: 'Account', right: 'Done', label: 'Account', body: sheetAccount },
+  account: { title: 'Account', right: 'Done', label: 'Account' },
   newbet: {
     title: 'New group bet',
     left: 'Cancel',
     label: 'New group bet',
-    body: sheetNewBet,
     discard: 'Discard this group bet?',
     dirty: () => {
       const n = S.newBet;
@@ -120,8 +31,6 @@ const SHEETS = {
       );
     },
   },
-  share: { title: 'Send to', right: 'Done', label: 'Share bet', cls: 'half', body: sheetShare },
-  odds: { title: 'Odds history', right: 'Done', label: 'Odds history', cls: 'half', body: sheetOdds },
   slip: { label: 'Bet slip', cls: 'slip' },
 };
 function sheetShell() {
@@ -206,10 +115,6 @@ function closeSheet() {
     host.textContent = '';
   }, 400);
 }
-function shareBet(data) {
-  S.share = data;
-  openSheet('share');
-}
 
 /* Drag-to-dismiss on the sheet header (swipe down) */
 (() => {
@@ -273,30 +178,3 @@ function shareBet(data) {
     true,
   );
 })();
-
-/* Scrub the price history: horizontal only, so a vertical drag still pages the feed. */
-document.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('canvas.chart');
-  if (!cv) return;
-  const x0 = e.clientX,
-    y0 = e.clientY,
-    id = cv.dataset.fx;
-  const set = x => {
-    const r = cv.getBoundingClientRect();
-    S.chart[id] = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 89);
-    renderAll();
-    drawCharts();
-  };
-  const move = ev => {
-    if (Math.abs(ev.clientX - x0) >= Math.abs(ev.clientY - y0)) set(ev.clientX);
-  };
-  const stop = () => {
-    document.removeEventListener('pointermove', move);
-    document.removeEventListener('pointerup', stop);
-    document.removeEventListener('pointercancel', stop);
-  };
-  set(e.clientX);
-  document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', stop);
-  document.addEventListener('pointercancel', stop);
-});

@@ -77,3 +77,26 @@ test('where a game stands, whichever kind it is', () => {
   assert.equal(Challenge.timeLeft({ deadline: Date.now() + 90 * 60000 }), '1h left');
   assert.equal(Challenge.timeLeft({ deadline: Date.now() - 1000 }), '1m left');
 });
+
+test('the feed drops cards left over when its list gets shorter', () => {
+  const host = {
+    children: [],
+    append: d => host.children.push(d),
+    set textContent(_) {
+      host.children.length = 0;
+    },
+  };
+  const feed = { document: { createElement: () => ({}) } };
+  vm.runInNewContext(read('pager') + ';morph = () => {};globalThis.Pager = Pager', feed);
+  const pager = Object.assign(Object.create(feed.Pager.prototype), {
+    host,
+    slots: [],
+    key: null,
+    onIndex() {},
+    layout() {},
+    fit() {},
+  });
+  pager.set('For You:1', Array(10).fill(''));
+  pager.set('For You:1', Array(6).fill(''));
+  assert.equal(host.children.length, 6);
+});
