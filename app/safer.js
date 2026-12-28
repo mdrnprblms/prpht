@@ -9,18 +9,11 @@ function useSaferPlay(rpc){
 
   function section(){
     if (!s) return '';
-    const options = [0, 500, 1000, 2000, 5000, 10000];
-    if (s.limit != null && !options.includes(s.limit)) options.push(s.limit);
-    const off = s.limit == null;
-    const select = `<select data-safer="limit" aria-label="Daily stake limit">${options.sort((a, b) => a - b)
-      .map(v => `<option value="${v}" ${v === s.limit ? 'selected' : ''}>${pounds(v)}</option>`).join('')}${off ? '<option value="" selected>Off</option>' : ''}</select>`;
-    const lift = full() ? '<button class="rw" data-lift>Turn off the limit</button>' : '';
-    const waiting = s.pending_from ? ` Rises to ${pounds(s.pending_limit)} on ${day(s.pending_from)}.` : '';
     const pause = s.paused_until
       ? row('Betting paused', `<span>until ${day(s.paused_until)}</span>`)
       : [1, 7, 30].map(d => `<button class="rw" data-pause="${d}">Pause betting for ${d === 1 ? '24 hours' : d + ' days'}</button>`).join('');
-    return formSec('Safer play', row('Daily stake limit', select) + row('Staked today', `<b>${pounds(s.staked_today)}</b>`) + lift,
-        (off ? 'The limit is off. Choosing one applies at once.' : 'Lowering the limit works at once. Raising it takes 24 hours. Once you reach it, you can turn it off.') + waiting)
+    // daily stake limits are switched off for now (migration 0020), so no limit is offered
+    return formSec('Safer play', row('Staked today', `<b>${pounds(s.staked_today)}</b>`))
       + formSec('Up or down', row('Last 7 days', net(s.net_7d)) + row('Last 30 days', net(s.net_30d)) + row('All time', net(s.net_all)),
         'Money returned to you, less money staked. Stakes still open count as staked.')
       + formSec('Take a break', pause, 'A pause stops new stakes. It cannot be cancelled early.')
