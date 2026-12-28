@@ -65,9 +65,15 @@ const API = (() => {
   const rpc = async (fn, args) => call('/rest/v1/rpc/' + fn, args, await token());
   const get = async path => request('GET', '/rest/v1/' + path, null, await token());
   const userId = async () => JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  /* Paths come from other members, and the request carries this member's sign-in: only "folder/file.ext" may go in
+     the address, never "../" or anything escaped. The database keeps the same rule (0072). */
+  const plain = path => {
+    if (!/^[\w-]+\/[\w-]+\.\w+$/.test(path)) throw new Error('That file is not available');
+    return path;
+  };
   /* Group bet clips live in a private bucket: upload into your own folder, watch through a short-lived address. */
   async function upload(path, file, bucket = 'clips') {
-    const res = await fetch(URL_ + '/storage/v1/object/' + bucket + '/' + path, {
+    const res = await fetch(URL_ + '/storage/v1/object/' + bucket + '/' + plain(path), {
       method: 'POST',
       body: file,
       headers: { apikey: KEY, Authorization: 'Bearer ' + (await token()), 'Content-Type': file.type },
@@ -77,6 +83,6 @@ const API = (() => {
   const signed = async (path, bucket = 'clips') =>
     URL_ +
     '/storage/v1' +
-    (await call('/storage/v1/object/sign/' + bucket + '/' + path, { expiresIn: 3600 }, await token())).signedURL;
+    (await call('/storage/v1/object/sign/' + bucket + '/' + plain(path), { expiresIn: 3600 }, await token())).signedURL;
   return { save, restore, call, token, rpc, get, userId, signedInAs, upload, signed };
 })();

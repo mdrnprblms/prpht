@@ -796,7 +796,7 @@ function playingCard(card, { down = false, w = 58, ace = null, tap = null, key =
 }
 function blackjackView(m, g) {
   const header = (label, score, bust, result) =>
-    `<div class="hh"><small>${label}</small>${score != null ? `<span class="score ${bust ? 'bad' : ''}">${score}</span>` : ''}${result ? `<span class="res-tag ${OUTCOMES[result].win ? 'good' : result === 'push' ? 'sec' : 'bad'}">${OUTCOMES[result].short}</span>` : ''}</div>`;
+    `<div class="hh"><small>${esc(label)}</small>${score != null ? `<span class="score ${bust ? 'bad' : ''}">${score}</span>` : ''}${result ? `<span class="res-tag ${OUTCOMES[result].win ? 'good' : result === 'push' ? 'sec' : 'bad'}">${OUTCOMES[result].short}</span>` : ''}</div>`;
   const backs = `<div class="cards backs">${playingCard(null, { down: true, key: 'b0' })}${playingCard(null, { down: true, key: 'b1' })}</div>`;
   const dealerScore = handScore(m.hole ? m.dealer.slice(0, 1) : m.dealer).total;
   const dealer = m.dealer.length
@@ -849,7 +849,7 @@ function blackjackView(m, g) {
           : m.phase === 'playerTurn'
             ? 'Stand'
             : m.phase === 'dealerTurn'
-              ? `${m.label} plays…`
+              ? `${esc(m.label)} plays…`
               : m.match
                 ? 'Hand over'
                 : 'Deal again';
@@ -1122,13 +1122,13 @@ function matchHTML() {
   if (!m) return '';
   const res = H2H.result(m);
   const side = (name, score, av, lit) =>
-    `<div class="side ${lit ? 'lit' : ''}">${av}<small>${name.toUpperCase()}</small><b>${H2H.scoreText(m, score)}</b></div>`;
+    `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${H2H.scoreText(m, score)}</b></div>`;
   const verdict = H2H.theirTurn
-    ? `<span class="sec">${m.opponent} is playing…</span>`
+    ? `<span class="sec">${esc(m.opponent)} is playing…</span>`
     : res
-      ? `<b class="${res === 'won' ? 'good' : res === 'lost' ? 'bad' : ''}">${res === 'won' ? `You win ${money(m.payout)}` : res === 'lost' ? `${m.opponent} takes it` : 'Tie — stake back'}</b>`
+      ? `<b class="${res === 'won' ? 'good' : res === 'lost' ? 'bad' : ''}">${res === 'won' ? `You win ${money(m.payout)}` : res === 'lost' ? `${esc(m.opponent)} takes it` : 'Tie — stake back'}</b>`
       : '';
-  return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${GAMES[m.game].title} against ${m.opponent}">
+  return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${GAMES[m.game].title} against ${esc(m.opponent)}">
     <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${GAMES[m.game].title}</b><span>${money(m.stake)} each · pot ${money(m.stake * 2)}</span></div></div>
     <div class="board2">${side('You', m.mine, '<span class="av me-av">Y</span>', res === 'won')}<span class="v">v</span>${side(m.opponent, m.theirs, avatar(m.opponent, 30), res === 'lost')}</div>
     <div class="mverdict">${verdict}</div><hr>
