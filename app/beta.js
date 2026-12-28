@@ -57,8 +57,8 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'invites']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=9`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'invites', 'safer']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=10`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -77,6 +77,7 @@
     await refresh().catch(e => toast(e.message));
     await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
+    await useSaferPlay(rpc).catch(e => toast(e.message));
     renderAll();
     await resume().catch(e => toast(e.message));
     await social.start(me.username).catch(e => toast(e.message));
