@@ -51,7 +51,7 @@ function useStories(ctx){
     const f = fixture(s.event), match = s.match || f?.match || '';
     const kicker = text => `<small>${esc(text)}</small>`, words = s.body ? `<p>${esc(s.body)}</p>` : '';
     if (s.kind === 'text') return `<h3 class="big">${esc(s.body)}</h3>`;
-    if (s.kind === 'photo') return `${urls.get(s.photo) ? `<img class="stphoto" src="${esc(urls.get(s.photo))}" alt="${esc(s.body || `Photo from ${s.name}`)}">` : kicker('Loading photo…')}${words}`;
+    if (s.kind === 'photo') return `${urls.get(s.photo) ? `<img class="stphoto" src="${esc(urls.get(s.photo))}" alt="${esc(s.body || `Photo from ${s.name}`)}">` : '<div class="stphoto stwait" role="img" aria-label="Loading photo"></div>'}${words}`;
     if (s.kind === 'bet') return `${kicker(`${f?.league ? f.league + ' · ' : ''}${KICK.label(when(s))}`)}<h3>${esc(match)}</h3><p>backs <b>${esc(s.selection)}</b></p><span class="stodds">${frac(Number(s.price))}</span>${words}`;
     if (s.kind === 'party') return `${kicker('Watch party')}<h3>${esc(match)}</h3><p><b>${esc(s.venue)}</b><br>${esc(KICK.label(when(s)))}</p>${words}`;
     return `${kicker('Group bet · £1')}<h3>${esc(s.question)}</h3>${words}`;
@@ -68,6 +68,7 @@ function useStories(ctx){
     if (s.kind === 'sweep') main = go('storysee', 'See the bet');
     return (s.id ? `<button class="quiet" data-grp="storyreport">Report</button>` : '') + main;
   }
+  const photo = async path => { if (!urls.has(path)) urls.set(path, await API.signed(path, 'stories')); return urls.get(path); };
   function show(i){
     clearTimeout(timer);
     const list = story ? slides(story.who) : [];
@@ -77,7 +78,9 @@ function useStories(ctx){
     seen.add(key(s));
     try { localStorage.setItem('prpht-seen', JSON.stringify([...seen].slice(-300))); } catch {}
     if (s.kind === 'photo' && !urls.has(s.photo))
-      API.signed(s.photo, 'stories').then(u => { urls.set(s.photo, u); if (story && slides(story.who)[story.i]?.photo === s.photo) show(story.i); }).catch(() => {});
+      photo(s.photo).then(() => { if (story && slides(story.who)[story.i]?.photo === s.photo) show(story.i); }).catch(() => {});
+    const next = list[story.i + 1];                        // the next photo is fetched before it is reached
+    if (next?.kind === 'photo') photo(next.photo).then(u => { new Image().src = u; }).catch(() => {});
     const run = !still.matches && !(s.kind === 'photo' && !urls.get(s.photo));
     layer.setAttribute('aria-label', `${name === 'You' ? 'Your' : name + '’s'} story`);
     layer.innerHTML = `<div class="stbars">${list.map((_, k) => `<i class="${k < story.i ? 'done' : k === story.i ? (run ? 'run' : 'done') : ''}"><b></b></i>`).join('')}</div>
@@ -270,6 +273,7 @@ function useStories(ctx){
     .stcard{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px;pointer-events:none;overflow-wrap:anywhere}
     .stcard small{opacity:.7;font-size:.7059rem}.stcard h3{font-size:1.5294rem;font-weight:900;line-height:1.2}.stcard h3.big{font-size:min(1.7647rem,41px)}
     .stcard p{font-size:.9412rem}.stodds{font-size:min(3.7647rem,86px);font-weight:900;color:#A6BE47}
+    .stwait{width:100%;aspect-ratio:3/4;background:rgba(255,255,255,.08)}
     .stphoto{min-height:0;max-height:100%;max-width:100%;object-fit:contain;border-radius:12px;margin:0 auto}
     .stfoot{position:relative;z-index:2;min-height:48px;display:flex;gap:8px;align-items:center}
     .stfoot button{min-height:48px;border-radius:12px;font-weight:900;padding:0 14px}

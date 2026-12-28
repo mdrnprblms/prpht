@@ -1,3 +1,36 @@
+/* Messages show the moment they are sent. Each waits here until the server's own copy of it arrives,
+   and one that fails stays, to be tried again with the same key so it can never be sent twice. */
+const Outbox = (() => {
+  let list = [], queue = Promise.resolve();
+  const top = msgs => msgs.reduce((n, m) => Math.max(n, +m.id || 0), 0);
+  function go(o){
+    o.failed = false; o.draw();
+    queue = queue.then(() => o.send(o.key)).then(async () => { await o.reload().catch(() => {}); list = list.filter(x => x !== o); })
+      .catch(e => { o.failed = true; if (!(e instanceof TypeError)) o.oops(e); })   // no connection: the message itself says so
+     .then(() => o.draw());
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-out]'), o = b && list.find(x => x.key === b.dataset.key); if (!o) return;
+    if (b.dataset.out === 'again') go(o); else { list = list.filter(x => x !== o); o.draw(); }
+  });
+  return {
+    waiting: () => list.length > 0,
+    add(place, text, msgs, how){ const o = { place, text, after: top(msgs), key: crypto.randomUUID(), ...how }; list.push(o); go(o); },
+    /* The ones the server has not shown yet, drawn as bubbles. */
+    html(place, msgs){
+      const seen = new Set();
+      return list.filter(o => o.place === place).map(o => {
+        const twin = msgs.find(m => m.mine && +m.id > o.after && m.body === o.text && !seen.has(m.id));
+        if (twin){ seen.add(twin.id); return ''; }
+        return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb" style="background:#A6BE47d9">${esc(o.text)}</div>${o.failed
+          ? `<small class="ts unsent" role="alert">Not sent <button data-out="again" data-key="${o.key}">Try again</button><button data-out="drop" data-key="${o.key}">Delete</button></small>`
+          : '<small class="ts">Sending…</small>'}</div></div>`;
+      }).join('');
+    }
+  };
+})();
+window.Outbox = Outbox;
+
 /* Beta only: real friends, chat and head to head in place of the demo's made-up ones.
    It reuses the demo's screens, replacing the functions that fed them. */
 function useServerSocial(rpc, refresh){
@@ -77,15 +110,15 @@ function useServerSocial(rpc, refresh){
   renderThread = function(){
     const host = $('#thread-host'), f = S.thread && friend(S.thread);
     if (!f){ host.textContent = ''; return; }
-    const msgs = chat.id === f.id ? chat.msgs : [];
+    const msgs = chat.id === f.id ? chat.msgs : [], going = Outbox.html(f.id, msgs), size = msgs.length + going.split('data-key="o').length - 1;
     const list = msgs.map(m => m.match_id ? matchCard(m) : (m.sweep_id || m.party_id) && groupCard ? groupCard(m)
       : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`).join('');
-    const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== msgs.length;
+    const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== size;
     const draft = $('#msg-in')?.value;
     morph(host, `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
       <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle', 'liars'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
         <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:.7059rem">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
-      <div class="sheet-body" data-key="msgs" data-th data-n="${msgs.length}" style="flex:1;padding:0"><div class="thread">${list}</div></div>
+      <div class="sheet-body" data-key="msgs" data-th data-n="${size}" style="flex:1;padding:0"><div class="thread">${list}${going}</div></div>
       <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`);
     if (draft) $('#msg-in').value = draft;
     const body = $('[data-th]', host); if (fresh || grew) body.scrollTop = body.scrollHeight;
@@ -104,8 +137,8 @@ function useServerSocial(rpc, refresh){
   sendMessage = async function(){
     const input = $('#msg-in'), text = input?.value.trim(), to = S.thread; if (!text || !to) return;
     input.value = '';
-    try { await rpc('send_message', { p_to: to, p_body: text, p_key: crypto.randomUUID() }); await loadThread(); }
-    catch (e){ input.value = text; say(e); }
+    Outbox.add(to, text, chat.id === to ? chat.msgs : [], { send: key => rpc('send_message', { p_to: to, p_body: text, p_key: key }),
+      reload: loadThread, draw: () => { if (S.thread === to) renderThread(); }, oops: say });
     input.focus();
   };
 
@@ -331,6 +364,7 @@ function useServerSocial(rpc, refresh){
 
   return {
     start: async username => { box.username = username; renderAll(); await update(); renderAll(); },
+    catchUp: () => update(),
     async signOut(){ if (subscription){ await rpc('push_unsubscribe', { p_endpoint: subscription.endpoint }); await subscription.unsubscribe(); } }
   };
 }

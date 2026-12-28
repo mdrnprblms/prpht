@@ -1,11 +1,11 @@
 /* Keeps an open app current. A home screen app stays in memory for days, so it never sees a new version
    by itself. This compares the page's own file versions (the ?v= numbers) with the live page's, on every
    return to the app and every ten minutes, and reloads when nothing would be lost.
-   Only files named in the page itself count: scripts added later by beta.js are async, and are left out. */
+   Only files named in the page itself count: scripts added later by beta.js are marked late, and are left out. */
 (() => {
   const TRIED = 'prpht-update-tried', PLACE = 'prpht-update-place';
   const versions = doc => [...doc.querySelectorAll('script[src*="?v="],link[href*="?v="]')]
-    .filter(el => !el.async).map(el => el.getAttribute('src') || el.getAttribute('href')).join(' ');
+    .filter(el => !el.async && !el.dataset.late).map(el => el.getAttribute('src') || el.getAttribute('href')).join(' ');
   const keep = (key, value) => { try { sessionStorage.setItem(key, value); } catch {} };
   const take = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   let ready = '', checked = Date.now(), touched = Date.now();
@@ -16,7 +16,7 @@
     if ([...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea')].some(el => el.value.trim())) return true;
     if (!splash.hidden) return true;
     if (!gate.hidden) return !!gate.querySelector('form:not([hidden]):not([data-step="email"])');
-    if (typeof S === 'undefined') return true;
+    if (typeof S === 'undefined' || window.Outbox?.waiting()) return true;
     const thread = document.getElementById('thread-host');
     const inChat = thread.childElementCount && !thread.inert;
     return S.bets.length > 0 || !!S.simulating || !!S.expanded || (document.getElementById('pager').inert && !inChat);

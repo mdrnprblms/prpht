@@ -143,11 +143,13 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
 
   /* ---- Group chat ---- */
   const chatMessages = () => chat.kind === 'sweep' ? view(chat.id)?.chat || [] : parties.find(p => p.id === +chat.id)?.chat || [];
+  const chatPlace = () => `${chat.kind}-${chat.id}`;
   function chatBody(){
+    const going = Outbox.html(chatPlace(), chatMessages());
     const list = chatMessages().map(m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
       <div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`).join('');
     return `<div style="padding:8px 16px"><button class="lnk" data-grp="${chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${chat.id}">Back</button></div>
-      <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px;min-height:520px">${list || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px;min-height:520px">${list + going || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
       <div class="composer" data-key="gcomposer" style="position:sticky;bottom:0"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div>`;
   }
   SHEETS.chat = { title: 'Group chat', right: 'Done', label: 'Group chat', body: chatBody };
@@ -336,9 +338,9 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     say: async () => {
       const text = draft.trim(); if (!text) return;
       draft = ''; const box = $('[data-gin=chat]'); if (box) box.value = '';
-      try { await rpc('group_say', { ...chatArgs(), p_body: text, p_key: crypto.randomUUID() }); }
-      catch (e){ draft = text; if (box) box.value = text; throw e; }
-      await refreshChat();
+      const place = chatPlace(), args = chatArgs(), here = () => S.sheet?.type === 'chat' && chatPlace() === place;
+      Outbox.add(place, text, chatMessages(), { send: key => rpc('group_say', { ...args, p_body: text, p_key: key }),
+        reload: async () => { if (here()) await refreshChat(); }, draw: () => { if (here()) renderSheet(); }, oops: say });
     },
     more: async v => { const m = chatMessages().find(x => String(x.id) === v); if (m && await messageMenu(m.body, m.mine)) await actions[m.mine ? 'unsay' : 'report'](v); },
     unsay: async v => { if (await ask({ title: 'Delete this message?', text: 'It goes for everyone.', action: 'Delete', destructive: true })){ await rpc('group_unsay', { p_message: +v }); await refreshChat(); } },
@@ -411,7 +413,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         else if (ticks % 4 === 0){ await update(); if (type === 'party') await loadParty(partyId); if (!type) redraw(); }
       } catch {}
     }, 4000);
-    return { friendBets: () => friendBets, async start(){
+    return { friendBets: () => friendBets, catchUp: async () => { await Promise.all([loadFixtures(), update()]); redraw(); }, async start(){
       uid = await API.userId();
       const account = SHEETS.account.body;
       SHEETS.account.body = () => account() + formSec('Friends', `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!hideBets}" data-grp="hide" aria-label="Show friends my bets"></button></div>`);

@@ -3,7 +3,7 @@
 function useForYou({ rpc, events, bets, friendBets, placed }){
   const STAKE = 100;                                    // pence
   const REPOST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4m14-1v1a4 4 0 0 1-4 4H3"/></svg>';
-  let order = [], signature = '', pending = null, busy = false, opened = 0;
+  let order = [], signature = '', pending = null, busy = false, opened = 0, waiting = false;
 
   /* ---- What is in the feed ---- */
   const open = () => S.board.flatMap(g => g.leagues.flatMap(l => l.events.map(e =>
@@ -76,7 +76,26 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
   $('.device').appendChild(layer);
 
   function close(){ pending = null; layer.hidden = true; layer.textContent = ''; }
-  function offer(id, name){
+  /* Swiping the card down puts it away, the same as Cancel. */
+  let grab = null;
+  layer.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.qbcard'); if (!card || busy || e.target.closest('button,.confirm-slide')) return;
+    grab = { card, y: e.clientY, d: 0, t: performance.now() }; card.setPointerCapture(e.pointerId); card.classList.add('held');
+  });
+  layer.addEventListener('pointermove', e => { if (grab){ grab.d = Math.max(0, (e.clientY - grab.y) / scaleNow); grab.card.style.transform = `translateY(${grab.d}px)`; } });
+  const letGo = go => () => {
+    if (!grab) return; const { card, d, t } = grab, mine = pending; grab = null; card.classList.remove('held');
+    if (!go || (d < 80 && !(d > 16 && d / (performance.now() - t) > .5))) return card.style.transform = '';
+    card.style.transform = 'translateY(100%)'; pending = null;
+    setTimeout(() => { if (!pending) close(); }, reduceMotion ? 0 : 220);
+  };
+  layer.addEventListener('pointerup', letGo(true)); layer.addEventListener('pointercancel', letGo(false));
+  async function offer(id, name){
+    if (!Saved.live){                                   // the prices on screen are the last ones saved: get today's first
+      if (waiting) return; waiting = true; toast('Getting the latest odds…');
+      try { await Saved.ready(); } catch { return fault('No connection. Try again.'); } finally { waiting = false; }
+      if (S.page || S.sheet || S.thread) return;
+    }
     const f = open().find(x => x.id === id), p = f?.picks.find(x => x.name === name);
     if (!p) return toast('Betting on that has closed');
     const inSlip = isPlaced(id, name);
@@ -95,8 +114,9 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
   function toSlip(){
     const { event, selection, price } = pending, had = isPlaced(event, selection);
     const swapped = !had && S.bets.some(b => b.matchId === event);
-    close(); placeBet(event, { name: selection, odds: price });
-    if (had) return toast('Removed from your bet slip');
+    close();
+    if (had) return offSlip('Removed from your bet slip', () => placeBet(event, { name: selection, odds: price }));
+    placeBet(event, { name: selection, odds: price });
     if (!isPlaced(event, selection)) return;            // refused, and said so
     toast(hasAcca() ? `${swapped ? 'Changed' : 'Added'}. Your ${S.bets.length}-fold returns ${money(accaOdds() * (accaStake() || 1))}` : 'Added to your bet slip');
   }
@@ -140,6 +160,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     .qb{position:absolute;inset:0;z-index:55;display:flex;flex-direction:column;justify-content:flex-end}
     .qb[hidden]{display:none}
     .qbscrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+    .qbcard{touch-action:none;transition:transform .22s cubic-bezier(.32,.72,0,1)}.qbcard.held{transition:none}
     .qbcard{position:relative;background:var(--sys-bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bot) + 12px);text-align:center}
     .qbcard small{font-size:.7059rem;color:var(--label2)}.qbcard h3{font-size:1.2941rem;font-weight:900;margin:6px 0 2px}.qbcard p{font-size:.8235rem;margin-bottom:16px}
 `;

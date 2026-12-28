@@ -114,9 +114,24 @@ const inSweep = s => s.entrants.some(e => e.who === 'You');
 const sweepPot = s => s.status === 'drawn' && typeof s.pot === 'number' ? s.pot : s.entrants.length;
 
 let toastT;
-function toast(msg, ms = Math.max(2600, msg.length * 65)){
-  const el = $('#toast'); $('div', el).textContent = msg; el.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms);
+function toast(msg, ms = Math.max(2600, msg.length * 65), undo = null){
+  const el = $('#toast'), box = $('div', el); box.textContent = msg; el.classList.add('on');
+  const done = () => { el.classList.remove('on'); $('button', box)?.remove(); };
+  if (undo){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
+    b.addEventListener('click', e => { e.stopPropagation(); clearTimeout(toastT); done(); undo(); }); box.append(b);
+  }
+  clearTimeout(toastT); toastT = setTimeout(done, ms);
+}
+/* Takes picks off the slip and offers them back, with their stakes, for a few seconds. */
+function offSlip(msg, change){
+  const bets = S.bets, acca = S.accaStake, keep = !S.settled;
+  change();
+  if (keep && bets.length) toast(msg, 6000, () => {
+    if (S.simulating || S.settled) return;
+    const added = S.bets.filter(b => !bets.some(x => x.matchId === b.matchId));
+    S.bets = [...bets, ...added]; S.accaStake ??= acca; renderAll();
+  });
 }
 /* Something went wrong. In a sheet it stays by the buttons until the next try; elsewhere it shows for longer. */
 function fault(msg){
@@ -428,7 +443,11 @@ class Pager {
     Object.assign(this, { host, wraps, onIndex, index: 0, count: 0, slots: [], key: null, touched: Date.now(), moved: false });
     let start = null, wheelT = 0, wheelLock = false;
     host.tabIndex = 0;
-    host.addEventListener('pointerdown', e => { this.touched = Date.now(); this.moved = false; cancelAnimationFrame(this.gliding); if (e.button === 0) start = { x: e.clientX, y: e.clientY, t: performance.now(), dy: 0, on: false }; });
+    host.addEventListener('pointerdown', e => { this.touched = Date.now(); this.moved = false; cancelAnimationFrame(this.gliding); if (e.button !== 0) return;
+      start = { x: e.clientX, y: e.clientY, t: performance.now(), dy: 0, on: false, base: 0 };
+      // a card still on its way is caught where it is, and that touch never presses what is on it
+      const el = this.slots[this.at(this.index)], at = el ? new DOMMatrix(getComputedStyle(el).transform).m42 : 0;
+      if (Math.abs(at) > 8){ start.base = start.dy = at; this.moved = true; host.classList.add('dragging'); this.layout(at); } });
     host.addEventListener('pointermove', e => {
       if (!start || !(e.buttons & 1)) return;
       const dx = (e.clientX - start.x) / scaleNow, dy = (e.clientY - start.y) / scaleNow;
@@ -436,7 +455,7 @@ class Pager {
         if (Math.abs(dy) < 6 || Math.abs(dy) <= Math.abs(dx)) return;
         start.on = true; this.moved = true; host.setPointerCapture(e.pointerId);
         // one drag either scrolls a tall card or turns to the next, never both
-        if (this.room(-Math.sign(dy)) > 1) Object.assign(start, { from: this.card().scrollTop, dy, at: performance.now(), speed: 0 });
+        if (!start.base && this.room(-Math.sign(dy)) > 1) Object.assign(start, { from: this.card().scrollTop, dy, at: performance.now(), speed: 0 });
         else host.classList.add('dragging');
       }
       if (start.from !== undefined){
@@ -445,16 +464,16 @@ class Pager {
         start.dy = dy; this.card().scrollTop = start.from - dy; return;
       }
       const atEnd = !this.wrapping && ((this.index === 0 && dy > 0) || (this.index >= this.count - 1 && dy < 0));
-      start.dy = atEnd ? dy / 3 : dy; this.layout(start.dy);
+      start.dy = start.base + (atEnd ? dy / 3 : dy); this.layout(start.dy);
     });
     const end = () => {
       if (!start) return;
-      const { dy, on, t, from, at, speed: pace } = start; start = null;
-      if (!on) return;
+      const { dy, on, t, from, at, base, speed: pace } = start; start = null;
+      if (!on){ if (base){ host.classList.remove('dragging'); this.layout(0); } return; }
       if (from !== undefined){ if (!reduceMotion && performance.now() - at < 60) this.glide(pace); return; }
       host.classList.remove('dragging');
-      const h = host.clientHeight, speed = dy / Math.max(1, performance.now() - t);
-      const step = dy < -h * .18 || speed < -.5 ? 1 : dy > h * .18 || speed > .5 ? -1 : 0;
+      const h = host.clientHeight, speed = (dy - base) / Math.max(1, performance.now() - t);
+      const step = speed < -.5 ? 1 : speed > .5 ? -1 : dy < -h * .18 ? 1 : dy > h * .18 ? -1 : 0;
       this.go(this.index + step);
     };
     host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
@@ -964,19 +983,30 @@ function shareBet(data){ S.share = data; openSheet('share'); }
 
 /* Drag-to-dismiss on the sheet header (swipe down) */
 (() => {
-  let y0 = null, sheet = null, dragged = false;
+  let y0 = null, sheet = null, dragged = false, speed = 0, last = 0, lastY = 0;
   document.addEventListener('pointerdown', e => {
     dragged = false;
     const g = e.target.closest('[data-grab]'); if (!g || e.target.closest('button:not([data-grab])')) return;
-    sheet = g.closest('.sheet'); y0 = e.clientY;
+    sheet = g.closest('.sheet'); if (!sheet || $('#sheets').dataset.closing) return;
+    const at = new DOMMatrix(getComputedStyle(sheet).transform).m42;       // still opening or settling: hold it there
+    if (at > 6){ sheet.classList.add('dragging'); sheet.style.setProperty('--drag', at + 'px'); }
+    y0 = e.clientY - at * scaleNow; speed = 0; last = performance.now(); lastY = e.clientY;
   });
   document.addEventListener('pointermove', e => {
     if (y0 == null) return;
+    const now = performance.now();
+    if (now > last){ speed = (e.clientY - lastY) / scaleNow / (now - last) * .6 + speed * .4; last = now; lastY = e.clientY; }
     const d = Math.max(0, (e.clientY - y0) / scaleNow);
     if (d > 6){ dragged = true; sheet.classList.add('dragging'); sheet.style.setProperty('--drag', d + 'px'); }
   });
-  const end = e => { if (y0 == null) return; const d = (e.clientY - y0) / scaleNow; y0 = null; sheet.classList.remove('dragging'); sheet.style.setProperty('--drag', d > 110 && !SHEETS[S.sheet?.type]?.dirty?.() ? d + 'px' : '0px'); if (d > 110) dismissSheet(); };
-  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  const end = go => e => {
+    if (y0 == null) return;
+    const d = (e.clientY - y0) / scaleNow, flick = performance.now() - last < 80 ? speed : 0; y0 = null;
+    const away = go && dragged && (flick > .5 ? d > 16 : d > 110 && flick > -.3);
+    sheet.classList.remove('dragging'); sheet.style.setProperty('--drag', away && !SHEETS[S.sheet?.type]?.dirty?.() ? d + 'px' : '0px');
+    if (away) dismissSheet();
+  };
+  document.addEventListener('pointerup', end(true)); document.addEventListener('pointercancel', end(false));
   document.addEventListener('click', e => { if (dragged && e.target.closest('[data-grab]')){ e.stopPropagation(); dragged = false; } }, true);
 })();
 
@@ -1012,8 +1042,8 @@ document.addEventListener('click', e => {
       toast('Sent to ' + c.who); closeSheet(); renderAll(); } break;
     case 'more': S.open.has(d.id) ? S.open.delete(d.id) : S.open.add(d.id); renderAll(); break;
     case 'slip': openSheet('slip'); break;
-    case 'clear': clearSlip(); break;
-    case 'rm': removeBet(d.id); break;
+    case 'clear': offSlip('Slip cleared', clearSlip); break;
+    case 'rm': offSlip('Removed from your bet slip', () => removeBet(d.id)); break;
     case 'place': runSimulation(); break;
     case 'account': openSheet('account'); break;
     case 'newbet': openSheet('newbet'); break;

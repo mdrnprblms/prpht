@@ -20,13 +20,17 @@ const API = (() => {
     return data;
   }
   const call = (path, body, token) => request('POST', path, body, token);
+  let renewing = null;                                    // several requests at once share one renewal
+  async function renew(){
+    try { save(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh })); }
+    catch (e){ if (e.status >= 400 && e.status < 500) save(null); throw e; }
+  }
   async function token(){
-    if (session && Date.now() > session.expires){
-      try { save(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh })); }
-      catch (e){ if (e.status >= 400 && e.status < 500) save(null); throw e; }
-    }
+    if (session && Date.now() > session.expires) await (renewing ||= renew().finally(() => { renewing = null; }));
     return session?.access;
   }
+  /* Who is signed in, without asking the server. */
+  const signedInAs = () => { try { return JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { return null; } };
   const rpc = async (fn, args) => call('/rest/v1/rpc/' + fn, args, await token());
   const get = async path => request('GET', '/rest/v1/' + path, null, await token());
   const userId = async () => JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
@@ -37,5 +41,5 @@ const API = (() => {
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The upload did not work');
   }
   const signed = async (path, bucket = 'clips') => URL_ + '/storage/v1' + (await call('/storage/v1/object/sign/' + bucket + '/' + path, { expiresIn: 3600 }, await token())).signedURL;
-  return { save, restore, call, token, rpc, get, userId, upload, signed };
+  return { save, restore, call, token, rpc, get, userId, signedInAs, upload, signed };
 })();

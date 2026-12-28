@@ -62,10 +62,13 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'liars', 'stories', 'server-groups', 'foryou', 'invites', 'safer', 'table', 'minis', 'duels', 'quick', 'solo']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=44`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    const names = ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'liars', 'stories', 'server-groups', 'foryou', 'invites', 'safer', 'table', 'minis', 'duels', 'quick', 'solo', 'back'];
+    // fetched together, run in order
+    await Promise.all(names.map(name => new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=46`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      s.async = false; s.dataset.late = '1';
       document.body.appendChild(s);
-    });
+    })));
   }
 
   /* ---- Profile pictures ---- */
@@ -76,6 +79,7 @@
     if (known && Date.now() - known.at < 50 * 60000) return known.url;
     const url = await API.signed(path, 'avatars');
     addresses.set(path, { url, at: Date.now() });
+    Saved.keep('addresses', [...addresses]);
     return url;
   }
   const mine = () => faceList.find(f => f.mine) || {};
@@ -157,22 +161,28 @@
   document.addEventListener('click', e => { if (e.target.closest?.('[data-act="account"]')) openSecs.clear(); }, true);
 
   async function enter(){
+    const saved = await Saved.begin(API.signedInAs());
+    if (saved) for (const [path, known] of Saved.peek('addresses') || []) addresses.set(path, known);
     me = await rpc('my_account');
     if (!me) return beforeJoining();
     if (me.suspended){ show('none'); return fail(new Error('This account is suspended.')); }
-    await rpc('claim_allowance'); me = await rpc('my_account');
+    if (!saved){ await rpc('claim_allowance'); me = await rpc('my_account'); }
     await useTrace(rpc).catch(() => {});
     faceList = await rpc('faces').catch(() => []);
     let asked; try { asked = localStorage.getItem('prpht-photo-asked'); } catch {}
-    if (faceList.length && !mine().photo && !asked) await photoStep();
+    if (!saved && faceList.length && !mine().photo && !asked) await photoStep();
     // the splash covers the app until there is something real to show
     const stage = document.querySelector('.stage');
     gate.hidden = true; splash.hidden = false; stage.hidden = false;
-    try { await start(); }
-    catch (e){ stage.hidden = true; gate.hidden = false; throw e; }
+    try { await start(saved); }
+    catch (e){ Saved.clear(); stage.hidden = true; gate.hidden = false; throw e; }
     finally { splash.hidden = true; }
+    if (saved) Saved.end(catchUp);
   }
-  async function start(){
+  /* The app opened from the copy on this phone. Fetch today's, and stop showing it to anyone no longer allowed in. */
+  let catchUp;
+  const leave = () => { Saved.clear(); location.reload(); };
+  async function start(saved){
     await load();
     S.me = me.display_name;
     useRealBoard();
@@ -180,17 +190,24 @@
     social = useServerSocial(rpc, refresh);
     useLiarsDice({ rpc });
     const groups = useServerGroups(rpc, get, async () => { await refresh(); renderBalances(); });
-    await refresh().catch(e => fault(e.message));
-    await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
-    await useSaferPlay(rpc).catch(e => toast(e.message));
+    const quiet = e => toast(e.message);
+    await Promise.all([refresh().catch(e => fault(e.message)), loadBoard().catch(quiet), useSaferPlay(rpc).catch(quiet), resume().catch(quiet),
+      social.start(me.username).catch(quiet), groups.start().catch(quiet)]);
     renderAll();
-    await resume().catch(e => toast(e.message));
-    await social.start(me.username).catch(e => toast(e.message));
-    await groups.start().catch(e => toast(e.message));
+    catchUp = async () => {
+      try {
+        const account = await rpc('my_account');
+        if (!account || account.suspended) return leave();
+        await rpc('claim_allowance');
+      } catch (e){ if (e.status === 401 || !API.restore()) leave(); throw e; }   // signed out elsewhere
+      await Promise.all([refresh(), loadBoard(), resume(), social.catchUp(), groups.catchUp()]);
+      await applyFaces().catch(() => {});
+      renderAll();
+    };
     useForYou({ rpc, events: () => events, bets: () => bets, friendBets: groups.friendBets,
       placed: async reload => { await refresh(); if (reload) await loadBoard(); renderAll(); } });
-    await applyFaces().catch(() => {});
+    if (!saved || [...addresses.values()].some(a => Date.now() - a.at < 50 * 60000)) await applyFaces().catch(() => {});
     window.PICTURE_BUTTON = true;
     const table = useRouletteTable({ rpc });
     useMiniMenu({ openTable: table.open });
@@ -200,13 +217,13 @@
     const page = SHEETS.account.body;   // every part has added its section by now
     SHEETS.account.body = (...args) => folded(page(...args));
     renderAll();
+    useBack();
     returnToPlace();
     rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
 
   async function refresh(){
-    me = await rpc('my_account'); bets = await rpc('my_bets');
-    record = await rpc('my_record').catch(() => null);
+    [me, bets, record] = await Promise.all([rpc('my_account'), rpc('my_bets'), rpc('my_record').catch(() => null)]);
     S.balance = me.balance / 100;
   }
 

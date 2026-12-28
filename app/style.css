@@ -872,3 +872,17 @@ a.rw{color:var(--label);text-decoration:none}
 .acc[open]>summary::after{transform:rotate(45deg)}
 .acc>.group{margin:6px 0 0}
 .acc>.sec-f{padding:7px 16px 0}
+
+/* ===== Numbers that change keep their place; headings share their words out ===== */
+.js-bal,.stake output,.slip-row .r,.slip-row .od,.acca .r,.odd,.stats b,.unread{font-variant-numeric:tabular-nums}
+.headline,.askcard h2,.askcard p,.qbcard h3,.qbcard small,#toast div,.slip-empty p{text-wrap:balance}
+#toast div button{pointer-events:auto;position:relative;margin:-4px 0 -4px 14px;padding:4px 0;font:inherit;font-weight:900;color:#C9E16B}
+#toast div button::after{content:'';position:absolute;inset:-12px -18px}
+#toast:not(.on) button{pointer-events:none}
+img.av{background:rgba(var(--p),.1)}
+/* a message on its way, or one that did not go */
+.bub.going .tb{opacity:.55}
+.ts.unsent{color:var(--red);gap:10px;font-weight:700}.ts.unsent button{position:relative;font:inherit;color:var(--brand-text)}
+.ts.unsent button::after{content:'';position:absolute;inset:-12px -5px}
+/* showing what was saved on this phone until the live figures arrive */
+.saved .js-bal{opacity:.45}
