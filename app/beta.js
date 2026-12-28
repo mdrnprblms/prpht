@@ -34,6 +34,7 @@
   /* A code does nothing until the NDA is signed; the database checks that too. */
   let nda = null;
   async function beforeJoining(){
+    await useTrace(rpc).catch(() => {});
     nda = await rpc('current_nda');
     if (!nda){ show('none'); return fail(new Error('Joining is not open yet. Try again later.')); }
     if (!nda.signed){ document.getElementById('nda-text').textContent = nda.body; return show('nda'); }
@@ -58,7 +59,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'server-groups', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=11`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=12`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -68,6 +69,7 @@
     if (!me) return beforeJoining();
     if (me.suspended){ show('none'); return fail(new Error('This account is suspended.')); }
     await rpc('claim_allowance'); me = await rpc('my_account');
+    await useTrace(rpc).catch(() => {});
     gate.hidden = true;
     document.querySelector('.stage').hidden = false;
     await load();

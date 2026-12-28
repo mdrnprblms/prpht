@@ -8,13 +8,24 @@ function useServerSocial(rpc, refresh){
   const match = id => box.matches.find(m => m.id === id);
   const title = m => GAMES[m.game].title;
   const open = m => m.status === 'invited' || m.status === 'active';
-  const myMove = m => (m.status === 'invited' && !m.challenger) || (m.status === 'active' && m.score == null);
+  const myMove = m => (m.status === 'invited' && !m.challenger) || (m.status === 'active' && m.my_turn);
+  // length: points (Farkle) or hands won (Blackjack), and the stake each in pence; 0 is a single round
+  const LENGTHS = { farkle: [[0, 'One turn', 50], [2000, 'To 2,000', 100], [3000, 'To 3,000', 200], [5000, 'To 5,000', 500]],
+    blackjack: [[0, 'One hand', 50], [2, 'First to 2', 100], [3, 'First to 3', 200], [5, 'First to 5', 500]] };
+  const length = m => LENGTHS[m.game].find(l => l[0] === m.target)?.[1] || '';
+  const count = n => n.toLocaleString('en-GB');
+  function lastText(m){
+    const l = m.last; if (!l) return '';
+    if (m.game === 'farkle') return `${l.mine ? 'You' : m.with_name} ${l.points ? `banked ${count(l.points)}` : 'farkled'}`;
+    const n = h => h.score || 'bust';
+    return `Last hand: you ${n(l.mine)}, ${m.with_name} ${n(l.theirs)}. ${l.result === 'won' ? 'Yours' : l.result === 'lost' ? 'Theirs' : 'Tie'}`;
+  }
   const timeLeft = m => { const h = (new Date(m.deadline) - Date.now()) / 36e5; return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`; };
   const face = (name, size) => disc(name.slice(0, 1).toUpperCase(), '#A6BE47', size);
   const clock = iso => new Date(iso).toLocaleString('en-GB', new Date(iso).toDateString() === new Date().toDateString()
     ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
   const state = m => m.status === 'invited' ? (m.challenger ? `Waiting for ${m.with_name} to accept` : 'Waiting for your answer')
-    : m.status === 'active' ? (m.score == null ? `Your turn · ${timeLeft(m)}` : `Waiting for ${m.with_name}`)
+    : m.status === 'active' ? (m.my_turn ? `Your turn · ${timeLeft(m)}` : `Waiting for ${m.with_name}`)
     : m.status === 'settled' ? (m.result === 'won' ? `You won ${money(m.stake * 2 / 100)}` : m.result === 'lost' ? `${m.with_name} won` : 'Tie. Stakes returned')
     : { declined: 'Declined', cancelled: 'Cancelled', expired: 'Time ran out. No one lost anything' }[m.status];
 
@@ -56,8 +67,8 @@ function useServerSocial(rpc, refresh){
     const m = match(msg.match_id);
     if (!m) return `<div class="sysmsg"><span>An older challenge</span></div>`;
     const actions = m.status === 'invited' && !m.challenger ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
-      : m.status === 'invited' ? small('cancel', m.id, 'Cancel') : small('match', m.id, m.status === 'active' && m.score == null ? 'Play' : 'View');
-    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${money(m.stake / 100)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
+      : m.status === 'invited' ? small('cancel', m.id, 'Cancel') : small('match', m.id, m.status === 'active' && m.my_turn ? 'Play' : 'View');
+    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${money(m.stake / 100)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
   }
   renderThread = function(){
     const host = $('#thread-host'), f = S.thread && friend(S.thread);
@@ -68,7 +79,7 @@ function useServerSocial(rpc, refresh){
     const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== msgs.length;
     const draft = $('#msg-in')?.value;
     morph(host, `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
-      <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle'].map(k => `<button class="friend" data-act="challenge" data-who="${f.id}" data-v="${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
+      <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
         <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:12px">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
       <div class="sheet-body" data-key="msgs" data-th data-n="${msgs.length}" style="flex:1;padding:0"><div class="thread">${list}</div></div>
       <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`);
@@ -100,15 +111,19 @@ function useServerSocial(rpc, refresh){
   H2H.friends = () => box.friends;
   H2H.pick = function(game){
     if (!box.friends.length){ toast('Add a friend first.'); return goPage(3); }
-    this.picker = { game: game || 'farkle' }; renderOverlays();
+    this.picker = { game: game || 'farkle', target: 0 }; renderOverlays();
   };
-  H2H.challenge = async function(id, game){
+  H2H.with = function(v){ const [only, game] = v.split('|'); this.picker = { game, target: 0, only }; renderOverlays(); };
+  H2H.choose = function(game){ Object.assign(this.picker, { game, target: 0 }); renderOverlays(); };
+  H2H.length = function(v){ this.picker.target = +v; renderOverlays(); };
+  H2H.challenge = async function(id, what){
+    const [game, target = 0] = what.split(':');
     this.picker = null; renderOverlays();
     try {
-      await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID() });
+      await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID(), p_target: +target });
       toast(`${GAMES[game].title} challenge sent to ${friend(id).name}`);
       await update(); await loadThread();
-    } catch (e){ /insufficient/.test(e.message) ? toast('Not enough balance for a £1.00 stake') : say(e); }
+    } catch (e){ /insufficient/.test(e.message) ? toast('Not enough balance for that stake') : say(e); }
   };
   H2H.play = function(id){ this.openId = +id; dealt = null; deal(match(+id)); renderAll(); };
   H2H.close = function(){ this.openId = null; dealt = null; renderAll(); };
@@ -117,7 +132,7 @@ function useServerSocial(rpc, refresh){
   /* Puts the server's version of the match on the board, unless it is already there. */
   function deal(m){
     if (!m) return;
-    const key = [m.id, m.step, m.status, m.score].join();
+    const key = [m.id, m.step, m.status, m.score, m.my_turn].join();
     if (dealt === key) return;
     dealt = key;
     if (m.game === 'farkle') H2H.farkle = farkleBoard(m); else H2H.blackjack = blackjackBoard(m);
@@ -140,7 +155,7 @@ function useServerSocial(rpc, refresh){
       if (b.busy) return;
       b.phase = 'dealing'; b.note = null; gamesChanged();
       try { v = await move(v.id, action, null, v.step); } catch (e){ b.note = cap(e.message); }
-      dealt = [v.id, v.step, v.status, v.score].join(); show(v); renderOverlays();
+      dealt = [v.id, v.step, v.status, v.score, v.my_turn].join(); show(v); renderOverlays();
     };
     b.deal = () => act('start'); b.hit = () => act('hit'); b.stand = () => act('stand');
     return b;
@@ -158,7 +173,7 @@ function useServerSocial(rpc, refresh){
       f.note = null; f.tumbling = true; gamesChanged();
       try { v = await move(v.id, action, keep, v.step); }
       catch (e){ f.tumbling = false; f.note = cap(e.message); return gamesChanged(); }
-      dealt = [v.id, v.step, v.status, v.score].join();
+      dealt = [v.id, v.step, v.status, v.score, v.my_turn].join();
       if (action !== 'bank' && v.dice){                   // tumble the new throw into place
         f.setAside = v.set_aside; f.stream = v.dice; f.drawn = 0; f.phase = 'choosing';
         await f.throwDice(v.dice.length);
@@ -179,25 +194,31 @@ function useServerSocial(rpc, refresh){
     const m = H2H.open; if (!m) return '';
     const over = !open(m);
     const side = (name, score, av, lit) => `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${score}</b></div>`;
-    const theirs = over ? (m.their_score == null ? '—' : H2H.scoreText(m, m.their_score)) : m.their_done ? 'Played' : '—';
+    const long = m.target > 0, waiting = long && m.status === 'active' && !m.my_turn;
+    const mine = long ? count(m.total) : H2H.scoreText(m, m.score);
+    const theirs = long ? count(m.their_total) : over ? (m.their_score == null ? '—' : H2H.scoreText(m, m.their_score)) : m.their_done ? 'Played' : '—';
     const actions = m.status === 'invited' && !m.challenger ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
-      : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}">Rematch</button>` : '';
+      : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}">Rematch</button>` : '';
     return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
-      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${money(m.stake / 100)} each · pot ${money(m.stake * 2 / 100)}</span></div></div>
-      <div class="board2">${side('You', H2H.scoreText(m, m.score), '<span class="av me-av">Y</span>', m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
+      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${money(m.stake / 100)} each · pot ${money(m.stake * 2 / 100)}</span></div></div>
+      <div class="board2">${side('You', mine, '<span class="av me-av">Y</span>', m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(state(m))}</b></div>
+      ${long && m.last ? `<p class="sec" style="text-align:center;font-size:13px">${esc(lastText(m))}</p>` : ''}
       ${actions ? `<div style="display:flex;justify-content:center;gap:8px;padding-bottom:8px">${actions}</div>` : ''}<hr>
-      <div class="mgame vscroll">${m.status === 'invited' ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. Each of you then has 24 hours to play.</p>' : `<div data-game="h2h-${m.game}" data-own></div>`}</div></div>`;
+      <div class="mgame vscroll">${m.status === 'invited' ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. Each of you then has 24 hours to play.</p>'
+        : waiting ? '<p class="sec" style="text-align:center">You get a turn once they have played. Whoever keeps the other waiting 24 hours forfeits.</p>' : `<div data-game="h2h-${m.game}" data-own></div>`}</div></div>`;
   };
   pickerHTML = function(){
     if (!H2H.picker) return '';
-    const g = H2H.picker.game;
+    const g = H2H.picker.game, only = H2H.picker.only;
+    const stake = LENGTHS[g].find(l => l[0] === H2H.picker.target)[2];
     return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
       <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
         <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
         <div class="gpick">${['blackjack', 'farkle'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-        <p>${money(1)} each · winner takes ${money(2)}</p><hr>
-        <div class="flist">${box.friends.map(f => `<button data-act="challenge" data-who="${f.id}" data-v="${g}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`).join('')}</div></div></div>`;
+        <div class="gpick">${LENGTHS[g].map(([t, label]) => `<button data-act="g" data-g="h2h" data-a="length" data-v="${t}" aria-pressed="${H2H.picker.target === t}">${label}</button>`).join('')}</div>
+        <p>${money(stake / 100)} each · winner takes ${money(stake * 2 / 100)}</p><hr>
+        <div class="flist">${box.friends.filter(f => !only || f.id === only).map(f => `<button data-act="challenge" data-who="${f.id}" data-v="${g}:${H2H.picker.target}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`).join('')}</div></div></div>`;
   };
 
   /* ---- Keeping up to date ---- */
@@ -276,7 +297,7 @@ function useServerSocial(rpc, refresh){
     try {
       await actions[t.dataset.soc](t.dataset.id);
       if (!['thread', 'match', 'pick'].includes(t.dataset.soc)){ painted = ''; await update(); renderBalances(); }
-    } catch (err){ /insufficient/.test(err.message) ? toast('Not enough balance for a £1.00 stake') : say(err); }
+    } catch (err){ /insufficient/.test(err.message) ? toast('Not enough balance for that stake') : say(err); }
   });
   document.addEventListener('submit', async e => {
     if (e.target.dataset.socForm !== 'add') return;
