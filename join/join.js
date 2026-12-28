@@ -1,6 +1,8 @@
 // The wording arrives after the # in the link. It is someone else's text: show it, never run it.
 (() => {
-  const q = new URLSearchParams(location.hash.slice(1));
+  // Short form: the bet's 12 characters, then the invite code's 10. Longer links already sent still work.
+  const short = location.hash.slice(1).match(/^([0-9a-f]{12})([0-9a-f]{10})?$/i);
+  const q = new URLSearchParams(short ? { j: short[1], c: short[2] || '' } : location.hash.slice(1));
   const bet = (q.get('j') || '').toUpperCase(), isBet = /^[0-9A-F]{12}$/.test(bet);
   if (isBet){ try { localStorage.setItem('prpht-join', bet); } catch {} }   // opens that group bet after sign-in
   // Already signed in on this device: straight to the bet.

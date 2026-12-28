@@ -20,8 +20,10 @@ let setInviteCode, offerSweep;
 
   // Everything sits after the #, so the wording is never sent to the web server.
   // The invite code and the bet travel inside the link: a new friend signs up and signs the NDA, a member goes straight in.
+  // A saved group bet needs only its own code and the invite code, run together, so the link stays short.
+  // The demo has neither, so its link carries the words.
   const joinLink = (s, wager) => new URL('../join/', location.href).href + '#'
-    + new URLSearchParams({ ...(wager && { w: wager }), e: s.event, ...(code && { c: code }), ...(s.code && { j: s.code }) });
+    + (s.code ? s.code + (code || '') : new URLSearchParams({ ...(wager && { w: wager }), e: s.event, ...(code && { c: code }) }));
   // The title in bold (WhatsApp reads *stars* as bold; texts have no bold), a gap, the dare, then the link.
   function message(s, kind = 'wa'){
     const words = line(s).replace(/\*/g, '').trim() || s.event;
