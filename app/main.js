@@ -1097,16 +1097,20 @@ addEventListener('resize', () => { fit(); feedPager.layout(0); feedPager.fit(); 
 const WASH = [[63,146,114],[122,134,204],[61,147,166],[138,164,224]];
 const PAGE_TINT = [null, [61,147,166], [63,146,114], [122,134,204]];
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-/* The card in view tints the field; lift dark team colours in HSB so they read. */
+/* Each sport has one colour, always the same, so the background says what the card is about.
+   Anything not listed uses the card's own colour, and mini games the brand green. */
+const SPORT_TINT = { Football: '#4CC76C', Basketball: '#FF9636', Cricket: '#FF6A5E', Tennis: '#EBD62A', Racing: '#6BA2FF', 'Love Island': '#FF7CBC' };
+/* The card in view tints the field; lift dark colours in HSB so they read. */
 function washTint([r, g, b]){
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
   if (!max) return [173, 173, 173];
   const sat = (max - min) / max, v = Math.max(max / 255, .68) * 255, s = Math.min(sat, .8);
   return [r, g, b].map(c => sat ? v * (1 - s * (max - c) / (max - min)) : v);
 }
-function teamColour(){
+function cardColour(){
   if (S.page) return PAGE_TINT[S.page];
-  return hexRGB(currentSlot()?.fx?.color || '#A6BE47');
+  const fx = currentSlot()?.fx;
+  return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || '#A6BE47');
 }
 const hash = (ix, iy) => { let n = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1); n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); n ^= n >>> 15; return (n >>> 0) / 4294967295; };
 const fade = t => t * t * (3 - 2 * t);
@@ -1119,7 +1123,7 @@ let blobCtx, img, tintNow = null, paintedAt = 0;
 function paintBlob(ms){
   const ts = ms / 1000, t = ts * .175, dt = Math.min(.25, Math.max(0, (ms - paintedAt) / 1000));
   paintedAt = ms;
-  const target = washTint(teamColour());
+  const target = washTint(cardColour());
   tintNow = tintNow && !reduceMotion ? mix(tintNow, target, 1 - Math.exp(-dt / .32)) : target;
   const ring = phase => { const ph = (Math.sin(ts * .075 + phase * 2.1) + 1) / 2 * (WASH.length - 1), i0 = Math.floor(ph); return mix(WASH[i0], WASH[Math.min(i0 + 1, WASH.length - 1)], ph - i0); };
   const dark = isDark(), white = [255, 255, 255], bg = dark ? [4, 4, 3] : [252, 244, 246];
