@@ -9,6 +9,7 @@ function useMiniMenu({ openTable }){
   const menu = document.createElement('div'); menu.className = 'mm'; menu.hidden = true;
   menu.innerHTML = Object.entries(GAMES).map(([id, g]) =>
       `<button data-mini="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`).join('')
+    + `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>`
     + '<button class="mm-all" data-mini="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
   const back = document.createElement('button'); back.className = 'mm-back'; back.hidden = true; back.textContent = '‹ All games';
   page.append(menu, back);
@@ -29,6 +30,7 @@ function useMiniMenu({ openTable }){
   const show = next => { pick = next; S.feedVersion++; Crash.suspend(); renderAll(); };
   menu.addEventListener('click', e => {
     const id = e.target.closest('[data-mini]')?.dataset.mini; if (!id) return;
+    if (id === 'liars') return H2H.pick('liars');      // head to head: there is no card to scroll to
     show(id);
     if (id === 'roulette') openTable();
   });
@@ -40,7 +42,7 @@ function useMiniMenu({ openTable }){
   style.textContent = `
     .mm{position:absolute;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;padding:10px 16px 16px}
     .mm button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:108px;padding:12px 8px;border-radius:18px;background:var(--cell);color:var(--label);text-align:center}
-    .mm button:nth-child(5){grid-column:1/-1}
+    .mm button:nth-child(odd):nth-last-child(2){grid-column:1/-1}
     .mm button:active{transform:scale(.97)}
     .mm svg{width:30px;height:30px;color:var(--brand-text)}
     .mm b{font-size:.9412rem}.mm small{font-size:.6471rem;color:var(--label2)}
