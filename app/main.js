@@ -778,9 +778,9 @@ function renderFriends(){
         <small class="ter">${esc(last ? last.t : '')}</small>${I.chevR}</button>`; }).join('')}</div></div>`);
 }
 
-const TABS = [['For You', svg(SYM['For You'])], ['Bet slip', I.ticket], ['Fixtures', I.cal], ['Friends', GI.friends]];
+const TABS = ['For You', 'Bet slip', 'Fixtures', 'Friends'];
 function renderBar(){
-  const t = i => `<button class="tab" data-act="tab" data-i="${i}" ${S.page === i ? 'aria-current="page"' : ''}><span>${TABS[i][1]}${TABS[i][0]}</span></button>`;
+  const t = i => `<button class="tab" data-act="tab" data-i="${i}" ${S.page === i ? 'aria-current="page"' : ''}><span>${TABS[i]}</span></button>`;
   morph($('#bar'), `<div class="row">${t(0)}${t(1)}<button class="plus squish" data-act="newbet" aria-label="Create group bet"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`);
 }
 function goPage(i){
@@ -923,7 +923,7 @@ function renderSheet(){
   if (!sheet){
     host.innerHTML = `<div class="scrim" data-act="close"></div><div class="sheet ${cfg.cls || ''}" role="dialog" aria-modal="true" aria-label="${cfg.label}"></div>`;
     sheet = $('.sheet', host); morph(sheet, sheetShell());
-    requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add('in'); $('.scrim', host).classList.add('in'); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add('in'); $('.scrim', host)?.classList.add('in'); }));
     setTimeout(() => $('.nb, .slipcap', sheet)?.focus({ preventScroll: true }), 60); return;
   }
   morph(sheet, sheetShell());

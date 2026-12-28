@@ -1,5 +1,5 @@
 /* The beta's For You feed: real fixtures, friends' bets on them, and a £1 quick bet
-   confirmed by sliding. */
+   confirmed by sliding, or a place in the accumulator on the bet slip. */
 function useForYou({ rpc, events, bets, friendBets, placed }){
   const STAKE = 100;                                    // pence
   const REPOST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4m14-1v1a4 4 0 0 1-4 4H3"/></svg>';
@@ -50,7 +50,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     // like a repost mark: whose bet this is, small, bottom left
     const whose = f.who.length ? `<div class="fywho"><span class="faces">${f.who.slice(0, 3).map(n => avatar(n, 30)).join('')}<i aria-hidden="true">${REPOST}</i></span><b>${esc(names(f.who))} bet this</b></div>` : '';
     const on = held(f, main.name), liked = S.liked.has(f.id);
-    const pick = (p, cls, inner, label) => `<button class="${cls} squish" data-fy="pick" data-id="${esc(f.id)}" data-v="${esc(p.name)}" aria-label="${esc(label)}">${inner}</button>`;
+    const pick = (p, cls, inner, label) => `<button class="${cls} squish" data-fy="pick" data-id="${esc(f.id)}" data-v="${esc(p.name)}" aria-label="${esc(label)}${isPlaced(f.id, p.name) ? ', in your accumulator' : ''}">${inner}</button>`;
     let others = f.picks.length > 4 ? [...f.picks].sort((a, b) => a.odds - b.odds).slice(0, 4) : f.picks;
     if (!others.includes(main)) others = [...others.slice(0, 3), main];   // the headline's price is always on the card
     const figure = returnFigure(main.odds);
@@ -61,7 +61,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
       <h2 class="headline">${esc(headline)}</h2>
       <div class="grow"></div>
       <div class="hero" role="img" aria-label="£1 bet on ${esc(main.name)} returns ${money(main.odds)}"><div><span>£1 returns</span></div><b style="font-size:${Math.min(80, Math.floor(380 / figure.length))}px">${figure}</b></div>
-      <div class="bets">${others.map(p => pick(p, 'bet', `<span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span>`, `Bet £1 on ${p.name} at ${frac(p.odds)}`)).join('')}</div>
+      <div class="bets">${others.map(p => pick(p, isPlaced(f.id, p.name) ? 'bet inslip' : 'bet', `<span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span>`, `Bet £1 on ${p.name} at ${frac(p.odds)}`)).join('')}</div>
       <div class="grow"></div>
       ${whose}
       <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : pick(main, 'rl', `${I.pound}<span>£1 bet</span>`, `Bet £1 on ${main.name} at ${frac(main.odds)}`)}
@@ -79,14 +79,26 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
   function offer(id, name){
     const f = open().find(x => x.id === id), p = f?.picks.find(x => x.name === name);
     if (!p) return toast('Betting on that has closed');
+    const inSlip = isPlaced(id, name);
     pending = { event: id, selection: name, price: p.odds, key: crypto.randomUUID() };
     layer.innerHTML = `<button class="qbscrim" data-fy="cancel" aria-label="Cancel"></button>
       <div class="qbcard" role="dialog" aria-modal="true" aria-label="Confirm your bet">
         <small>${esc(f.match)}</small><h3>£1 on ${esc(name)}</h3><p>${frac(p.odds)} · returns ${money(p.odds)}</p>
         ${slideHTML('quick', 'Slide to place bet')}
+        <button class="gbtn secondary qbacca" data-fy="acca">${inSlip ? 'Remove from accumulator' : 'Add to accumulator'}</button>
         <button class="closebtn" data-fy="cancel">Cancel</button></div>`;
     layer.hidden = false;
     $('.knob', layer).focus({ preventScroll: true });
+  }
+
+  /* The slip on the Bet slip page is the accumulator: one selection a match, two or more to count. */
+  function toSlip(){
+    const { event, selection, price } = pending, had = isPlaced(event, selection);
+    const swapped = !had && S.bets.some(b => b.matchId === event);
+    close(); placeBet(event, { name: selection, odds: price });
+    if (had) return toast('Removed from your accumulator');
+    if (!isPlaced(event, selection)) return;            // refused, and said so
+    toast(hasAcca() ? `${swapped ? 'Changed' : 'Added'}. Your ${S.bets.length}-fold returns ${money(accaOdds())}` : 'Added. Pick another match to make an accumulator');
   }
 
   SLIDES.quick = () => place();
@@ -109,6 +121,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     const { fy, id, v } = t.dataset;
     if (fy === 'pick') offer(id, v);
     if (fy === 'cancel' && !busy) close();
+    if (fy === 'acca' && pending && !busy) toSlip();
     if (fy === 'share') shareBet({ matchId: id, selection: v });
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pending && !busy) close(); });
@@ -119,6 +132,8 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     .fywho .faces>*+:not(i){margin-left:-10px}
     .fywho .faces i{position:absolute;right:-6px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#FDB927;color:#000}
     .fywho .faces i svg{width:11px;height:11px}
+    .qbacca{margin-top:12px}
+    #feed .bet.inslip{background:var(--accent);color:var(--on-accent)}#feed .bet.inslip *{color:inherit}
     #feed .bets{flex:none}#feed .bets .bet{flex:1}
     .qb{position:absolute;inset:0;z-index:55;display:flex;flex-direction:column;justify-content:flex-end}
     .qb[hidden]{display:none}
