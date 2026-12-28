@@ -1,75 +1,18 @@
-/* Messages show the moment they are sent. Each waits here until the server's own copy of it arrives,
-   and one that fails stays, to be tried again with the same key so it can never be sent twice. */
-const Outbox = (() => {
-  let list = [],
-    queue = Promise.resolve();
-  const top = msgs => msgs.reduce((n, m) => Math.max(n, +m.id || 0), 0);
-  function go(o) {
-    o.failed = false;
-    o.draw();
-    queue = queue
-      .then(() => o.send(o.key))
-      .then(async () => {
-        await o.reload().catch(() => {});
-        list = list.filter(x => x !== o);
-      })
-      .catch(e => {
-        o.failed = true;
-        if (!(e instanceof TypeError)) o.oops(e);
-      }) // no connection: the message itself says so
-      .then(() => o.draw());
-  }
-  document.addEventListener('click', e => {
-    const b = e.target.closest?.('[data-out]'),
-      o = b && list.find(x => x.key === b.dataset.key);
-    if (!o) return;
-    if (b.dataset.out === 'again') go(o);
-    else {
-      list = list.filter(x => x !== o);
-      o.draw();
-    }
-  });
-  return {
-    waiting: () => list.length > 0,
-    add(place, text, msgs, how) {
-      const o = { place, text, after: top(msgs), key: crypto.randomUUID(), ...how };
-      list.push(o);
-      go(o);
-    },
-    /* The ones the server has not shown yet, drawn as bubbles. */
-    html(place, msgs) {
-      const seen = new Set();
-      return list
-        .filter(o => o.place === place)
-        .map(o => {
-          const twin = msgs.find(m => m.mine && +m.id > o.after && m.body === o.text && !seen.has(m.id));
-          if (twin) {
-            seen.add(twin.id);
-            return '';
-          }
-          return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb" style="background:var(--accent-bubble)">${esc(o.text)}</div>${
-            o.failed
-              ? `<small class="ts unsent" role="alert">Not sent <button data-out="again" data-key="${o.key}">Try again</button><button data-out="drop" data-key="${o.key}">Delete</button></small>`
-              : '<small class="ts">Sending…</small>'
-          }</div></div>`;
-        })
-        .join('');
-    },
-  };
-})();
-window.Outbox = Outbox;
-
-/* Beta only: real friends, chat and head to head in place of the demo's made-up ones.
-   It reuses the demo's screens, replacing the functions that fed them. */
+/* Beta only: real friends and chat in place of the demo's made-up ones. It reuses the demo's screens, replacing the
+   functions that fed them. Head to head is in server-matches.js and notifications in server-push.js. */
+/* What those files share. */
+const Social = {
+  box: { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] },
+  painted: '',
+  subscription: null,
+};
 function useServerSocial(rpc, refresh) {
-  let box = { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] };
   let chat = { id: null, msgs: [] },
-    seen = null,
-    painted = '';
+    seen = null;
   const say = e => fault(API.why(e, 'Not enough balance for that stake'));
   let addError = '';
-  const friend = id => box.friends.find(f => f.id === id);
-  const match = id => box.matches.find(m => m.id === id);
+  const friend = id => Social.box.friends.find(f => f.id === id);
+  const match = id => Social.box.matches.find(m => m.id === id);
   const title = m => GAMES[m.game].title;
   const { open, waitingOnMe: myMove, timeLeft } = Challenge;
   // length: points (Farkle) or hands won (Blackjack), 0 being a single round. Stake is chosen separately.
@@ -131,29 +74,29 @@ function useServerSocial(rpc, refresh) {
           ? 'Message deleted'
           : (f.mine ? 'You: ' : '') + f.body;
   renderFriends = function () {
-    const waiting = box.matches.filter(m => open(m) && myMove(m));
+    const waiting = Social.box.matches.filter(m => open(m) && myMove(m));
     morph(
       $('#fr-msgs'),
       `<div class="fxhead" data-key="head"><button class="gb" data-soc="pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
-      ${pushButton() ? `<div class="msg-h" data-key="push"><span>${pushButton()}</span></div>` : ''}
+      ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
       <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
-        ${box.incoming.length ? head('REQUESTS') + box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
+        ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
         ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div style="padding:4px 14px" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${
-          box.friends.length
-            ? box.friends
+          Social.box.friends.length
+            ? Social.box.friends
                 .map(
                   f => `<button class="convo" data-key="${f.id}" data-soc="thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`,
                 )
                 .join('')
-            : `<p class="sec" style="padding:8px 14px;font-size:.7647rem">No friends yet. Add someone by their username. Yours is <b>@${esc(box.username || '')}</b>.</p>`
+            : `<p class="sec" style="padding:8px 14px;font-size:.7647rem">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
         }
-        ${box.outgoing.length ? head('SENT') + box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
-        ${box.blocked.length ? head('BLOCKED') + box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
+        ${Social.box.outgoing.length ? head('SENT') + Social.box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
+        ${Social.box.blocked.length ? head('BLOCKED') + Social.box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
       </div></div>`,
     );
   };
@@ -161,9 +104,9 @@ function useServerSocial(rpc, refresh) {
   renderBar = function () {
     bar();
     const n =
-      box.incoming.length +
-      box.friends.reduce((t, f) => t + f.unread, 0) +
-      box.matches.filter(m => open(m) && myMove(m)).length;
+      Social.box.incoming.length +
+      Social.box.friends.reduce((t, f) => t + f.unread, 0) +
+      Social.box.matches.filter(m => open(m) && myMove(m)).length;
     $('#bar [data-i="3"]')?.classList.toggle('has-news', n > 0);
   };
 
@@ -247,271 +190,26 @@ function useServerSocial(rpc, refresh) {
     input.focus();
   };
 
-  /* ---- Head to head ---- */
-  let dealt = null; // which match and step the board shows
-  H2H.matches = [];
-  H2H.friends = () => box.friends;
-  H2H.pick = function (game) {
-    if (!box.friends.length) {
-      toast('Add a friend first.');
-      return goPage(3);
-    }
-    this.picker = { game: game || 'farkle', target: 0, stake: 50 };
-    renderOverlays();
-  };
-  H2H.with = function (v) {
-    const [only, game] = v.split('|');
-    this.picker = { game, target: 0, stake: 50, only };
-    renderOverlays();
-  };
-  H2H.choose = function (game) {
-    Object.assign(this.picker, { game, target: 0 });
-    renderOverlays();
-  };
-  // sliders update the words beside them without redrawing, so a drag is never interrupted
-  document.addEventListener('input', e => {
-    const el = e.target.closest('[data-pick]'),
-      p = H2H.picker;
-    if (!el || !p) return;
-    el.style.cssText = fill(+el.value, +el.min, +el.max);
-    if (el.dataset.pick === 'stake') {
-      p.stake = +el.value;
-      $('[data-out="stake"]').textContent = pot(p.stake);
-    } else {
-      p.target = TARGETS[p.game][+el.value];
-      $('[data-out="target"]').textContent = lengthName(p.game, p.target);
-    }
+  Object.assign(Social, {
+    say,
+    friend,
+    match,
+    title,
+    TARGETS,
+    lengthName,
+    length,
+    fill,
+    pot,
+    count,
+    lastText,
+    face,
+    state,
+    small,
+    loadThread,
+    update,
   });
-  H2H.challenge = async function (id, what) {
-    // a rematch names its terms; otherwise they are whatever the sliders show
-    let [game, target, stake] = what.split(':');
-    target ??= this.picker?.target ?? 0;
-    stake ??= this.picker?.stake ?? 50;
-    this.picker = null;
-    renderOverlays();
-    try {
-      const terms = { p_user: id, p_key: crypto.randomUUID(), p_target: +target, p_stake: +stake };
-      await (game === 'liars' ? rpc('liar_challenge', terms) : rpc('challenge', { ...terms, p_game: game }));
-      toast(`${GAMES[game].title} challenge sent to ${friend(id).name}`);
-      await update();
-      await loadThread();
-    } catch (e) {
-      say(e);
-    }
-  };
-  H2H.play = function (id) {
-    this.openId = +id;
-    dealt = null;
-    deal(match(+id));
-    renderAll();
-  };
-  H2H.close = function () {
-    this.openId = null;
-    dealt = null;
-    renderAll();
-  };
 
-  const card = c => ({ rank: (c % 13) + 1, suit: SUITS[Math.floor(c / 13)] });
-  /* Puts the server's version of the match on the board, unless it is already there. */
-  function deal(m) {
-    if (!m) return;
-    const key = [m.id, m.step, m.status, m.score, m.my_turn].join();
-    if (dealt === key) return;
-    dealt = key;
-    if (m.game === 'farkle') H2H.farkle = farkleBoard(m);
-    else if (m.game === 'blackjack') H2H.blackjack = blackjackBoard(m);
-  }
-  H2H.put = v => {
-    // a game in its own file hands back the new state
-    box.matches = H2H.matches = box.matches.map(m => (m.id === v.id ? v : m));
-    painted = '';
-    renderOverlays();
-    renderFriends();
-    renderBar();
-    if (v.status !== 'active')
-      refresh()
-        .then(renderBalances)
-        .catch(() => {});
-  };
-  async function move(id, action, keep, step) {
-    const v = await rpc('match_play', { p_id: id, p_action: action, p_keep: keep, p_step: step });
-    box.matches = H2H.matches = box.matches.map(m => (m.id === id ? v : m));
-    if (v.status !== 'active')
-      refresh()
-        .then(renderBalances)
-        .catch(() => {});
-    return v;
-  }
-  function blackjackBoard(m) {
-    const b = new BlackjackGame(m.with_name, () => {});
-    const show = v => {
-      b.hands = v.cards
-        ? [
-            {
-              id: 1,
-              cards: v.cards.map(card),
-              stake: 1,
-              doubled: false,
-              stood: v.score != null,
-              low: b.hands[0]?.low ?? new Set(),
-            },
-          ]
-        : [];
-      b.dealer = (v.their_cards || []).map(card);
-      b.hole = false;
-      b.phase = !v.cards
-        ? v.status === 'active'
-          ? 'idle'
-          : 'settled'
-        : v.score == null && v.status === 'active'
-          ? 'playerTurn'
-          : 'settled';
-    };
-    let v = m;
-    show(v);
-    const act = async action => {
-      if (b.busy) return;
-      b.phase = 'dealing';
-      b.note = null;
-      gamesChanged();
-      try {
-        v = await move(v.id, action, null, v.step);
-      } catch (e) {
-        b.note = cap(e.message);
-      }
-      dealt = [v.id, v.step, v.status, v.score, v.my_turn].join();
-      show(v);
-      renderOverlays();
-    };
-    b.deal = () => act('start');
-    b.hit = () => act('hit');
-    b.stand = () => act('stand');
-    return b;
-  }
-  function farkleBoard(m) {
-    const f = new FarkleGame(() => {});
-    let v = m;
-    const show = () => {
-      f.dice = (v.dice || []).map(n => ({ id: ++f.nextId, face: n }));
-      f.selection = new Set();
-      f.tumbling = false;
-      f.setAside = v.score ?? v.set_aside ?? 0;
-      f.points = v.score ?? 0;
-      f.phase = !v.dice
-        ? v.status === 'active'
-          ? 'idle'
-          : 'banked'
-        : v.score == null && v.status === 'active'
-          ? 'choosing'
-          : v.score
-            ? 'banked'
-            : 'farkled';
-    };
-    show();
-    const act = async (action, keep) => {
-      f.note = null;
-      f.tumbling = true;
-      gamesChanged();
-      try {
-        v = await move(v.id, action, keep, v.step);
-      } catch (e) {
-        f.tumbling = false;
-        f.note = cap(e.message);
-        return gamesChanged();
-      }
-      dealt = [v.id, v.step, v.status, v.score, v.my_turn].join();
-      if (action !== 'bank' && v.dice) {
-        // tumble the new throw into place
-        f.setAside = v.set_aside;
-        f.stream = v.dice;
-        f.drawn = 0;
-        f.phase = 'choosing';
-        await f.throwDice(v.dice.length);
-      }
-      if (v.score != null) show();
-      renderOverlays();
-    };
-    const keep = () => [...f.selection].sort((a, b) => a - b);
-    f.start = () => act('start', null);
-    f.throwOn = () => f.canAct && act('keep', keep());
-    f.bank = () => f.canAct && act('bank', keep());
-    return f;
-  }
-  const farkleView_ = GAME_VIEWS['h2h-farkle']; // nothing is at stake per point here
-  GAME_VIEWS['h2h-farkle'] = () =>
-    farkleView_()
-      .replace(/Bank £[\d.]+/, 'Bank')
-      .replace(/<div class="worth">[^<]*<\/div>/, '');
-
-  // the throw that ended a turn with nothing, so the player can see why
-  const blankThrow = m =>
-    !m.last.dice
-      ? ''
-      : `<div class="dice" role="img" aria-label="The throw that farkled: ${m.last.dice.join(', ')}. Nothing scored." style="margin:0 0 10px">${m.last.dice
-          .map(n => `<span class="die dimmed">${dieSVG(n)}</span>`)
-          .join('')}</div>`;
-  matchHTML = function () {
-    const m = H2H.open;
-    if (!m) return '';
-    const over = !open(m);
-    const side = (name, score, av, lit) =>
-      `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${score}</b></div>`;
-    const long = m.target > 0 && m.game !== 'liars',
-      waiting = long && m.status === 'active' && !m.my_turn;
-    const mine = m.game === 'liars' ? `${m.total} dice` : long ? count(m.total) : H2H.scoreText(m, m.score);
-    const theirs =
-      m.game === 'liars'
-        ? `${m.their_total} dice`
-        : long
-          ? count(m.their_total)
-          : over
-            ? m.their_score == null
-              ? '—'
-              : H2H.scoreText(m, m.their_score)
-            : m.their_done
-              ? 'Played'
-              : '—';
-    const actions =
-      m.status === 'invited' && !m.challenger
-        ? small('yes', m.id, `Accept · ${pounds(m.stake)}`) + small('no', m.id, 'Decline')
-        : m.status === 'invited'
-          ? small('cancel', m.id, 'Cancel challenge')
-          : over && friend(m.with)
-            ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}:${m.stake}">Rematch</button>`
-            : '';
-    return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
-      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${pounds(m.stake)} each · pot ${pounds(m.stake * 2)}</span></div></div>
-      <div class="board2">${side('You', mine, face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
-      <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(state(m))}</b></div>
-      ${long && m.last ? `<p class="sec" style="text-align:center;font-size:.7647rem">${esc(lastText(m))}</p>${blankThrow(m)}` : ''}
-      ${actions ? `<div style="display:flex;justify-content:center;gap:8px;padding-bottom:8px">${actions}</div>` : ''}<hr>
-      <div class="mgame vscroll">${
-        m.status === 'invited'
-          ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. ' +
-            (m.game === 'liars' ? 'Each bid then has 24 hours.' : 'Each of you then has 24 hours to play.') +
-            '</p>'
-          : waiting
-            ? '<p class="sec" style="text-align:center">You get a turn once they have played. Whoever keeps the other waiting 24 hours forfeits.</p>'
-            : `<div data-game="h2h-${m.game}" data-own></div>`
-      }</div></div>`;
-  };
-  pickerHTML = function () {
-    if (!H2H.picker) return '';
-    const { game: g, only, target, stake } = H2H.picker;
-    return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
-      <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
-        <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
-        <div class="gpick">${['blackjack', 'farkle', 'liars'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-        <label class="slide"><span data-out="target">${lengthName(g, target)}</span><input type="range" data-pick="target" min="0" max="${TARGETS[g].length - 1}" step="1" value="${TARGETS[g].indexOf(target)}" style="${fill(TARGETS[g].indexOf(target), 0, TARGETS[g].length - 1)}" aria-label="Game length"></label>
-        <label class="slide"><span data-out="stake">${pot(stake)}</span><input type="range" data-pick="stake" min="50" max="500" step="50" value="${stake}" style="${fill(stake, 50, 500)}" aria-label="Stake"></label><hr>
-        <div class="flist">${box.friends
-          .filter(f => !only || f.id === only)
-          .map(
-            f =>
-              `<button data-act="challenge" data-who="${f.id}" data-v="${g}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`,
-          )
-          .join('')}</div></div></div>`;
-  };
+  useServerMatches(rpc, refresh);
 
   /* ---- Keeping up to date ---- */
   function announce(next) {
@@ -528,15 +226,15 @@ function useServerSocial(rpc, refresh) {
   }
   async function update() {
     const next = await rpc('inbox');
-    next.username = box.username;
+    next.username = Social.box.username;
     announce(next);
-    box = next;
+    Social.box = next;
     H2H.matches = next.matches;
     const now = JSON.stringify(next) + Math.floor(Date.now() / 60000);
-    if (now === painted) return; // nothing changed, leave the screen alone
-    painted = now;
+    if (now === Social.painted) return; // nothing changed, leave the screen alone
+    Social.painted = now;
     if (S.thread && !friend(S.thread)) S.thread = null;
-    if (H2H.open) deal(H2H.open);
+    if (H2H.open) Social.deal(H2H.open);
     renderFriends();
     renderBar();
     renderThread();
@@ -560,31 +258,7 @@ function useServerSocial(rpc, refresh) {
     if (!document.hidden) update().catch(() => {});
   });
 
-  /* ---- Notifications ---- */
-  const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  let subscription = null;
-  const pushButton = () =>
-    canPush && !subscription ? '<button class="gb" data-soc="notify">Turn on notifications</button>' : '';
-  const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  const b64 = buf =>
-    btoa(String.fromCharCode(...new Uint8Array(buf)))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
-  async function subscribe() {
-    const reg = await navigator.serviceWorker.register('sw.js');
-    await navigator.serviceWorker.ready;
-    subscription =
-      (await reg.pushManager.getSubscription()) ||
-      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(BRAND.pushKey) }));
-    await rpc('push_subscribe', {
-      p_endpoint: subscription.endpoint,
-      p_p256dh: b64(subscription.getKey('p256dh')),
-      p_auth: b64(subscription.getKey('auth')),
-    });
-    renderFriends();
-  }
-  if (canPush && Notification.permission === 'granted') subscribe().catch(() => {});
+  useServerPush(rpc);
 
   /* ---- Actions ---- */
   const reason = () => ask(REPORT);
@@ -639,7 +313,7 @@ function useServerSocial(rpc, refresh) {
     notify: async () => {
       if ((await Notification.requestPermission()) !== 'granted')
         return fault('Notifications are blocked in this browser.');
-      await subscribe();
+      await Social.subscribe();
       toast('Notifications on');
     },
   };
@@ -649,7 +323,7 @@ function useServerSocial(rpc, refresh) {
     try {
       await actions[t.dataset.soc](t.dataset.id);
       if (!['thread', 'match', 'pick'].includes(t.dataset.soc)) {
-        painted = '';
+        Social.painted = '';
         await update();
         renderBalances();
       }
@@ -677,16 +351,16 @@ function useServerSocial(rpc, refresh) {
 
   return {
     start: async username => {
-      box.username = username;
+      Social.box.username = username;
       renderAll();
       await update();
       renderAll();
     },
     catchUp: () => update(),
     async signOut() {
-      if (subscription) {
-        await rpc('push_unsubscribe', { p_endpoint: subscription.endpoint });
-        await subscription.unsubscribe();
+      if (Social.subscription) {
+        await rpc('push_unsubscribe', { p_endpoint: Social.subscription.endpoint });
+        await Social.subscription.unsubscribe();
       }
     },
   };

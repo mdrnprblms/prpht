@@ -169,10 +169,16 @@
       'fixtures',
       'challenges',
       'server-games',
+      'outbox',
       'server-social',
+      'server-matches',
+      'server-push',
       'liars',
       'stories',
       'server-groups',
+      'group-bets',
+      'group-events',
+      'group-actions',
       'foryou',
       'invites',
       'safer',
@@ -190,7 +196,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=d4a9383a`;
+            s.src = `../app/${name}.js?v=348c1ffb`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;

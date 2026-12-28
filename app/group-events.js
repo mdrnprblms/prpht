@@ -1,0 +1,251 @@
+/* Beta only: the fixtures page with real fixtures, and watch parties and events. */
+(() => {
+  /* ---- Fixtures map and watch parties: real fixtures ---- */
+  const betsOn = id =>
+    Groups.friendBets
+      .filter(b => b.event === id)
+      .map(b => ({ who: b.name, selection: b.selection, price: Number(b.price) }));
+  clusters = () => {
+    const wanted = Groups.fixtures.filter(f => !Groups.off.has(f.sport));
+    const picked = Groups.friendsOnly
+      ? wanted.filter(f => betsOn(f.id).length)
+      : wanted.filter((f, i) => i < 12 || betsOn(f.id).length);
+    const out = picked.map(f => ({ id: f.id, info: f, match: f.match, bets: betsOn(f.id) }));
+    // your own watch parties stay on the map whatever is filtered
+    for (const p of Groups.parties)
+      if (!out.some(r => r.id === p.event) && new Date(p.starts) > Date.now())
+        out.push({ id: p.event, info: { time: p.starts, league: '' }, match: p.match, bets: betsOn(p.event) });
+    return out.sort((a, b) => new Date(a.info.time) - new Date(b.info.time));
+  };
+  const demoNode = mapNode;
+  mapNode = pt => {
+    const p = S.parties[pt.row.id];
+    let node = demoNode(pt);
+    if (p?.own) node = node.replace('<em>● Watch party</em>', '');
+    if (!pt.row.bets.length) node = node.replace(/, 0 bets"/, '"');
+    // the picture fills the circle; friends who have bet still sit around it
+    const centre = p?.pic
+      ? `<span class="orbl orbpic"><img src="${esc(p.pic)}" alt=""></span>`
+      : pt.row.bets.length
+        ? ''
+        : `<span class="orbl"><b>${p ? p.going.length : '+'}</b><small>${p ? 'going' : 'party'}</small></span>`;
+    return centre ? node.replace(/<span class="orbl">.*?<\/small><\/span>/, () => centre) : node;
+  };
+  const oddsHTML = r => {
+    const picks = Object.entries(r.info.prices || {});
+    if (!picks.length) return '';
+    return `<div class="odds ${picks.length <= 3 ? 'row' : 'grid'}" style="margin:10px 0">${picks
+      .map(
+        ([name, price]) =>
+          `<button class="odd squish" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
+      )
+      .join('')}</div>
+      <button class="outline wide" data-grp="sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
+  };
+  const betsHTML = r => {
+    if (!r.bets.length) return `<p class="sec" style="font-size:.7059rem">No bets from your friends yet</p>`;
+    return `<div class="mxbets">${r.bets
+      .map(b => {
+        const now = r.info.prices?.[b.selection],
+          on = isPlaced(r.id, b.selection);
+        return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
+        <b class="good" style="font-size:.6471rem">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
+      })
+      .join('')}</div>`;
+  };
+  /* Sport switches along the top of the fixtures page. */
+  const demoFixtures = pageFixtures;
+  const chip = (grp, value, label, on) =>
+    `<button class="fchip" data-grp="${grp}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+
+  try {
+    Groups.guide = !localStorage.getItem('prpht-guide-fixtures');
+  } catch {}
+  const guideHTML =
+    () => `<button class="mx-scrim" data-grp="gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
+    <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online. “Add an event” at the bottom puts your own plans here, with a photo if you like.</p>
+    <p class="guide">The buttons at the top choose which sports you see.</p>
+    <button class="outline wide" data-grp="gotit">Got it</button></div>`;
+  const header =
+    shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
+    <img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>`;
+  const addEvent = `<button class="hint" data-grp="newevent">${I.pluscirc}Add an event</button>`;
+  const pageBody = shut =>
+    `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
+    (clusters().length
+      ? demoFixtures().replace(/<button class="hint" data-act="custombet">[\s\S]*?<\/button>/, () => addEvent)
+      : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:.7647rem">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
+  // behind an open card nothing else on the page can be reached
+  pageFixtures = () => {
+    const card = Groups.guide && !S.expanded,
+      shut = card || pageBody('').includes('mx-card') ? 'inert' : '';
+    return (
+      header(shut) +
+      pageBody(shut).replace('id="fixscroll"', card ? 'id="fixscroll" inert' : 'id="fixscroll"') +
+      (card ? guideHTML() : '')
+    );
+  };
+  const refilter = () => {
+    S.expanded = null;
+    morph($('#p2'), pageFixtures());
+    const f = $('#fixscroll');
+    if (f) f.scrollTop = f.scrollHeight;
+  };
+
+  mapExpanded = rows => {
+    const r = rows.find(p => p.id === S.expanded);
+    if (!r) return '';
+    const here = Groups.parties.filter(p => p.event === r.id);
+    const own = here.some(p => p.own);
+    const cards = here
+      .map(
+        p => `<div class="party">${Groups.picOf(p) ? `<img class="evpic" src="${esc(Groups.picOf(p))}" alt="">` : ''}<small>${p.own ? 'Event' : 'Watch party'} · ${esc(p.hosting ? 'yours' : p.host)}</small>${p.venue ? `<b>${esc(p.venue)}</b>` : ''}<span>${p.going.length} going</span>
+      <div class="two"><button class="${p.me_going ? 'ghost' : 'solid'}" data-grp="going" data-id="${p.id}">${p.me_going ? "You're going" : "I'm in"}</button><button class="ghost" data-grp="party" data-id="${p.id}">Details</button></div></div>`,
+      )
+      .join('');
+    return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
+      <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${cards}
+      ${oddsHTML(r)}
+      ${own ? '' : betsHTML(r)}
+      ${own || here.some(p => p.hosting) ? '' : `<button class="outline wide" data-grp="organise" data-id="${esc(r.id)}">Organise watch party</button>`}
+      <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
+      <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
+  };
+  const photoRow = (preview, target) =>
+    `<label class="rw pick">${preview ? `<img class="evpic" src="${esc(preview)}" alt="">` : ''}<span style="color:var(--brand-text)">${preview ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-eventphoto="${target}" aria-label="Event photo"></label>`;
+  function partyBody() {
+    const f = Groups.partyForm;
+    const field = (key, type, hint, label, max) =>
+      `<div class="rw"><input type="${type}" data-gin="${key}" ${max ? `maxlength="${max}"` : ''} placeholder="${hint}" aria-label="${label}" value="${esc(f[key])}" autocomplete="off"></div>`;
+    return (
+      (f.event
+        ? formSec('Where', field('venue', 'text', 'e.g. mine, the pub, or online', 'Where', 80))
+        : formSec('Event', field('title', 'text', 'e.g. Quiz night', 'Name', 60)) +
+          formSec('When', field('when', 'datetime-local', '', 'Date and time')) +
+          formSec('Where', field('venue', 'text', 'Optional', 'Where', 80))) +
+      formSec('Photo', photoRow(f.preview, 'new'), 'Shown on the fixtures page to the people invited.') +
+      (Groups.friends().length
+        ? formSec(
+            'Invite',
+            Groups.friends()
+              .map(
+                p =>
+                  `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span style="font-size:1.2941rem;color:${f.invited.has(p.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`,
+              )
+              .join(''),
+          )
+        : '') +
+      formSec(
+        '',
+        `<button class="rw cta" data-grp="makeparty" ${Groups.busy ? 'disabled' : ''}>${Groups.busy ? 'Creating…' : f.event ? 'Create watch party' : 'Create event'}</button>`,
+      )
+    );
+  }
+  const partySheet = (title, what, typed) => ({
+    title,
+    left: 'Cancel',
+    label: title,
+    discard: `Discard this ${what}?`,
+    dirty: () => !!Groups.partyForm && typed(Groups.partyForm),
+    body: partyBody,
+  });
+  SHEETS.organise = partySheet('Watch party', 'watch party', f => !!(f.venue.trim() || f.blob));
+  SHEETS.newevent = partySheet('New event', 'event', f => !!(f.title.trim() || f.when || f.venue.trim() || f.blob));
+  function startForm(event) {
+    Groups.partyForm = {
+      event,
+      title: '',
+      when: '',
+      venue: '',
+      blob: null,
+      preview: '',
+      path: null,
+      key: crypto.randomUUID(),
+      invited: new Set(Groups.friends().map(f => f.id)),
+    };
+    S.expanded = null;
+    renderAll();
+    Groups.show(event ? 'organise' : 'newevent');
+  }
+  async function uploadPic(blob) {
+    const path = `${Groups.uid}/${crypto.randomUUID()}.jpg`;
+    await API.upload(path, blob, 'event-photos');
+    return path;
+  }
+  async function makeParty() {
+    const f = Groups.partyForm,
+      starts = f.event ? null : new Date(f.when);
+    if (!f.event && !f.title.trim()) return fault('Give it a name');
+    if (!f.event && !(starts > Date.now())) return fault('Choose a date and time in the future');
+    if (f.event && !f.venue.trim()) return fault('Say where first');
+    Groups.busy = true;
+    renderSheet();
+    let id;
+    try {
+      if (f.blob && !f.path) f.path = await uploadPic(f.blob);
+      const friends_ = [...f.invited];
+      if (f.event) {
+        id = await Groups.rpc('party_create', { p_event: f.event, p_venue: f.venue, p_friends: friends_ });
+        if (f.path) await Groups.rpc('party_photo', { p_id: id, p_photo: f.path });
+      } else
+        id = await Groups.rpc('event_create', {
+          p_title: f.title,
+          p_starts: starts.toISOString(),
+          p_venue: f.venue,
+          p_friends: friends_,
+          p_photo: f.path,
+          p_key: f.key,
+        });
+    } finally {
+      Groups.busy = false;
+      renderSheet();
+    }
+    const made = f.event ? 'Watch party created' : 'Event created';
+    await Groups.update();
+    Groups.redraw();
+    await Groups.openParty(id);
+    toast(made);
+  }
+  SHEETS.party = {
+    title: 'Event',
+    right: 'Done',
+    label: 'Event',
+    body: () => {
+      const p = Groups.parties.find(x => x.id === Groups.partyId);
+      if (!p) return '';
+      return (
+        formSec(
+          'Details',
+          kv(p.own ? 'Name' : 'Match', p.match) +
+            (p.venue ? kv('Where', p.venue) : '') +
+            kv('When', KICK.label(p.starts)) +
+            kv('Host', p.hosting ? 'You' : p.host),
+        ) +
+        (p.hosting
+          ? formSec('Photo', photoRow(Groups.picOf(p), p.id))
+          : Groups.picOf(p)
+            ? formSec('Photo', `<img class="evphoto" src="${esc(Groups.picOf(p))}" alt="">`)
+            : '') +
+        formSec(
+          '',
+          Groups.action('going', p.me_going ? "You're going. Tap to drop out" : "I'm in", p.id) +
+            Groups.action('chat', 'Group chat'),
+        ) +
+        formSec(
+          `Going (${p.going.length} of ${p.invited})`,
+          p.going.map(n => `<div class="rw">${avatar(n, 28)}<span class="grow">${esc(n)}</span></div>`).join(''),
+        ) +
+        formSec(
+          '',
+          `<button class="rw" data-act="calendar" data-id="${esc(p.event)}"><span style="color:var(--brand-text)">Add to calendar</span></button>` +
+            (p.hosting ? Groups.action('storyparty', 'Add to your story', p.id) : '') +
+            (p.hosting
+              ? Groups.action('unparty', p.own ? 'Cancel the event' : 'Cancel the watch party', '', 'destr')
+              : ''),
+        )
+      );
+    },
+  };
+
+  Object.assign(Groups, { refilter, startForm, uploadPic, makeParty });
+})();

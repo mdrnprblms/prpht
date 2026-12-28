@@ -78,3 +78,12 @@ test('every script can be read', () => {
   ))
     assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
 });
+
+test('every script in app/ is loaded by something', () => {
+  const lists = read('app/beta.js') + read('app/login.js'); // each names the files it loads, without the .js
+  const pages = PAGES.map(read).join('');
+  const lost = readdirSync(join(root, 'app'))
+    .filter(f => f.endsWith('.js'))
+    .filter(f => !lists.includes(`'${f.slice(0, -3)}'`) && !pages.includes(`${f}?`) && !pages.includes(`${f}"`));
+  assert.deepEqual(lost, []);
+});

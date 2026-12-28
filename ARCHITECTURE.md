@@ -43,8 +43,14 @@ them, so moving a file in the list changes behaviour.
 | `saved.js` | The copy kept on the phone, so the app opens at once. Wraps `API.rpc`, `API.get` and `API.save` |
 | `beta.js` | Sign-in steps, starting everything, bet slip, account page |
 | `server-games.js` | House games decided by the server |
-| `server-social.js` | Friends, messages (`Outbox`), head to head, notifications |
-| `server-groups.js` | Group bets, watch parties, the fixtures page |
+| `outbox.js` | Messages waiting to be sent (`Outbox`) |
+| `server-social.js` | Friends and messages; `Social` is what it shares with the next two |
+| `server-matches.js` | Head to head |
+| `server-push.js` | Notifications |
+| `server-groups.js` | Group bets, watch parties and events: what is loaded, shared as `Groups` |
+| `group-bets.js` | The group bet page, its chat, and a new group bet |
+| `group-events.js` | The fixtures page, watch parties and events |
+| `group-actions.js` | What a tap does in all of those |
 | `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
 | `challenges.js` | Whose move it is, time left and wording, for every game between two people |
 | `window.js` | The full-screen window that `duels`, `quick` and `table` open in |
