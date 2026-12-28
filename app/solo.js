@@ -98,6 +98,7 @@ function useSolo({ rpc, refresh, duels, quick, table }){
     ...Object.fromEntries(Object.entries(quick.list).map(([id, g]) => [id, [g.title, g.rules, quick]])),
     liars: ['Liar’s Dice', 'Bid on the hidden dice, or call the bluff.', null],
   };
+  const FRIENDS_ONLY = ['darts', 'react'];      // timed on the phone, so no playing the house
   const house = ['coinFlip', 'multiplier', 'roulette', 'blackjack', 'farkle'];
   const shuffle = list => { for (let i = list.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
   // dealt once a visit, so cards stay put while being scrolled
@@ -122,12 +123,12 @@ function useSolo({ rpc, refresh, duels, quick, table }){
   const houseCard = gameCard;
   gameCard = id => {
     if (!id.startsWith('p-')) return houseCard(id);
-    const key = id.slice(2), [title, pitch] = MINE[key];
+    const key = id.slice(2), [title, pitch] = MINE[key], alone = !FRIENDS_ONLY.includes(key);
     return `<article class="card game">
-      <div class="meta"><span class="badge" style="color:var(--brand-text);background:#A6BE4726">Mini Game</span><span class="mk">Computer or a friend</span></div>
+      <div class="meta"><span class="badge" style="color:var(--brand-text);background:#A6BE4726">Mini Game</span><span class="mk">${alone ? 'Computer or a friend' : 'Against a friend'}</span></div>
       <div class="grow"></div><h2 class="gtitle">${title}</h2><p class="pitch">${esc(pitch)}</p><div class="grow"></div>
-      <div class="ls-card"><button class="gbtn primary" data-promo="solo" data-v="${key}">Play the computer</button>
-        <button class="gbtn secondary" data-promo="friend" data-v="${key}">Challenge a friend</button></div></article>`;
+      <div class="ls-card">${alone ? `<button class="gbtn primary" data-promo="solo" data-v="${key}">Play the computer</button>` : ''}
+        <button class="gbtn ${alone ? 'secondary' : 'primary'}" data-promo="friend" data-v="${key}">Challenge a friend</button></div></article>`;
   };
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-promo]'); if (!t) return;

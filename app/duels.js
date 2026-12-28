@@ -37,7 +37,7 @@ function useDuels({ rpc, refresh }){
   /* ---- the menu tiles ---- */
   const menu = document.querySelector('.mm');
   const tiles = document.createElement('div'); tiles.className = 'du-tiles';
-  tiles.innerHTML = '<h3>Computer or a friend · £1</h3>' + Object.keys(TITLES).map(id =>
+  tiles.innerHTML = '<h3>Head to head · £1</h3>' + Object.keys(TITLES).map(id =>
     `<button data-duel="${id}">${ICONS[id]}<b>${TITLES[id]}</b><small>${LINES[id]}</small><i hidden></i></button>`).join('');
   menu.appendChild(tiles);
   tiles.addEventListener('click', e => { const id = e.target.closest('[data-duel]')?.dataset.duel; if (id) open(id); });
@@ -71,7 +71,7 @@ function useDuels({ rpc, refresh }){
       over = here.filter(d => d.status === 'settled').slice(0, 6);
     return `<p class="du-rules">${RULES[game]}</p>
       ${live.length ? `<h3>Under way</h3><ul>${live.map(row).join('')}</ul>` : ''}
-      <div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1</button></div>
+      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1</button></div>'}
       <h3>Challenge a friend · £1</h3>
       ${friends.length ? `<ul>${friends.map(f => `<li>${avatar(f.name, 34)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
           <button class="gbtn secondary" data-du="new" data-id="${f.id}">Challenge</button></li>`).join('')}</ul>`
@@ -195,7 +195,7 @@ function useDuels({ rpc, refresh }){
     box.querySelector('.du-head b').textContent = at ? `${TITLES[game]} v ${d.with_name}` : TITLES[game];
     box.querySelector('.du-head button').textContent = at ? '‹ Back' : 'Done';
     box.querySelector('.du-body').innerHTML = !at ? lobby() : { penalty, plinko, darts }[game](d)
-      + (d.solo && d.status === 'settled' ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · £1</button></div>` : '');
+      + (d.solo && game !== 'darts' && d.status === 'settled' ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · £1</button></div>` : '');
     if (at) sweep();
   }
 

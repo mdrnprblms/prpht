@@ -103,7 +103,7 @@ function useQuickGames({ rpc, refresh }){
     return `<p class="qg-rules">${g.rules}</p>
       <p class="qg-h">Stake each</p>
       <div class="qg-stakes">${STAKES.map(p => `<button data-stake="${p}" aria-pressed="${stake === p}">${pounds(p)}</button>`).join('')}</div>
-      ${gbtn('solo', `Play the computer · ${pounds(stake)}`)}
+      ${id === 'react' ? '' : gbtn('solo', `Play the computer · ${pounds(stake)}`)}
       <p class="qg-h">Challenge a friend</p>
       ${friends.length ? friends.map(f => `<div class="qg-line">${avatar(f.name, 36)}<b>${esc(f.name)}</b><button class="gb" data-challenge="${f.id}" ${busy ? 'disabled' : ''}>Challenge · ${pounds(stake)}</button></div>`).join('')
         : '<p class="qg-sub">Add a friend on the Friends page first.</p>'}
@@ -129,7 +129,7 @@ function useQuickGames({ rpc, refresh }){
       <p class="qg-verdict ${g.result === 'won' ? 'good' : g.result === 'lost' ? 'bad' : ''}" role="status">${esc(status(g))}</p>
       ${body}
       ${reveal ? `<p class="qg-h">${esc(g.with_name)} had</p><div class="qg-row">${reveal}</div>` : ''}
-      ${over && g.solo ? gbtn('again', `Play again · ${pounds(g.stake)}`) : over && H2H.friends().some(f => f.id === g.with) ? gbtn('rematch', `Rematch · ${pounds(g.stake)}`, 'secondary') : ''}`;
+      ${over && g.solo ? (g.game === 'react' ? '' : gbtn('again', `Play again · ${pounds(g.stake)}`)) : over && H2H.friends().some(f => f.id === g.with) ? gbtn('rematch', `Rematch · ${pounds(g.stake)}`, 'secondary') : ''}`;
   }
 
   function paint(force){
@@ -270,7 +270,7 @@ function useQuickGames({ rpc, refresh }){
 
   /* ---- In the Mini Games menu ---- */
   const menu = document.querySelector('.mm'), all = menu.querySelector('.mm-all');
-  menu.insertAdjacentHTML('beforeend', '<p class="qg-label">Computer or a friend · pick your stake</p>'
+  menu.insertAdjacentHTML('beforeend', '<p class="qg-label">Head to head · pick your stake</p>'
     + Object.entries(LIST).map(([id, g]) => `<button data-quick="${id}">${g.icon}<b>${g.title}</b><small>${g.line}</small><i hidden></i></button>`).join(''));
   menu.appendChild(all);                              // scrolling through the house games stays last
   menu.addEventListener('click', e => { const id = e.target.closest('[data-quick]')?.dataset.quick; if (id) show({ game: id }); });
