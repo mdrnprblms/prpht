@@ -26,6 +26,8 @@ const Saved = (() => {
     'claim_allowance',
     'current_nda',
     'invite_for_message',
+    'message_privacy', // part of the refresh that makes the app live: waiting here would wait on itself
+    'name_prompt',
     'push_subscribe',
   ]);
   const { rpc, get, save } = API;
