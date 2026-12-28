@@ -45,6 +45,7 @@ function useServerSocial(rpc, refresh){
   renderFriends = function(){
     const waiting = box.matches.filter(m => open(m) && myMove(m));
     morph($('#fr-msgs'), `<div class="msg-h"><small>FRIENDS</small><span>${pushButton()}<button class="gb" data-soc="pick">+ Game</button></span></div>
+      ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>
       <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
         ${box.incoming.length ? head('REQUESTS') + box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
