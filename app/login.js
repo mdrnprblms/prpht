@@ -9,9 +9,27 @@
   function start() {
     gate.remove();
     document.querySelector('.stage').hidden = false;
-    for (const f of ['data', 'brand', 'rules', 'games', 'background', 'main', 'invites']) {
+    for (const f of [
+      'data',
+      'brand',
+      'rules',
+      'games',
+      'background',
+      'helpers',
+      'state',
+      'dialogs',
+      'actions',
+      'pager',
+      'page-foryou',
+      'page-slip',
+      'page-fixtures',
+      'pages',
+      'sheets',
+      'main',
+      'invites',
+    ]) {
       const s = document.createElement('script');
-      s.src = f + '.js?v=ffe20271';
+      s.src = f + '.js?v=9bfceae3';
       s.async = false; // keep execution order
       document.body.appendChild(s);
     }

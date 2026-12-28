@@ -87,20 +87,4 @@ function useLiarsDice({ rpc }) {
     else sel.q += act === 'more' ? 1 : -1;
     gamesChanged();
   });
-
-  const style = document.createElement('style');
-  style.textContent = `
-    [data-game="h2h-liars"]{text-align:center}
-    .ld-row{flex-wrap:wrap}.ld-hid{display:grid;place-items:center;font-weight:900;color:var(--label2)}
-    .ld-k,.ld-last small{color:var(--label2);font-size:.6471rem;font-weight:700}
-    .ld-bid{font-size:1rem}.ld-bid b{font-size:1.2941rem;color:var(--brand-text)}
-    .ld-q{display:flex;justify-content:center;align-items:center;gap:14px}.ld-q b{min-width:76px}
-    .ld-q button{width:44px;height:44px;border-radius:22px;background:var(--cell);font-size:1.2rem;font-weight:700}
-    .ld-q button:disabled,.ld-go button:disabled{opacity:.4}
-    .ld-go{display:flex;justify-content:center;gap:10px}.ld-go button{min-height:44px;padding:0 22px}
-    .ld-go .ld-main{background:var(--accent);color:var(--on-accent)}.ld-go .ld-call{background:#c8402f;color:#fff}
-    .ld-last{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--cell);font-size:.7647rem}
-    .ld-rule{color:var(--label2);font-size:.6471rem}
-    .gpick{flex-wrap:wrap}`;
-  document.head.appendChild(style);
 }

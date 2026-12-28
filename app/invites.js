@@ -134,9 +134,4 @@ let setInviteCode, offerSweep;
       () => toast('Could not copy'),
     );
   });
-
-  const style = document.createElement('style');
-  style.textContent = `.rw textarea{flex:1;min-width:0;border:0;background:transparent;outline:0;resize:none;font:inherit;font-size:.9412rem;color:inherit;padding:0}
-    a.rw.inv{text-decoration:none}.rw.inv>span{color:var(--brand-text)}`;
-  document.head.appendChild(style);
 })();

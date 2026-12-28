@@ -155,6 +155,16 @@
       'rules',
       'games',
       'background',
+      'helpers',
+      'state',
+      'dialogs',
+      'actions',
+      'pager',
+      'page-foryou',
+      'page-slip',
+      'page-fixtures',
+      'pages',
+      'sheets',
       'main',
       'fixtures',
       'challenges',
@@ -180,7 +190,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=f8ee4a49`;
+            s.src = `../app/${name}.js?v=ed851eae`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;

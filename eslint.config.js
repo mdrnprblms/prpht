@@ -23,6 +23,7 @@ module.exports = [
     rules: {
       'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
       'no-redeclare': 'off', // beta files deliberately replace the demo's functions
+      'no-unassigned-vars': 'off', // a variable declared in one file may be set in another
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },

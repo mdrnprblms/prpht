@@ -645,54 +645,6 @@ function useDuels({ rpc, refresh }) {
     }, 8000);
   }
 
-  const style = document.createElement('style');
-  style.textContent = `
-    .du-tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-    .du-tiles h3{grid-column:1/-1;margin:6px 2px -2px;font-size:.7647rem;color:var(--label2)}
-    .mm .du-tiles button{position:relative;min-height:104px;padding:18px 4px 10px}
-    .mm .du-tiles b{font-size:.7647rem}
-    .du-tiles i{position:absolute;right:8px;top:8px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-weight:900;font-size:.6471rem}
-    .du-tiles i[hidden]{display:none}
-    .du.busy .du-body{opacity:.75}
-    .du-say{margin:0;padding:0 16px;min-height:1.4em;text-align:center;font-weight:700;font-size:.8235rem}
-    .du-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 20px;width:100%;max-width:440px;margin:0 auto}
-    .du-body h3{margin:18px 0 10px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}
-    .du-rules{margin:0 2px;font-size:.7647rem;line-height:1.5;color:var(--label2)}
-    .du-body ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
-    .du-body ul li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px;padding:8px 12px;border-radius:14px;background:rgba(var(--p),.06)}
-    .du-body ul li div{flex:1;min-width:3.5em}
-    .du-body ul li b{display:block;font-size:.8235rem}.du-body ul li small{font-size:.6471rem;color:var(--label2)}
-    .du-body ul .gbtn{flex:none;width:auto;min-height:40px;padding:6px 12px;font-size:.7059rem}
-    .du-btns{display:flex;gap:8px;margin-left:auto}
-    .du-big{margin:8px 0 10px;text-align:center;font-weight:900;font-size:1.0588rem}
-    .du-acts{display:flex;gap:8px;margin:14px 0}.du-acts .gbtn{flex:1}
-    .du-line{display:flex;justify-content:space-between;margin:8px 4px 0;font-size:.8235rem}.du-line.center{justify-content:center;color:var(--label2);margin:0 0 6px}
-    .du-pitch{display:block;width:100%;touch-action:manipulation}
-    .du-netting line{stroke:#fff;stroke-opacity:.22;stroke-width:1}
-    .du-keeper{transform-box:view-box;transform-origin:150px 108px}
-    .du-shot{transform-box:view-box;transform-origin:150px 176px}
-    .du-zone{fill:transparent;stroke:#fff;stroke-opacity:.45;stroke-dasharray:5 5;cursor:pointer}
-    .du-zone:active{fill:rgba(255,255,255,.2)}
-    .du-call{fill:#fff;font-size:26px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:#141b02;stroke-width:4px}
-    .du-call.in{fill:#ffd60a}
-    .du.busy .du-zone{display:none}
-    .du-kicks{display:flex;align-items:center;gap:6px;margin:12px 0 0}.du-kicks span{flex:1;font-size:.7647rem;color:var(--label2)}
-    .du-kicks i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--cell);font-style:normal;font-weight:900;font-size:.7647rem}
-    .du-kicks i.goal{background:var(--accent);color:#141b02}.du-kicks i.miss{background:#c8402f;color:#fff}.du-kicks i.placed{box-shadow:0 0 0 2px var(--brand-text)}
-    .du-board{display:block;width:100%;max-height:52vh}
-    .du-pegs circle{fill:var(--label2)}
-    .du-slots rect{fill:var(--cell);stroke:var(--sep)}.du-slots text{fill:var(--label);font-size:7px;font-weight:900;text-anchor:middle}
-    .du-ball{fill:var(--accent);stroke:#141b02;stroke-width:1}
-    .du-board.aiming{touch-action:none;cursor:ew-resize}
-    .du-walls line{stroke:var(--label2);stroke-width:1.500}
-    .du-guide{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
-    .du-slots g.hit rect{fill:var(--accent)}.du-slots g.hit text{fill:#141b02}
-    .du-slide{display:block;width:100%;margin:10px 0 0;accent-color:var(--accent)}
-    .du-board.dart{max-width:340px;margin:0 auto;touch-action:manipulation}
-    .du-board.dart text{fill:var(--label);font-size:11px;font-weight:900;text-anchor:middle}
-    .du-dart{fill:#ffd60a;stroke:#000;stroke-width:1.5}
-    .du-sight{stroke:var(--accent);stroke-width:2;pointer-events:none}`;
-  document.head.appendChild(style);
   return {
     open,
     solo: which => {

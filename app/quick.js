@@ -491,52 +491,6 @@ function useQuickGames({ rpc, refresh }) {
   });
   poll();
 
-  const style = document.createElement('style');
-  style.textContent = `
-    .mm .qg-label{grid-column:1/-1;margin:6px 2px -2px;font-size:.7647rem;font-weight:700;color:var(--label2)}
-    .mm>button[data-quick]:has(+.mm-all){grid-column:auto}
-    .mm{padding-bottom:calc(var(--bar-h) + 16px)}.mm svg{flex:none}
-    .mm button[data-quick]{position:relative}
-    .mm button[data-quick] i{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:.6471rem;font-weight:900;display:grid;place-items:center}
-    .mm button[data-quick] i[hidden]{display:none}
-    .qg-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:4px 16px 16px}
-    .qg-body>*{flex:none;margin:0}
-    .qg-rules{font-size:.7647rem;line-height:1.45;text-align:center}
-    .qg-sub{font-size:.7059rem;color:var(--label2);text-align:center}
-    .qg-h{margin-top:8px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}
-    .qg-stakes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .qg-stakes button{min-height:44px;text-align:center;font-size:min(1rem,4.4vw);border-radius:12px;background:rgba(var(--p),.06);font-weight:900}
-    .qg-stakes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
-    .qg-line{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;background:rgba(var(--p),.06);text-align:left;color:var(--label)}
-    .qg-line b{flex:1;min-width:0;font-size:.8235rem}.qg-line small{display:block;font-weight:400;font-size:.6471rem;color:var(--label2)}
-    .qg-line em{font-style:normal;font-weight:900;font-size:.7647rem;color:var(--brand-text)}
-    .qg-line.due{box-shadow:inset 0 0 0 2px var(--accent)}
-    .qg-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
-    .qg-score div{padding:10px 6px;border-radius:14px;background:rgba(var(--p),.06)}
-    .qg-score div.lit{background:var(--accent);color:var(--on-accent)}
-    .qg-score small{display:block;font-size:.6471rem;font-weight:700;text-transform:uppercase;letter-spacing:1px}
-    .qg-score b{font-size:.9412rem}.qg-score>span{color:var(--label2);font-weight:900}
-    .qg-verdict{text-align:center;font-weight:900;font-size:.9412rem}
-    .qg-row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
-    .qg-row .die{width:64px;height:64px}
-    .qg-card{display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:92px;border-radius:10px;background:#fff;color:#1b1b1b;border:2px solid #d8d8cc;font-size:1.2941rem;line-height:1.1}
-    .qg-card.red{color:#c22f2f}.qg-card span{font-size:1.5rem}
-    .qg-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent);transform:translateY(-6px)}
-    .qg-big{text-align:center;font-size:1.5rem;font-weight:900;color:var(--brand-text)}
-    .qg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qg-two>:only-child{grid-column:1/-1}
-    .qg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:320px;align-self:center;padding:8px;border-radius:18px;background:var(--accent)}
-    .qg-tile{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--cell);font-weight:900;font-size:1.2rem;color:var(--brand-text)}
-    .qg-tile.safe{background:#e8f0c4;color:#3E5210}.qg-tile.bomb{background:#2b2b2b;color:#fff}.qg-tile.hit{background:#c22f2f}
-    .qg-tile svg{width:60%;height:60%}
-    .qg-q{text-align:center;font-weight:900;font-size:1.1765rem;line-height:1.35}
-    .qg-guess{display:flex;gap:8px}
-    .qg-guess input{flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:14px;border:2px solid var(--accent);background:var(--cell);color:var(--label);font:inherit;font-size:1.0588rem;text-align:center}
-    .qg-guess .gbtn{flex:none;width:auto;margin:0;padding:0 16px;min-height:48px}
-    .qg-pad{min-height:240px;border-radius:24px;background:rgba(var(--p),.06);border:3px solid var(--accent);color:var(--label);font-weight:900;font-size:1.2941rem;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
-    .qg-pad.wait{background:#2b2b2b;border-color:#2b2b2b;color:#fff}
-    .qg-pad.go{background:var(--accent);color:var(--on-accent);font-size:2.2rem}
-    .qg-time{padding:6px 10px;border-radius:99px;background:rgba(var(--p),.06);font-size:.7059rem;font-weight:700}`;
-  document.head.appendChild(style);
   return {
     open: id => show({ game: id }),
     solo: id => {

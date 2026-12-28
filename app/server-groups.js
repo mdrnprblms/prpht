@@ -500,19 +500,6 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       (card ? guideHTML() : '')
     );
   };
-  const style = document.createElement('style');
-  style.textContent = `.fxhead{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;min-height:52px;flex:none}
-    .fxhead .logo{position:absolute;left:50%;top:50%;height:20px;transform:translate(-50%,-50%);pointer-events:none}
-    .fxhead .right{display:flex;align-items:center;gap:10px}
-    @media (max-width:350px){.fxhead .logo{height:15px;left:calc(50% - 26px)}}
-    .fxhelp{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;text-align:center;line-height:1;border-radius:50%;border:1px solid var(--sep);font-weight:900;color:var(--label2)}
-    .convo[data-grp=party] .m span{white-space:normal}
-    .gchat{min-height:calc(100% + 24px + var(--safe-bot));margin-bottom:calc(-24px - var(--safe-bot));display:flex;flex-direction:column}
-    .guide{font-size:.7647rem;line-height:1.5;margin:8px 0}
-    .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 8px;flex:none}
-    .fchip{font-size:.7059rem;font-weight:700;position:relative;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--sep);color:var(--label2)}
-    .fchip[aria-pressed=true]{background:var(--sage);border-color:var(--accent);color:var(--brand-text)}`;
-  document.head.appendChild(style);
   const refilter = () => {
     S.expanded = null;
     morph($('#p2'), pageFixtures());

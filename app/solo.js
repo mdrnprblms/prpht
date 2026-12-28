@@ -80,9 +80,5 @@ function useSolo({ rpc, refresh, duels, quick, table }) {
     }
   });
 
-  const style = document.createElement('style');
-  style.textContent = `
-    .ls-card{display:flex;flex-direction:column;gap:8px;flex:none}`;
-  document.head.appendChild(style);
   renderAll();
 }

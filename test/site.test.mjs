@@ -43,7 +43,7 @@ test('the home screen icons exist', () => {
 });
 
 test('the sport icons and demo photos exist', () => {
-  const list = name => read('app/main.js').match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
+  const list = name => read('app/helpers.js').match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
   const values = s => [...s.matchAll(/:\s*'([^']+)'/g)].map(m => m[1]);
   const files = [
     ...values(list('SPORT_ASSET')).map(s => `icon-${s}.svg`),

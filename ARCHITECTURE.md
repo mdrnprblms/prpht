@@ -17,7 +17,17 @@ in the order of the list in its `load()` function: first the demo's own files, t
 | `brand.js` | Name, address, server and keys: what changes between brands |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
-| `main.js` | State (`S`), drawing, the card pager, sheets, pages |
+| `helpers.js` | Shared by every file: finding elements, escaping text, prices, icons. |
+| `state.js` | What the app knows (`S`) and the sums made from it. |
+| `dialogs.js` | Messages that slide in, questions, slide to confirm, message options, and which layer can be used. |
+| `actions.js` | What people can do to a bet slip, a group bet or a watch party. |
+| `pager.js` | Drawing without losing scroll or focus (`morph`), and the one-card-a-swipe pager. |
+| `page-foryou.js` | Faces, balances and other shared pieces, then the For You page. |
+| `page-slip.js` | The Bet slip page: the board, and the slip itself. |
+| `page-fixtures.js` | The Fixtures page: the run-in map. |
+| `pages.js` | The Friends page, the bottom menu, drawing whichever page is on show, and the chat over it. |
+| `sheets.js` | Everything that slides up from the bottom. |
+| `main.js` | What a tap, a form or a key does, then start. Loaded last of the shared files. |
 | `background.js` | The moving colour behind every page (WebGL 2) |
 | `invites.js` | WhatsApp and text invites |
 

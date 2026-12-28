@@ -432,39 +432,5 @@ function useStories(ctx) {
     },
   });
 
-  const style = document.createElement('style');
-  style.textContent = `.stories{display:flex;gap:12px;overflow-x:auto;padding:4px 14px 10px;flex:none;scrollbar-width:none}
-    .stb{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;flex:none}
-    .stb small{font-size:.6471rem;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .stb button{display:block}.stb .ring{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid transparent}
-    /* the ring is drawn behind, so any face, round or framed, sits in the middle untouched */
-    .stb .ring.new{border:0;background:conic-gradient(var(--accent-fixed),#FF2E7E,#FDB927,var(--accent-fixed))}
-    .stb .ring.new::before{content:'';position:absolute;inset:2.5px;border-radius:50%;background:var(--sys-bg)}
-    .stb .ring>*{position:relative}
-    .stb .ring.old{border-color:var(--sep)}
-    .stplus{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--accent-fixed);color:#000;font-size:1.2941rem}
-    .stadd{position:absolute;right:-2px;top:40px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-fixed);color:#000;border:2px solid var(--sys-bg);font-size:.7647rem}
-    .stkinds{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px}
-    .sheet textarea{width:100%;background:none;border:0;color:inherit;font:inherit;resize:none;outline-offset:2px}
-    .story{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:#16180f;color:#fff;padding:calc(var(--safe-top) + 6px) 14px calc(var(--safe-bot) + 14px)}
-    .story[hidden]{display:none}
-    .stbars{display:flex;gap:4px}.stbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
-    .stbars b{display:block;height:100%;width:0;background:#fff}.stbars .done b{width:100%}.stbars .run b{animation:stfill 6s linear forwards}
-    .story.paused .run b{animation-play-state:paused}.sttap{touch-action:none;-webkit-touch-callout:none;user-select:none}
-    @keyframes stfill{to{width:100%}}
-    .sthead{display:flex;align-items:center;gap:8px;padding-top:10px;position:relative;z-index:2}
-    .sthead b{margin-right:auto}.sthead button{display:grid;place-items:center;min-width:44px;min-height:44px;font-size:1.1765rem;color:#fff}
-    .sttap{position:absolute;top:120px;bottom:120px}.sttap.l{left:0;width:35%}.sttap.r{right:0;width:65%}
-    .stcard{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px;pointer-events:none;overflow-wrap:anywhere}
-    .stcard small{opacity:.7;font-size:.7059rem}.stcard h3{font-size:1.5294rem;font-weight:900;line-height:1.2}.stcard h3.big{font-size:min(1.7647rem,41px)}
-    .stcard p{font-size:.9412rem}.stodds{font-size:min(3.7647rem,86px);font-weight:900;color:var(--accent-fixed)}
-    .stwait{width:100%;aspect-ratio:3/4;background:rgba(255,255,255,.08)}
-    .stphoto{min-height:0;max-height:100%;max-width:100%;object-fit:contain;border-radius:12px;margin:0 auto}
-    .stfoot{position:relative;z-index:2;min-height:48px;display:flex;gap:8px;align-items:center}
-    .stfoot button{min-height:48px;border-radius:12px;font-weight:900;padding:0 14px}
-    .stfoot .go{flex:1;background:var(--accent-fixed);color:#000}
-    .stfoot .quiet{color:#fff;opacity:.8;margin-right:auto}`;
-  document.head.appendChild(style);
-
   return { load, html };
 }

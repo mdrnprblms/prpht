@@ -238,22 +238,4 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && pending && !busy) close();
   });
-
-  const style = document.createElement('style');
-  style.textContent = `.fywho{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:.7059rem;flex:none}
-    .fywho .faces{position:relative;display:flex}.fywho .faces>.av{border:2px solid var(--sys-bg);box-sizing:content-box}.fywho .faces>.framed{margin:2px}
-    .fywho .faces>*+:not(i){margin-left:-10px}
-    .fywho .faces i{position:absolute;right:-6px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#FDB927;color:#000}
-    .fywho .faces i svg{width:11px;height:11px}
-    .qbalt{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
-    #feed .bet.inslip{background:var(--accent);color:var(--on-accent)}#feed .bet.inslip *{color:inherit}
-    #feed .bets{flex:none}#feed .bets .bet{flex:1}
-    .qb{position:absolute;inset:0;z-index:55;display:flex;flex-direction:column;justify-content:flex-end}
-    .qb[hidden]{display:none}
-    .qbscrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
-    .qbcard{touch-action:none;transition:transform .22s cubic-bezier(.32,.72,0,1)}.qbcard.held{transition:none}
-    .qbcard{position:relative;background:var(--sys-bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bot) + 12px);text-align:center}
-    .qbcard small{font-size:.7059rem;color:var(--label2)}.qbcard h3{font-size:1.2941rem;font-weight:900;margin:6px 0 2px}.qbcard p{font-size:.8235rem;margin-bottom:16px}
-`;
-  document.head.appendChild(style);
 }
