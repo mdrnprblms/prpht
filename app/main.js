@@ -602,9 +602,9 @@ function fixtureCard(fx){
     ${hero}${pills}
     <div class="grow"></div>
     <div class="foot"><div class="price"><b>${frac(sel.odds)}</b><span>odds</span></div>
-      <div class="rail">${market ? '' : `<button class="rl squish ${on ? 'on' : ''}" ${bet} aria-pressed="${on}">${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : '£1 bet'}</span></button>`}
+      <div class="rail"><button class="rl" data-act="share" data-fx="${fx.id}">${I.share}<span>Share</span></button>
         <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${fx.id}" aria-pressed="${liked}" aria-label="Like">${liked ? I.heartf : I.heart}<span>${fx.likes + (liked ? 1 : 0)}</span></button>
-        <button class="rl" data-act="share" data-fx="${fx.id}">${I.share}<span>Share</span></button></div></div>
+        ${market ? '' : `<button class="rl squish ${on ? 'on' : ''}" ${bet} aria-pressed="${on}">${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : '£1 bet'}</span></button>`}</div></div>
   </article>`;
 }
 function gameCard(game){

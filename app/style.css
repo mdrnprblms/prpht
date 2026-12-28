@@ -839,9 +839,8 @@ button.hint{width:100%;min-height:44px;font-weight:600;color:var(--brand-text)}
 .login a{color:var(--brand-text);font-weight:600}
 a.rw{color:var(--label);text-decoration:none}
 
-/* ===== The card's actions share its width ===== */
-.card .rail:only-child{width:100%;justify-content:space-around}
-.card .rail:only-child .rl{flex:1 1 72px;justify-content:flex-start}
+/* ===== The card's actions sit on the right, the bet last: nearest the thumb ===== */
+.card .rail{margin-left:auto;justify-content:flex-end;gap:4px 8px}
 .rl{padding:4px 0}
 
 /* ===== While the beta loads ===== */

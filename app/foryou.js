@@ -64,9 +64,9 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
       <div class="bets">${others.map(p => pick(p, isPlaced(f.id, p.name) ? 'bet inslip' : 'bet', `<span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span>`, `Bet £1 on ${p.name} at ${frac(p.odds)}`)).join('')}</div>
       <div class="grow"></div>
       ${whose}
-      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : pick(main, 'rl', `${I.pound}<span>£1 bet</span>`, `Bet £1 on ${main.name} at ${frac(main.odds)}`)}
+      <div class="foot"><div class="rail"><button class="rl" data-fy="share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
           <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${esc(f.id)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
-          <button class="rl" data-fy="share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button></div></div>
+          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : pick(main, 'rl', `${I.pound}<span>£1 bet</span>`, `Bet £1 on ${main.name} at ${frac(main.odds)}`)}</div></div>
     </article>`;
   };
 
