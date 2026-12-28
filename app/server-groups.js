@@ -227,6 +227,13 @@ let useServerGroups, groupsHTML, groupCard;
     return demoNode(pt).replace(/<span class="orbl">.*?<\/small><\/span>/, `<span class="orbl"><b>${p ? p.going.length : '+'}</b><small>${p ? 'going' : 'party'}</small></span>`)
       .replace(/, 0 bets"/, '"');
   };
+  const oddsHTML = r => {
+    const picks = Object.entries(r.info.prices || {});
+    if (!picks.length) return '';
+    return `<div class="odds ${picks.length <= 3 ? 'row' : 'grid'}" style="margin:10px 0">${picks.map(([name, price]) =>
+      `<button class="odd squish" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`).join('')}</div>
+      <button class="outline wide" data-grp="sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
+  };
   const betsHTML = r => {
     if (!r.bets.length) return `<p class="sec" style="font-size:12px">No bets from your friends yet</p>`;
     return `<div class="mxbets">${r.bets.map(b => {
@@ -238,10 +245,24 @@ let useServerGroups, groupsHTML, groupCard;
   /* Sport switches along the top of the fixtures page. */
   const demoFixtures = pageFixtures;
   const chip = (grp, value, label, on) => `<button class="fchip" data-grp="${grp}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
-  pageFixtures = () => `<div class="fchips" data-key="filters" role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>`
+  let guide = true;
+  try { guide = !localStorage.getItem('prpht-guide-fixtures'); } catch {}
+  const guideHTML = () => `<button class="mx-scrim" data-grp="gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
+    <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online.</p>
+    <p class="guide">The buttons at the top choose which sports you see.</p>
+    <button class="outline wide" data-grp="gotit">Got it</button></div>`;
+  const header = () => `<div class="fxhead" data-key="head"><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
+    <img class="logo" src="../logo.svg" alt="prpht"><div class="right">${balance()}${acctBtn()}</div></div>`;
+  const pageBody = () => `<div class="fchips" data-key="filters" role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>`
     + (clusters().length ? demoFixtures() : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:13px">${friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p></div>`);
+  pageFixtures = () => header() + pageBody() + (guide && !S.expanded ? guideHTML() : '');
   const style = document.createElement('style');
-  style.textContent = `.fchips{display:flex;flex-wrap:wrap;gap:6px;padding:calc(var(--safe-top) + 6px) 12px 8px;flex:none}
+  style.textContent = `.fxhead{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;min-height:52px;flex:none}
+    .fxhead .logo{position:absolute;left:50%;top:50%;height:20px;transform:translate(-50%,-50%);pointer-events:none}
+    .fxhead .right{display:flex;align-items:center;gap:10px}
+    .fxhelp{width:30px;height:30px;border-radius:50%;border:1px solid var(--sep);font-weight:900;color:var(--label2)}
+    .guide{font-size:13px;line-height:1.5;margin:8px 0}
+    .fchips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 12px 8px;flex:none}
     .fchip{font-size:12px;font-weight:700;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--sep);color:var(--label2)}
     .fchip[aria-pressed=true]{background:#A6BE47;border-color:#A6BE47;color:#000}`;
   document.head.appendChild(style);
@@ -254,6 +275,7 @@ let useServerGroups, groupsHTML, groupCard;
       <div class="two"><button class="${p.me_going ? 'ghost' : 'solid'}" data-grp="going" data-id="${p.id}">${p.me_going ? "You're going" : "I'm in"}</button><button class="ghost" data-grp="party" data-id="${p.id}">Details</button></div></div>`).join('');
     return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
       <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${cards}
+      ${oddsHTML(r)}
       ${betsHTML(r)}
       ${here.some(p => p.hosting) ? '' : `<button class="outline wide" data-grp="organise" data-id="${esc(r.id)}">Organise watch party</button>`}
       <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
@@ -261,7 +283,7 @@ let useServerGroups, groupsHTML, groupCard;
   };
   SHEETS.organise = { title: 'Watch party', left: 'Cancel', label: 'Watch party', body: () => {
     const f = partyForm;
-    return formSec('Where', `<div class="rw"><input type="text" data-gin="venue" maxlength="80" placeholder="e.g. mine, or the pub" value="${esc(f.venue)}" autocomplete="off"></div>`)
+    return formSec('Where', `<div class="rw"><input type="text" data-gin="venue" maxlength="80" placeholder="e.g. mine, the pub, or online" value="${esc(f.venue)}" autocomplete="off"></div>`)
       + (friends().length ? formSec('Invite', friends().map(p => `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span style="font-size:22px;color:${f.invited.has(p.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`).join('')) : '')
       + formSec('', `<button class="rw cta" data-grp="makeparty">Create watch party</button>`);
   } };
@@ -285,6 +307,9 @@ let useServerGroups, groupsHTML, groupCard;
       refilter();
     },
     friends: () => { friendsOnly = !friendsOnly; refilter(); },
+    gotit: () => { guide = false; try { localStorage.setItem('prpht-guide-fixtures', '1'); } catch {} morph($('#p2'), pageFixtures()); },
+    help: () => { guide = true; S.expanded = null; morph($('#p2'), pageFixtures()); },
+    sweepon: (v, id) => { S.expanded = null; renderAll(); openSheet('newbet'); S.newBet.eventId = id; renderSheet(); },
     copy: (v, id) => {
       const price = fixtures.find(f => f.id === id)?.prices[v];
       if (price && !isPlaced(id, v)) placeBet(id, { name: v, odds: price });
