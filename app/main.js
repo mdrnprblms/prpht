@@ -545,7 +545,7 @@ const dropdown = (name, value, label, icon, options) => `<label class="dd"><span
   <select data-sel="${name}" aria-label="${name === 'sport' ? 'Category' : 'Sport filter'}">${options.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const stack = (names, size) => `<span class="stackav">${names.map(n => avatar(n, size)).join('')}</span>`;
 const convoAvatar = (c, size = 44) => {
-  if (!c.group){ return PHOTOS[c.who.toLowerCase()] ? avatar(c.who, size) : disc(c.who[0], c.color, size); }
+  if (!c.group) return avatar(c.who, size);   // their picture or their initial, framed if they have the frame
   const faces = (c.members || []).filter(m => m !== 'You').slice(0, 2);
   return faces.length ? stack(faces, Math.round(size * .77)) : disc(c.who[0], c.color, size);
 };

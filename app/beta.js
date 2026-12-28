@@ -63,7 +63,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=26`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=27`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -133,7 +133,7 @@
       const names = [f.name.toLowerCase(), ...(f.mine ? ['you'] : [])];
       const url = f.photo && await address(f.photo).catch(() => null);
       for (const k of names){
-        if (url) PHOTOS[k] = url; else if (f.mine) delete PHOTOS[k];
+        if (url) PHOTOS[k] = url; else if (f.mine || !f.photo) delete PHOTOS[k];   // no picture: back to the initial
         if (f.frame) FRAMES.add(k);
       }
     }
