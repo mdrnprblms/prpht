@@ -58,8 +58,8 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=19`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=21`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -85,6 +85,9 @@
     await resume().catch(e => toast(e.message));
     await social.start(me.username).catch(e => toast(e.message));
     await groups.start().catch(e => toast(e.message));
+    useForYou({ rpc, events: () => events, bets: () => bets, friendBets: groups.friendBets,
+      placed: async reload => { await refresh(); if (reload) await loadBoard(); renderAll(); } });
+    renderAll();
     rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
 

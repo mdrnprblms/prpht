@@ -39,9 +39,18 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       going: p.me_going ? ['You', ...p.going.slice(1)] : p.going };
   }
 
+  /* Demo pictures until people can add their own: a matching name keeps its own, others are dealt one. */
+  const PICS = ['dee', 'marcus', 'priya', 'simon'];
+  function standIns(names){
+    for (const name of names){
+      const k = name.toLowerCase();
+      PHOTOS[k] ||= PICS.includes(k) ? k : PICS[[...k].reduce((n, c) => n + c.charCodeAt(0), 0) % PICS.length];
+    }
+  }
   async function update(){
     const [g, f] = await Promise.all([rpc('my_groups'), rpc('friends_bets'), stories.load(rpc)]);
     friendBets = f.bets; hideBets = f.hidden;
+    standIns([...friends().map(p => p.name), ...f.bets.map(b => b.name)]);
     // keep the chat already loaded for the page that is open
     views = g.sweeps.map(v => String(v.id) === viewing ? view(viewing) || v : v);
     parties = g.parties.map(p => p.id === partyId ? parties.find(x => x.id === partyId) || p : p);
@@ -405,9 +414,8 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         else if (ticks % 4 === 0){ await update(); if (type === 'party') await loadParty(partyId); if (!type) redraw(); }
       } catch {}
     }, 4000);
-    return { async start(){
+    return { friendBets: () => friendBets, async start(){
       uid = await API.userId();
-      Object.keys(PHOTOS).forEach(k => delete PHOTOS[k]);   // the demo's photos are of its made-up friends
       const account = SHEETS.account.body;
       SHEETS.account.body = () => account() + formSec('Friends', `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!hideBets}" data-grp="hide" aria-label="Show friends my bets"></button></div>`);
       await loadFixtures(); await update().catch(say); redraw(); renderAll();

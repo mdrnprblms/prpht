@@ -7,9 +7,9 @@ async function useTrace(rpc){
   traced = true;
   const note = what => rpc('trace', { p_what: what }).catch(() => {});
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-act],[data-soc],[data-grp]');
+    const el = e.target.closest('[data-act],[data-soc],[data-grp],[data-fy]');
     if (!el) return;
-    const what = el.dataset.act || el.dataset.soc || el.dataset.grp;
+    const what = el.dataset.act || el.dataset.soc || el.dataset.grp || el.dataset.fy;
     note(what === 'tab' ? `page ${el.dataset.i}` : what);
   }, true);
   document.addEventListener('visibilitychange', () => note(document.hidden ? 'left' : 'returned'));
