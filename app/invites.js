@@ -2,7 +2,8 @@
    the app only opens WhatsApp or Messages with the words filled in. Loaded after main.js. */
 let setInviteCode, offerSweep;
 (() => {
-  const drafts = new Map();       // wording the sender has changed, by sweep id
+  const drafts = new Map();       // wording the sender has changed, by template and sweep id
+  let template = 'question';      // or 'wager'
   let justMade = null, justPhones = [], code = null;
   // The beta passes in the sender's code; the demo has none.
   setInviteCode = c => { code = c; };
@@ -15,29 +16,36 @@ let setInviteCode, offerSweep;
     if (!pick) return `I wager I can call ${s.event} better than you.`;
     return pick === 'Draw' ? `I wager that ${s.event} ends in a draw.` : `I wager that ${pick} wins ${s.event}.`;
   }
-  const line = s => drafts.get(s.id) ?? wagerLine(s);
+  const line = s => drafts.get(template + s.id) ?? (template === 'question' ? s.event : wagerLine(s));
 
   // Everything sits after the #, so the wording is never sent to the web server.
-  const joinLink = (s, wager) => new URL('../join/', location.href).href + '#' + new URLSearchParams({ w: wager, e: s.event, ...(code && { c: code }), ...(s.code && { j: s.code }) });
-  const message = (s, wager = line(s)) => `${wager.trim()}\nPut your money where your mouth is (£1, pretend money): ${joinLink(s, wager.trim())}`
-    + (code ? `\nInvite code: ${code} (you sign a short NDA before it works)` : '');
+  // The invite code and the bet travel inside the link: a new friend signs up and signs the NDA, a member goes straight in.
+  const joinLink = (s, wager) => new URL('../join/', location.href).href + '#'
+    + new URLSearchParams({ ...(wager && { w: wager }), e: s.event, ...(code && { c: code }), ...(s.code && { j: s.code }) });
+  // The title in bold (WhatsApp reads *stars* as bold; texts have no bold), a gap, the dare, then the link.
+  function message(s, kind = 'wa'){
+    const words = line(s).replace(/\*/g, '').trim() || s.event;
+    const title = kind === 'wa' ? `*${words}*` : words;
+    return `${title}\n\nPut your money where your mouth is. Bet on this in a group bet.\n${joinLink(s, template === 'wager' ? words : '')}`;
+  }
 
   // number: digits with country code, or empty to choose the person in the other app
   const whatsapp = (text, number = '') => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   const sms = (text, number = '') => `sms:${number ? '+' + number : ''}?&body=${encodeURIComponent(text)}`;
 
   function links(s, number = '', label = ''){
-    const text = message(s);
     const row = (kind, href, words) => `<a class="rw inv" data-kind="${kind}" data-n="${number}" href="${esc(href)}"${kind === 'wa' ? ' target="_blank" rel="noopener"' : ''}><span>${words}</span></a>`;
-    return row('wa', whatsapp(text, number), label ? `WhatsApp ${esc(label)}` : 'Send by WhatsApp')
-      + row('sms', sms(text, number), label ? `Text ${esc(label)}` : 'Send by text');
+    return row('wa', whatsapp(message(s, 'wa'), number), label ? `WhatsApp ${esc(label)}` : 'Send by WhatsApp')
+      + row('sms', sms(message(s, 'sms'), number), label ? `Text ${esc(label)}` : 'Send by text');
   }
 
   function section(s, phones = []){
     if (s.status === 'drawn' || s.noShare) return '';
-    const words = `<div class="rw"><textarea data-wager="${esc(s.id)}" rows="3" maxlength="200" aria-label="Your wager">${esc(line(s))}</textarea></div>`;
+    const words = `<div class="rw"><textarea data-wager="${esc(s.id)}" rows="3" maxlength="200" aria-label="Message headline">${esc(line(s))}</textarea></div>`;
+    const pick = `<div class="rw"><div class="seg" role="radiogroup" aria-label="Message template">${[['question', 'The question'], ['wager', 'Your wager']]
+      .map(([v, label]) => `<button role="radio" aria-checked="${template === v}" data-template="${v}">${label}</button>`).join('')}</div></div>`;
     const numbers = phones.map(p => links(s, p.key, p.display)).join('');
-    return `<div data-invite-for="${esc(s.id)}">${formSec('Invite a friend', words + numbers + links(s)
+    return `<div data-invite-for="${esc(s.id)}">${formSec('Invite a friend', pick + words + numbers + links(s)
       + `<button class="rw inv" data-copy="${esc(s.id)}"><span>Copy message</span></button>`,
       'Sent from your own phone, with a link to join. prpht does not send or keep the message.')}</div>`;
   }
@@ -62,12 +70,13 @@ let setInviteCode, offerSweep;
   document.addEventListener('input', e => {
     const box = e.target.closest?.('[data-wager]'); if (!box) return;
     const s = sweep(box.dataset.wager); if (!s) return;
-    drafts.set(s.id, box.value);
-    const text = message(s);
+    drafts.set(template + s.id, box.value);
     box.closest('[data-invite-for]').querySelectorAll('a[data-kind]').forEach(a =>
-      a.href = (a.dataset.kind === 'wa' ? whatsapp : sms)(text, a.dataset.n));
+      a.href = (a.dataset.kind === 'wa' ? whatsapp : sms)(message(s, a.dataset.kind), a.dataset.n));
   });
   document.addEventListener('click', e => {
+    const t = e.target.closest('[data-template]');
+    if (t){ template = t.dataset.template; return renderSheet(); }
     const b = e.target.closest('[data-copy]'); if (!b) return;
     const s = sweep(b.dataset.copy); if (!s) return;
     navigator.clipboard.writeText(message(s)).then(() => toast('Message copied'), () => toast('Could not copy'));
