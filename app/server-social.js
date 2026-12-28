@@ -66,7 +66,7 @@ function useServerSocial(rpc, refresh) {
   let chat = { id: null, msgs: [] },
     seen = null,
     painted = '';
-  const say = e => fault(e instanceof TypeError ? 'No connection. Try again.' : cap(e.message));
+  const say = e => fault(API.why(e, 'Not enough balance for that stake'));
   let addError = '';
   const friend = id => box.friends.find(f => f.id === id);
   const match = id => box.matches.find(m => m.id === id);
@@ -91,7 +91,7 @@ function useServerSocial(rpc, refresh) {
           : 'One hand';
   const length = m => lengthName(m.game, m.target);
   const fill = (v, min, max) => `--v:${((v - min) / (max - min)) * 100}%`; // the coloured part of a slider
-  const pot = stake => `${money(stake / 100)} each · winner takes ${money((stake * 2) / 100)}`;
+  const pot = stake => `${pounds(stake)} each · winner takes ${pounds(stake * 2)}`;
   const count = n => n.toLocaleString('en-GB');
   function lastText(m) {
     const l = m.last;
@@ -124,7 +124,7 @@ function useServerSocial(rpc, refresh) {
           : `Waiting for ${m.with_name}`
         : m.status === 'settled'
           ? m.result === 'won'
-            ? `You won ${money((m.stake * 2) / 100)}`
+            ? `You won ${pounds(m.stake * 2)}`
             : m.result === 'lost'
               ? `${m.with_name} won`
               : 'Tie. Stakes returned'
@@ -193,11 +193,11 @@ function useServerSocial(rpc, refresh) {
     if (!m) return `<div class="sysmsg"><span>An older challenge</span></div>`;
     const actions =
       m.status === 'invited' && !m.challenger
-        ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
+        ? small('yes', m.id, `Accept · ${pounds(m.stake)}`) + small('no', m.id, 'Decline')
         : m.status === 'invited'
           ? small('cancel', m.id, 'Cancel')
           : small('match', m.id, m.status === 'active' && m.my_turn ? 'Play' : 'View');
-    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${money(m.stake / 100)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
+    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${pounds(m.stake)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
   }
   renderThread = function () {
     const host = $('#thread-host'),
@@ -316,7 +316,7 @@ function useServerSocial(rpc, refresh) {
       await update();
       await loadThread();
     } catch (e) {
-      /insufficient/.test(e.message) ? fault('Not enough balance for that stake') : say(e);
+      say(e);
     }
   };
   H2H.play = function (id) {
@@ -493,14 +493,14 @@ function useServerSocial(rpc, refresh) {
               : '—';
     const actions =
       m.status === 'invited' && !m.challenger
-        ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
+        ? small('yes', m.id, `Accept · ${pounds(m.stake)}`) + small('no', m.id, 'Decline')
         : m.status === 'invited'
           ? small('cancel', m.id, 'Cancel challenge')
           : over && friend(m.with)
             ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}:${m.stake}">Rematch</button>`
             : '';
     return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
-      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${money(m.stake / 100)} each · pot ${money((m.stake * 2) / 100)}</span></div></div>
+      <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${pounds(m.stake)} each · pot ${pounds(m.stake * 2)}</span></div></div>
       <div class="board2">${side('You', mine, face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(state(m))}</b></div>
       ${long && m.last ? `<p class="sec" style="text-align:center;font-size:.7647rem">${esc(lastText(m))}</p>${blankThrow(m)}` : ''}
@@ -675,7 +675,7 @@ function useServerSocial(rpc, refresh) {
         renderBalances();
       }
     } catch (err) {
-      /insufficient/.test(err.message) ? fault('Not enough balance for that stake') : say(err);
+      say(err);
     }
   });
   document.addEventListener('submit', async e => {

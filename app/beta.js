@@ -155,6 +155,7 @@
       'rules',
       'games',
       'main',
+      'fixtures',
       'server-games',
       'server-social',
       'liars',
@@ -176,7 +177,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=446b0826`;
+            s.src = `../app/${name}.js?v=632f74fb`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -384,7 +385,8 @@
       await refresh();
       renderBalances();
     });
-    SHEETS.account.body = accountSheet; // replaces the demo's account page
+    // the account page: this file's part, then what each module added to ACCOUNT, in the order they started
+    SHEETS.account.body = () => folded(accountSheet() + ACCOUNT.map(section => section()).join(''));
     const quiet = e => toast(e.message);
     await Promise.all([
       refresh().catch(e => fault(e.message)),
@@ -426,8 +428,6 @@
     const duels = useDuels({ rpc, refresh });
     const quick = useQuickGames({ rpc, refresh });
     useSolo({ rpc, refresh, duels, quick, table });
-    const page = SHEETS.account.body; // every part has added its section by now
-    SHEETS.account.body = (...args) => folded(page(...args));
     renderAll();
     useBack();
     returnToPlace();
@@ -452,32 +452,25 @@
     });
   let events = {};
   async function loadBoard() {
-    const rows = await get(
-      'events?select=id,title,home,away,commence_time,sports(title,sport),prices(selection,price)' +
-        `&winner=is.null&voided=is.false&commence_time=gt.${new Date().toISOString()}&order=commence_time`,
-    );
+    const rows = await Fixtures.load();
     events = {};
     const sports = {};
     for (const r of rows) {
-      if (!r.prices.length) continue;
-      const match = r.title || `${r.home} v ${r.away}`;
-      events[r.id] = { match, starts: r.commence_time };
-      const order = p => (p.selection === r.home ? 0 : p.selection === 'Draw' ? 1 : p.selection === r.away ? 2 : 3);
-      const picks = [...r.prices]
-        .sort((a, b) => order(a) - order(b) || a.price - b.price)
-        .map(p => ({ label: p.selection, sel: { name: p.selection, odds: Number(p.price) } }));
-      const g = (sports[r.sports.sport] ||= { sport: r.sports.sport, count: 0, leagues: [] });
-      let l = g.leagues.find(x => x.league === r.sports.title);
-      if (!l) g.leagues.push((l = { league: r.sports.title, events: [] }));
+      events[r.id] = { match: r.match, starts: r.starts };
+      const order = p => (p.name === r.home ? 0 : p.name === 'Draw' ? 1 : p.name === r.away ? 2 : 3);
+      const picks = [...r.prices].sort((a, b) => order(a) - order(b)).map(p => ({ label: p.name, sel: { ...p } }));
+      const g = (sports[r.sport] ||= { sport: r.sport, count: 0, leagues: [] });
+      let l = g.leagues.find(x => x.league === r.league);
+      if (!l) g.leagues.push((l = { league: r.league, events: [] }));
       l.events.push({
-        fixture: { id: r.id, match, time: when(r.commence_time) },
-        markets: [{ name: r.title ? 'Winner' : 'Match result', picks }],
+        fixture: { id: r.id, match: r.match, time: when(r.starts) },
+        markets: [{ name: r.outright ? 'Winner' : 'Match result', picks }],
       });
       g.count++;
     }
     S.board = Object.values(sports);
     // drop slip selections that have closed or changed price
-    const live = new Set(rows.flatMap(r => r.prices.map(p => `${r.id}:${p.selection}:${Number(p.price)}`)));
+    const live = new Set(rows.flatMap(r => r.prices.map(p => `${r.id}:${p.name}:${p.odds}`)));
     S.bets = S.bets.filter(b => live.has(`${b.matchId}:${b.selection}:${b.odds}`));
     renderAll();
   }
@@ -552,7 +545,7 @@
     const ratio = lost ? (won / lost).toFixed(2) : won ? String(won.toFixed(2)) : '–';
     return formSec(
       'Record',
-      `<div class="rw stats"><div><b class="${net > 0 ? 'good' : net < 0 ? 'bad' : ''}">${net > 0 ? '+' : net < 0 ? '-' : ''}${money(Math.abs(net) / 100)}</b><span>Net</span></div><div><b>${won}–${lost}</b><span>Won–lost</span></div><div><b>${ratio}</b><span>Ratio</span></div></div>`,
+      `<div class="rw stats"><div><b class="${net > 0 ? 'good' : net < 0 ? 'bad' : ''}">${net > 0 ? '+' : net < 0 ? '-' : ''}${pounds(Math.abs(net))}</b><span>Net</span></div><div><b>${won}–${lost}</b><span>Won–lost</span></div><div><b>${ratio}</b><span>Ratio</span></div></div>`,
       'Finished bets, games, head to head and group bets. Refunds and ties count neither way.',
     );
   }
@@ -560,7 +553,7 @@
     const rows = me.history
       .map(
         h => `<div class="rw hist"><div class="grow"><b>${esc(KINDS[h.kind] || h.kind)}</b><span style="display:block">${esc(h.memo || new Date(h.created_at).toLocaleDateString('en-GB'))}</span></div>
-      <div class="r"><b class="${h.amount > 0 ? 'good' : 'bad'}">${h.amount > 0 ? '+' : '-'}${money(Math.abs(h.amount) / 100)}</b></div></div>`,
+      <div class="r"><b class="${h.amount > 0 ? 'good' : 'bad'}">${h.amount > 0 ? '+' : '-'}${pounds(Math.abs(h.amount))}</b></div></div>`,
       )
       .join('');
     const seg = ['system', 'light', 'dark']
@@ -572,7 +565,7 @@
     const betRows = bets
       .map(
         b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span style="display:block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
-      <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`,
+      <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + pounds(b.payout) : pounds(b.stake)}</b><span>${cap(b.status)}</span></div></div>`,
       )
       .join('');
     return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${avatar('You', 60)}<div><b style="font-size:1rem">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>

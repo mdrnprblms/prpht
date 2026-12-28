@@ -43,14 +43,7 @@ function useDuels({ rpc, refresh }) {
     const el = box?.querySelector('.du-say');
     if (el) el.textContent = text;
   };
-  const trouble = e =>
-    say(
-      /insufficient/.test(e.message)
-        ? 'Not enough balance'
-        : e instanceof TypeError
-          ? 'No connection. Try again.'
-          : cap(e.message),
-    );
+  const trouble = e => say(API.why(e));
   const timeLeft = d => {
     const h = (new Date(d.deadline) - Date.now()) / 36e5;
     return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`;
@@ -547,17 +540,10 @@ function useDuels({ rpc, refresh }) {
   }
 
   // a move carries the count of moves made, so asking again after a lost reply never plays twice
-  async function send(what) {
-    const d = found(),
-      args = { p_id: d.id, p_move: what, p_step: d.step };
-    try {
-      return await rpc('duel_play', args);
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e;
-      await sleep(800);
-      return rpc('duel_play', args);
-    }
-  }
+  const send = what => {
+    const d = found();
+    return API.sure('duel_play', { p_id: d.id, p_move: what, p_step: d.step });
+  };
   const move = what =>
     act(async () => {
       const d = found(),

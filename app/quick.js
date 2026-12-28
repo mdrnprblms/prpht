@@ -51,7 +51,6 @@ function useQuickGames({ rpc, refresh }) {
     },
   };
   const STAKES = [50, 100, 200, 500];
-  const pounds = p => money(p / 100);
   const RANK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const SUIT = ['♠', '♥', '♦', '♣'],
     SUIT_NAME = ['spades', 'hearts', 'diamonds', 'clubs'];
@@ -112,7 +111,7 @@ function useQuickGames({ rpc, refresh }) {
           : `Waiting for ${g.with_name}`
         : g.status === 'settled'
           ? g.result === 'won'
-            ? `You won ${money((g.stake * 2) / 100)}`
+            ? `You won ${pounds(g.stake * 2)}`
             : g.result === 'lost'
               ? `${g.with_name} won`
               : 'A tie. Stakes returned'
@@ -229,7 +228,7 @@ function useQuickGames({ rpc, refresh }) {
           : g.game === 'brag'
             ? t.cards.map((c, i) => card(c, i)).join('')
             : '';
-    return `<p class="qg-sub">${pounds(g.stake)} each · winner takes ${money((g.stake * 2) / 100)}</p>
+    return `<p class="qg-sub">${pounds(g.stake)} each · winner takes ${pounds(g.stake * 2)}</p>
       <div class="qg-score">${side('You', scoreText(g.game, g.score, s), g.result === 'won')}<span>v</span>${side(g.with_name, theirs, g.result === 'lost')}</div>
       <p class="qg-verdict ${g.result === 'won' ? 'good' : g.result === 'lost' ? 'bad' : ''}" role="status">${esc(status(g))}</p>
       ${body}
@@ -289,21 +288,8 @@ function useQuickGames({ rpc, refresh }) {
   }
 
   /* ---- Talking to the server ---- */
-  const say = e =>
-    /insufficient/.test(e.message)
-      ? 'Not enough balance for that stake'
-      : e instanceof TypeError
-        ? 'No connection. Try again.'
-        : cap(e.message);
-  async function send(fn, args) {
-    try {
-      return await rpc(fn, args);
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e;
-      await sleep(800);
-      return rpc(fn, args);
-    } // same key or step, so nothing happens twice
-  }
+  const say = e => API.why(e, 'Not enough balance for that stake');
+  const send = API.sure;
   async function act(work) {
     if (busy) return;
     busy = true;

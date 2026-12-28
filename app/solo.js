@@ -11,13 +11,6 @@ function useSolo({ rpc, refresh, duels, quick, table }) {
   };
   const FRIENDS_ONLY = ['darts', 'react', 'brag', 'closest', 'liars']; // could be beaten, so no playing the house
   const house = ['coinFlip', 'multiplier', 'roulette', 'blackjack', 'farkle'];
-  const shuffle = list => {
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-  };
   // dealt once a visit, so cards stay put while being scrolled
   const deck = shuffle([...house, ...Object.keys(MINE).map(id => 'p-' + id)]);
   const gaps = Array.from({ length: 24 }, () => 3 + Math.floor(Math.random() * 3));

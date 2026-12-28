@@ -92,14 +92,6 @@ function frac(dec) {
   return PRICES.reduce((best, x) => (Math.abs(Math.log(x[1] / p)) < Math.abs(Math.log(best[1] / p)) ? x : best))[0];
 }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a));
-const shuffle = a => {
-  a = a.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = rnd(0, i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 const isDark = () =>
   document.documentElement.dataset.theme
     ? document.documentElement.dataset.theme === 'dark'
@@ -302,8 +294,7 @@ const accaOdds = () => S.bets.reduce((a, b) => a * b.odds, 1);
    and each single is only placed if it is given a stake. */
 const single = b => (hasAcca() ? (b.stake ?? 0) : b.stake || 1);
 const accaStake = () => (hasAcca() ? (S.accaStake ?? 1) : 0);
-const pounds2 = n => Math.round(n * 100) / 100; // sums of 5p steps, without floating point dust
-const totalStake = () => pounds2(S.bets.reduce((a, b) => a + single(b), 0) + accaStake());
+const totalStake = () => pence(S.bets.reduce((a, b) => a + single(b), 0) + accaStake());
 const totalReturns = () => S.bets.reduce((a, b) => a + b.odds * single(b), 0) + accaOdds() * accaStake();
 const slipBarVisible = () => S.page === 1 && (S.bets.length > 0 || S.settled);
 const nowLabel = () => {
@@ -1870,6 +1861,8 @@ function sheetShare() {
   return `<div class="shline"><small>Sharing</small><b>${esc(S.share.line)}</b></div>
     <div class="shgrid">${S.convos.map(c => `<button data-act="shareto" data-id="${esc(c.id)}">${convoAvatar(c)}<span>${esc(c.who.length > 14 ? c.who.slice(0, 13) + '…' : c.who)}</span></button>`).join('')}</div>`;
 }
+/* Extra sections for the account page: functions that return HTML, shown in the order they were added. */
+const ACCOUNT = [];
 const SHEETS = {
   account: { title: 'Account', right: 'Done', label: 'Account', body: sheetAccount },
   newbet: {

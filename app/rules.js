@@ -3,6 +3,15 @@
 
 const money = n => '£' + n.toFixed(2);
 const pence = n => Math.round(n * 100) / 100;
+const pounds = p => money(p / 100); // the server counts in pence
+const shuffle = list => {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 /* ===== Mock game server (MockRGSService.swift) ===== */
 const sha256 = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -94,6 +103,14 @@ const WHEEL = [
 ];
 const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const pocketColour = p => (p === 0 ? 'green' : REDS.has(p) ? 'red' : 'black');
+/* Where the wheel and the ball stop: three turns of the wheel, six of the ball the other way, ending on the pocket. */
+const wheelSpin = (rot, ball, pocket) => {
+  const wheel = rot + 3 * 360,
+    start = ball - 6 * 360;
+  let turn = (wheel + (WHEEL.indexOf(pocket) * 360) / 37 - start) % 360;
+  if (turn > 0) turn -= 360;
+  return { rot: wheel, ball: start + turn };
+};
 const ROULETTE_BETS = {
   red: { label: 'Red', mult: 2, covers: 18, wins: p => pocketColour(p) === 'red' },
   black: { label: 'Black', mult: 2, covers: 18, wins: p => pocketColour(p) === 'black' },

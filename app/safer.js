@@ -2,9 +2,8 @@
    The database enforces the limit and the pause; this only shows and sets them. */
 function useSaferPlay(rpc) {
   let s = null;
-  const pounds = p => money(Math.abs(p) / 100);
   const net = p =>
-    `<b class="${p > 0 ? 'good' : p < 0 ? 'bad' : ''}">${p > 0 ? '+' : p < 0 ? '-' : ''}${pounds(p)}</b>`;
+    `<b class="${p > 0 ? 'good' : p < 0 ? 'bad' : ''}">${p > 0 ? '+' : p < 0 ? '-' : ''}${pounds(Math.abs(p))}</b>`;
   const day = iso =>
     new Date(iso).toLocaleString('en-GB', {
       weekday: 'short',
@@ -50,10 +49,9 @@ function useSaferPlay(rpc) {
     await load();
     renderAll();
   };
-  const say = e => fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+  const say = e => fault(API.why(e));
 
-  const body = SHEETS.account.body;
-  SHEETS.account.body = (...args) => body(...args) + section();
+  ACCOUNT.push(section);
 
   async function offer() {
     await load();

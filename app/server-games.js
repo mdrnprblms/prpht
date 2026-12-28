@@ -6,18 +6,9 @@ function useServerGames(rpc) {
   const card = c => ({ rank: (c % 13) + 1, suit: SUIT(c) });
   const HIDDEN = { rank: 1, suit: 'spades' }; // the face-down card is not sent until the end
   const commitment = v => ({ round: String(v.round).padStart(6, '0'), seed: v.hash });
-  const say = e => (e instanceof TypeError ? 'No connection. Try again.' : cap(e.message));
-  // a lost reply is asked for again with the same key or step, so nothing happens twice
-  const send = async (fn, args) => {
-    try {
-      return await rpc(fn, args);
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e;
-      await sleep(800);
-      return rpc(fn, args);
-    }
-  };
-  const broke = e => (/insufficient/.test(e.message) ? NO_FUNDS : say(e));
+  const say = e => API.why(e);
+  const send = API.sure;
+  const broke = e => API.why(e, NO_FUNDS);
   const balance = pennies => {
     S.balance = pennies / 100;
   };
@@ -82,13 +73,7 @@ function useServerGames(rpc) {
     balance(v.balance - v.payout);
     this.commitment = commitment(v);
     this.phase = 'spinning';
-    const wheel = this.rot + 3 * 360,
-      want = wheel + (WHEEL.indexOf(v.pocket) * 360) / 37;
-    const approach = this.ball - 6 * 360;
-    let delta = (want - approach) % 360;
-    if (delta > 0) delta -= 360;
-    this.rot = wheel;
-    this.ball = approach + delta;
+    Object.assign(this, wheelSpin(this.rot, this.ball, v.pocket));
     gamesChanged();
     await sleep(3400);
     balance(v.balance);

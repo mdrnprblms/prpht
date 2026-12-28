@@ -287,13 +287,7 @@ const Roulette = {
       p = await RGS.roulette();
     this.commitment = p.commitment;
     this.phase = 'spinning';
-    const wheel = this.rot + 3 * 360,
-      want = wheel + (WHEEL.indexOf(p.pocket) * 360) / 37;
-    const approach = this.ball - 6 * 360;
-    let delta = (want - approach) % 360;
-    if (delta > 0) delta -= 360;
-    this.rot = wheel;
-    this.ball = approach + delta;
+    Object.assign(this, wheelSpin(this.rot, this.ball, p.pocket));
     gamesChanged();
     await sleep(3400);
     const bet = ROULETTE_BETS[placed],

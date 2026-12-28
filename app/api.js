@@ -63,6 +63,23 @@ const API = (() => {
     }
   };
   const rpc = async (fn, args) => call('/rest/v1/rpc/' + fn, args, await token());
+  /* Asks once more if the reply was lost. Only for calls that carry a key or a step, so nothing happens twice. */
+  async function sure(fn, args) {
+    try {
+      return await API.rpc(fn, args);
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      await new Promise(r => setTimeout(r, 800));
+      return API.rpc(fn, args);
+    }
+  }
+  /* What to tell the person when a call fails. */
+  const why = (e, broke = 'Not enough balance') =>
+    e instanceof TypeError
+      ? 'No connection. Try again.'
+      : /insufficient/.test(e.message)
+        ? broke
+        : e.message.charAt(0).toUpperCase() + e.message.slice(1);
   const get = async path => request('GET', '/rest/v1/' + path, null, await token());
   const userId = async () => JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
   /* Paths come from other members, and the request carries this member's sign-in: only "folder/file.ext" may go in
@@ -92,5 +109,5 @@ const API = (() => {
     URL_ +
     '/storage/v1' +
     (await call('/storage/v1/object/sign/' + bucket + '/' + plain(path), { expiresIn: 3600 }, await token())).signedURL;
-  return { save, restore, call, token, rpc, get, userId, signedInAs, upload, signed };
+  return { save, restore, call, token, rpc, sure, why, get, userId, signedInAs, upload, signed };
 })();

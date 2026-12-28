@@ -3,9 +3,6 @@
 function useRouletteTable({ rpc }) {
   const CHIP = 10,
     MOST = 100; // pence: one chip, and the most on one spin
-  const RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
-  const colour = n => (n === 0 ? 'green' : RED.includes(n) ? 'red' : 'black');
-  const pounds = p => money(p / 100);
   const NAMES = {
     red: 'Red',
     black: 'Black',
@@ -37,11 +34,11 @@ function useRouletteTable({ rpc }) {
     Array.from({ length: 36 }, (_, i) =>
       spot(
         'n' + (i + 1),
-        `<em class="rt-${colour(i + 1)}">${i + 1}</em>`,
+        `<em class="rt-${pocketColour(i + 1)}">${i + 1}</em>`,
         Math.floor(i / 3) + 2,
         (i % 3) + 3,
         '',
-        `${i + 1} ${colour(i + 1)}`,
+        `${i + 1} ${pocketColour(i + 1)}`,
       ),
     ).join('') +
     [1, 2, 3].map(c => spot('col' + c, '2:1', 14, c + 2, 'rt-small', 'Column ' + c)).join('') +
@@ -108,36 +105,17 @@ function useRouletteTable({ rpc }) {
       args = { p_chips: bet, p_key: key };
     let v;
     try {
-      // a lost reply is asked for again with the same key, so it is only staked once
-      try {
-        v = await rpc('play_roulette_table', args);
-      } catch (e) {
-        if (!(e instanceof TypeError)) throw e;
-        await sleep(800);
-        v = await rpc('play_roulette_table', args);
-      }
+      v = await API.sure('play_roulette_table', args);
     } catch (e) {
       busy = false;
       paint();
-      return say(
-        /insufficient/.test(e.message)
-          ? 'Not enough balance'
-          : e instanceof TypeError
-            ? 'No connection. Try again.'
-            : cap(e.message),
-      );
+      return say(API.why(e));
     }
     S.balance = (v.balance - v.payout) / 100;
     renderBalances();
     paint();
     box.querySelector('.rt-scroll').scrollTo({ top: 0, behavior: 'smooth' });
-    const wheel = rot + 3 * 360,
-      want = wheel + (WHEEL.indexOf(v.pocket) * 360) / 37,
-      approach = ball - 6 * 360;
-    let delta = (want - approach) % 360;
-    if (delta > 0) delta -= 360;
-    rot = wheel;
-    ball = approach + delta;
+    ({ rot, ball } = wheelSpin(rot, ball, v.pocket));
     turn();
     box.querySelector('.hub').innerHTML = '<span class="logo-mask"></span>';
     await sleep(3400);
@@ -155,10 +133,10 @@ function useRouletteTable({ rpc }) {
     busy = false;
     if (!box) return;
     box.querySelector('.hub').innerHTML =
-      `<b class="ink-${colour(v.pocket)}">${v.pocket}</b><small>${colour(v.pocket).toUpperCase()}</small>`;
+      `<b class="ink-${pocketColour(v.pocket)}">${v.pocket}</b><small>${pocketColour(v.pocket).toUpperCase()}</small>`;
     box.querySelector(`[data-spot="n${v.pocket}"]`).classList.add('rt-won');
     say(
-      `${v.pocket} ${cap(colour(v.pocket))}. ${payout ? `${money(payout)} back from ${money(staked)}.` : 'No win this time.'}`,
+      `${v.pocket} ${cap(pocketColour(v.pocket))}. ${payout ? `${money(payout)} back from ${money(staked)}.` : 'No win this time.'}`,
     );
     paint();
   }

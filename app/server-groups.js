@@ -25,15 +25,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     off = new Set(JSON.parse(localStorage.getItem('prpht-sports-off') || '[]'));
   } catch {}
   const clips = new Map(); // storage path -> signed address
-  const say = e =>
-    fault(
-      e instanceof TypeError
-        ? 'No connection. Try again.'
-        : /insufficient/.test(e.message)
-          ? 'Not enough balance'
-          : cap(e.message),
-    );
-  const gbp = pence => money(pence / 100);
+  const say = e => fault(API.why(e));
   const friends = () => H2H.friends();
 
   /* The demo's calendar only reads its own made-up times, so teach it real ones too. */
@@ -90,25 +82,18 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     fill();
   }
   async function loadFixtures() {
-    const [rows, all] = await Promise.all([
-      get(
-        'events?select=id,title,home,away,commence_time,sports(title,sport),prices(selection,price)' +
-          `&winner=is.null&voided=is.false&commence_time=gt.${new Date().toISOString()}&order=commence_time&limit=300`,
-      ),
-      get('sports?select=sport'),
-    ]);
+    const [rows, all] = await Promise.all([Fixtures.load(), get('sports?select=sport')]);
     sports = [...new Set(all.map(s => s.sport))].sort();
-    fixtures = rows
-      .filter(r => r.prices.length)
-      .map(r => ({
-        id: r.id,
-        match: r.title || `${r.home} v ${r.away}`,
-        league: r.sports.title,
-        sport: r.sports.sport,
-        prices: Object.fromEntries(r.prices.map(p => [p.selection, Number(p.price)])),
-        time: r.commence_time,
-        answers: r.prices.sort((a, b) => a.price - b.price).map(p => p.selection),
-      }));
+    // the map draws the next 300
+    fixtures = rows.slice(0, 300).map(r => ({
+      id: r.id,
+      match: r.match,
+      league: r.league,
+      sport: r.sport,
+      time: r.starts,
+      prices: Object.fromEntries(r.prices.map(p => [p.name, p.odds])),
+      answers: r.prices.map(p => p.name), // favourite first
+    }));
   }
 
   const redraw = () => {
@@ -159,7 +144,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   const stateOf = v =>
     v.status === 'settled'
       ? v.won
-        ? `You won ${gbp(v.won)}`
+        ? `You won ${pounds(v.won)}`
         : `Result: ${v.answer}`
       : v.status === 'refunded'
         ? 'Called off. Stakes returned'
@@ -180,7 +165,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     return (
       (list.length
         ? `<div class="msg-h"><small>GROUP BETS</small></div>` +
-          list.map(v => row('open', v.id, v.name, stateOf(v), gbp(v.pot))).join('')
+          list.map(v => row('open', v.id, v.name, stateOf(v), pounds(v.pot))).join('')
         : '') +
       (parties.length
         ? `<div class="msg-h"><small>WATCH PARTIES</small></div>` +
@@ -227,7 +212,10 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         'Your £1 goes into the pot. Correct picks share it.',
       );
     else if (v.status === 'settled')
-      answers = formSec('', note(v.won ? `You won ${gbp(v.won)}` : `The result was ${v.answer}`, v.won ? 'good' : ''));
+      answers = formSec(
+        '',
+        note(v.won ? `You won ${pounds(v.won)}` : `The result was ${v.answer}`, v.won ? 'good' : ''),
+      );
     else if (v.status === 'refunded')
       answers = formSec('', note(v.joined ? 'Called off. Your £1 came back.' : 'Called off.'));
     else if (v.status === 'proposed')
@@ -268,7 +256,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         'Details',
         kv('Question', v.question) +
           kv('Host', v.hosting ? 'You' : v.host) +
-          kv('Pot', gbp(v.pot)) +
+          kv('Pot', pounds(v.pot)) +
           kv('Status', status) +
           (v.starts ? kv('Entries close', KICK.label(v.starts)) : ''),
         'Every £1 goes into the pot and the pot is shared by whoever picked the result. prpht takes nothing. If nobody is right, everyone is refunded.',
@@ -287,7 +275,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         v.entrants
           .map(
             e =>
-              `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === uid ? 'You' : e.name)}</span><span class="val" style="font-size:.7647rem">${esc(e.pick)}${e.won ? ' · ' + gbp(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
+              `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === uid ? 'You' : e.name)}</span><span class="val" style="font-size:.7647rem">${esc(e.pick)}${e.won ? ' · ' + pounds(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
           )
           .join(''),
       ) +
@@ -896,13 +884,12 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       },
       async start() {
         uid = await API.userId();
-        const account = SHEETS.account.body;
-        SHEETS.account.body = () =>
-          account() +
+        ACCOUNT.push(() =>
           formSec(
             'Friends',
             `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!hideBets}" data-grp="hide" aria-label="Show friends my bets"></button></div>`,
-          );
+          ),
+        );
         await loadFixtures();
         await update().catch(say);
         redraw();

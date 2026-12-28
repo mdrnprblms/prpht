@@ -27,6 +27,7 @@ them, so moving a file in the list changes behaviour.
 | File | Job |
 |---|---|
 | `api.js` | Sign-in session and every call to Supabase |
+| `fixtures.js` | The fixtures open for betting, asked for once and shared |
 | `saved.js` | The copy kept on the phone, so the app opens at once. Wraps `API.rpc`, `API.get` and `API.save` |
 | `beta.js` | Sign-in steps, starting everything, bet slip, account page |
 | `server-games.js` | House games decided by the server |
@@ -48,4 +49,6 @@ them, so moving a file in the list changes behaviour.
   `data-beta` and others in the beta).
 - **Money.** Pounds on screen, pence on the server. `S.balance` is in pounds.
 - **Retries.** Anything that stakes or sends carries a key or a step number, so asking again after a lost reply never does it twice.
+  `API.sure` asks again once, `API.why` words the failure.
+- **Account page.** Add a section by pushing a function that returns HTML to `ACCOUNT`.
 - **Staying current.** By asking on a timer: messages, groups and quick games each have their own.
