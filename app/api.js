@@ -21,12 +21,32 @@ const API = (() => {
     return !!session;
   };
 
+  /* A request with no answer is given up on, and counts as no connection, so no button waits for ever. */
+  async function reach(url, options, ms) {
+    const stop = new AbortController(),
+      timer = setTimeout(() => stop.abort(), ms);
+    try {
+      return await fetch(url, { ...options, signal: stop.signal });
+    } catch (e) {
+      throw e.name === 'AbortError' ? new TypeError('No answer from the server') : e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function request(method, path, body, token) {
-    const res = await fetch(URL_ + path, {
-      method,
-      headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-      body: method === 'GET' ? undefined : JSON.stringify(body || {}),
-    });
+    const res = await reach(
+      URL_ + path,
+      {
+        method,
+        headers: {
+          apikey: KEY,
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: 'Bearer ' + token }),
+        },
+        body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+      },
+      20000,
+    );
     const text = await res.text(),
       data = text ? JSON.parse(text) : null;
     if (!res.ok)
@@ -89,11 +109,15 @@ const API = (() => {
   };
   /* Group bet clips live in a private bucket: upload into your own folder, watch through a short-lived address. */
   async function upload(path, file, bucket = 'clips') {
-    const res = await fetch(URL_ + '/storage/v1/object/' + bucket + '/' + plain(path), {
-      method: 'POST',
-      body: file,
-      headers: { apikey: KEY, Authorization: 'Bearer ' + (await token()), 'Content-Type': file.type },
-    });
+    const res = await reach(
+      URL_ + '/storage/v1/object/' + bucket + '/' + plain(path),
+      {
+        method: 'POST',
+        body: file,
+        headers: { apikey: KEY, Authorization: 'Bearer ' + (await token()), 'Content-Type': file.type },
+      },
+      180000, // a group bet clip can be 25 MB
+    );
     if (!res.ok) {
       const said = (await res.json().catch(() => null))?.message || '';
       // the database allows so many a day; the storage service words that as a broken rule

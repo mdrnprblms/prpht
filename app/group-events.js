@@ -182,14 +182,17 @@
     Groups.busy = true;
     renderSheet();
     let id;
+    // each step goes in the usage record, so a save that stops can be traced
+    const note = what => Groups.rpc('trace', { p_what: what.slice(0, 60) }).catch(() => {});
     try {
+      note('event: saving');
       if (f.blob && !f.path) f.path = await uploadPic(f.blob);
       const friends_ = [...f.invited];
       if (f.event) {
         id = await Groups.rpc('party_create', { p_event: f.event, p_venue: f.venue, p_friends: friends_ });
         if (f.path) await Groups.rpc('party_photo', { p_id: id, p_photo: f.path });
       } else
-        id = await Groups.rpc('event_create', {
+        id = await API.sure('event_create', {
           p_title: f.title,
           p_starts: starts.toISOString(),
           p_venue: f.venue,
@@ -197,6 +200,10 @@
           p_photo: f.path,
           p_key: f.key,
         });
+      note('event: saved');
+    } catch (e) {
+      note('event: ' + e.message);
+      throw e;
     } finally {
       Groups.busy = false;
       renderSheet();
