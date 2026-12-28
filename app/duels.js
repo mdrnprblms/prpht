@@ -37,7 +37,7 @@ function useDuels({ rpc, refresh }){
   /* ---- the menu tiles ---- */
   const menu = document.querySelector('.mm');
   const tiles = document.createElement('div'); tiles.className = 'du-tiles';
-  tiles.innerHTML = '<h3>Against a friend · £1</h3>' + Object.keys(TITLES).map(id =>
+  tiles.innerHTML = '<h3>Computer or a friend · £1</h3>' + Object.keys(TITLES).map(id =>
     `<button data-duel="${id}">${ICONS[id]}<b>${TITLES[id]}</b><small>${LINES[id]}</small><i hidden></i></button>`).join('');
   menu.appendChild(tiles);
   tiles.addEventListener('click', e => { const id = e.target.closest('[data-duel]')?.dataset.duel; if (id) open(id); });
@@ -71,6 +71,7 @@ function useDuels({ rpc, refresh }){
       over = here.filter(d => d.status === 'settled').slice(0, 6);
     return `<p class="du-rules">${RULES[game]}</p>
       ${live.length ? `<h3>Under way</h3><ul>${live.map(row).join('')}</ul>` : ''}
+      <div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1</button></div>
       <h3>Challenge a friend · £1</h3>
       ${friends.length ? `<ul>${friends.map(f => `<li>${avatar(f.name, 34)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
           <button class="gbtn secondary" data-du="new" data-id="${f.id}">Challenge</button></li>`).join('')}</ul>`
@@ -193,7 +194,8 @@ function useDuels({ rpc, refresh }){
     if (at && !d) at = null;
     box.querySelector('.du-head b').textContent = at ? `${TITLES[game]} v ${d.with_name}` : TITLES[game];
     box.querySelector('.du-head button').textContent = at ? '‹ Back' : 'Done';
-    box.querySelector('.du-body').innerHTML = at ? { penalty, plinko, darts }[game](d) : lobby();
+    box.querySelector('.du-body').innerHTML = !at ? lobby() : { penalty, plinko, darts }[game](d)
+      + (d.solo && d.status === 'settled' ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · £1</button></div>` : '');
     if (at) sweep();
   }
 
@@ -229,6 +231,7 @@ function useDuels({ rpc, refresh }){
     if (what === 'col'){ col = +id; return paint(); }
     if (what === 'drop') return move({ col });
     if (what === 'play'){ at = +id; picks = []; say(''); return paint(); }
+    if (what === 'solo') return solo();
     if (what === 'new') return act(async () => {
       await rpc('duel_challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID() });
       await load(); paint(); say('Challenge sent. It lapses in 24 hours.');
@@ -242,6 +245,15 @@ function useDuels({ rpc, refresh }){
     });
   }
   const found_ = id => list.find(d => d.id === id);
+
+  // against the computer: the same key on a retry, and an unfinished game is handed back rather than staked again
+  const solo = () => act(async () => {
+    const args = { p_game: game, p_stake: 100, p_key: crypto.randomUUID() };
+    let id;
+    try { id = await rpc('solo_start', args); }
+    catch (e){ if (!(e instanceof TypeError)) throw e; await sleep(800); id = await rpc('solo_start', args); }
+    await load(); at = id; picks = []; paint(); money_();
+  });
 
   function close(){ cancelAnimationFrame(raf); clearInterval(timer); box?.remove(); box = null; at = null; picks = []; busy = false; }
 
@@ -317,5 +329,5 @@ function useDuels({ rpc, refresh }){
     .du-dart{fill:#ffd60a;stroke:#000;stroke-width:1.5}
     .du-sight{stroke:var(--accent);stroke-width:2;pointer-events:none}`;
   document.head.appendChild(style);
-  return { open };
+  return { open, solo: which => { open(which); solo(); } };
 }
