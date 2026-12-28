@@ -90,6 +90,7 @@
 
   async function refresh(){
     me = await rpc('my_account'); bets = await rpc('my_bets');
+    record = await rpc('my_record').catch(() => null);
     S.balance = me.balance / 100;
   }
 
@@ -153,6 +154,15 @@
   }
 
   const KINDS = { stake: 'Bet placed', return: 'Stake returned', winnings: 'Winnings', welcome: 'Welcome credit', allowance: 'Weekly credit', refill: 'Top-up', adjustment: 'Adjustment' };
+  /* Net profit or loss, and wins per loss, over everything that has finished. */
+  let record = null;
+  function recordSection(){
+    if (!record) return '';
+    const { net, won, lost } = record;
+    const ratio = lost ? (won / lost).toFixed(2) : won ? String(won.toFixed(2)) : '–';
+    return formSec('Record', `<div class="rw stats"><div><b class="${net > 0 ? 'good' : net < 0 ? 'bad' : ''}">${net > 0 ? '+' : net < 0 ? '-' : ''}${money(Math.abs(net) / 100)}</b><span>Net</span></div><div><b>${won}–${lost}</b><span>Won–lost</span></div><div><b>${ratio}</b><span>Ratio</span></div></div>`,
+      'Finished bets, games, head to head and group bets. Refunds and ties count neither way.');
+  }
   function accountSheet(){
     const rows = me.history.map(h => `<div class="rw hist"><div class="grow"><b>${esc(KINDS[h.kind] || h.kind)}</b><span style="display:block">${esc(h.memo || new Date(h.created_at).toLocaleDateString('en-GB'))}</span></div>
       <div class="r"><b class="${h.amount > 0 ? 'good' : 'bad'}">${h.amount > 0 ? '+' : '-'}${money(Math.abs(h.amount) / 100)}</b></div></div>`).join('');
@@ -163,6 +173,7 @@
     return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc(me.display_name.slice(0, 2).toUpperCase(), '#A6BE47', 54)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
         'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games, head to head and group bets are saved to your account. Messages are not end-to-end encrypted, and reported ones are read by an admin.')}
+      ${recordSection()}
       ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:13px">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${window.Install?.section() || ''}
