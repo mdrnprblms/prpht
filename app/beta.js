@@ -154,6 +154,7 @@
       'data',
       'rules',
       'games',
+      'background',
       'main',
       'fixtures',
       'server-games',
@@ -164,6 +165,7 @@
       'foryou',
       'invites',
       'safer',
+      'window',
       'table',
       'minis',
       'duels',
@@ -177,7 +179,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=632f74fb`;
+            s.src = `../app/${name}.js?v=38398bca`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;

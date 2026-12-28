@@ -59,6 +59,7 @@ function useQuickGames({ rpc, refresh }) {
   const myMove = g => (g.status === 'invited' && !g.challenger) || (g.status === 'active' && g.my_turn);
 
   let games = [],
+    win = null,
     box = null,
     view = null; // view: { game } the lobby, or { id } one game
   let stake = 100,
@@ -256,8 +257,7 @@ function useQuickGames({ rpc, refresh }) {
     if (!force && sig === painted) return badge(); // nothing new, so typing and animations are left alone
     painted = sig;
     const typed = box.querySelector('input')?.value;
-    box.querySelector('.qg-title').textContent = LIST[g ? g.game : view.game].title;
-    box.querySelector('[data-q="back"]').textContent = g ? '‹ Back' : 'Done';
+    win.head(LIST[g ? g.game : view.game].title, !!g);
     box.querySelector('.qg-body').innerHTML =
       (g ? match(g) : lobby(view.game)) + (note ? `<p class="fault" role="alert">${esc(note)}</p>` : '');
     box.querySelector('.js-bal').textContent = money(S.balance);
@@ -390,10 +390,9 @@ function useQuickGames({ rpc, refresh }) {
   }
 
   /* ---- The screen ---- */
-  function close() {
+  function closed() {
     clearInterval(timer);
     calm();
-    box?.remove();
     box = null;
     view = null;
     badge();
@@ -405,12 +404,14 @@ function useQuickGames({ rpc, refresh }) {
     calm();
     painted = '';
     if (!box) {
-      box = document.createElement('div');
-      box.className = 'ov qg';
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.innerHTML =
-        '<div class="qg-head"><button data-q="back">Done</button><b class="qg-title"></b><span class="js-bal"></span></div><div class="qg-body"></div>';
+      win = GameWindow.open({
+        cls: 'qg',
+        title: LIST[view.game].title,
+        body: '<div class="qg-body"></div>',
+        closed,
+        back: () => (view.id != null ? show({ game: view.game }) : win.close()),
+      });
+      box = win.el;
       // the pad reacts on touch down, not on release
       box.addEventListener('pointerdown', e => {
         if (e.target.closest('[data-pad]')) {
@@ -445,7 +446,6 @@ function useQuickGames({ rpc, refresh }) {
           return paint();
         }
         if (d.cell) return play('open', +d.cell);
-        if (d.q === 'back') return view.id != null ? show({ game: view.game }) : close();
         if (d.q === 'accept' || d.q === 'decline') return respond(d.q === 'accept');
         if (d.q === 'cancel')
           return act(async () => {
@@ -463,7 +463,6 @@ function useQuickGames({ rpc, refresh }) {
         }
         if (d.q) return play(d.q);
       });
-      document.querySelector('#sheets').parentElement.appendChild(box);
     }
     paint(true);
     update().catch(e => {
@@ -499,9 +498,6 @@ function useQuickGames({ rpc, refresh }) {
       i.setAttribute('aria-label', `${n} waiting on you`);
     }
   }
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') close();
-  });
   const poll = () => {
     if (!document.hidden) update().catch(() => {});
   };
@@ -520,17 +516,12 @@ function useQuickGames({ rpc, refresh }) {
     .mm button[data-quick]{position:relative}
     .mm button[data-quick] i{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:.6471rem;font-weight:900;display:grid;place-items:center}
     .mm button[data-quick] i[hidden]{display:none}
-    .qg{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
-    .qg-head{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);gap:6px;align-items:center;padding:4px 16px}
-    .qg-head button{justify-self:start;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
-    .qg-head span{justify-self:end;font-weight:900}
     .qg-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:4px 16px 16px}
     .qg-body>*{flex:none;margin:0}
     .qg-rules{font-size:.7647rem;line-height:1.45;text-align:center}
     .qg-sub{font-size:.7059rem;color:var(--label2);text-align:center}
     .qg-h{margin-top:8px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}
     .qg-stakes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .qg-head b{min-width:0;text-align:center;font-size:.8235rem;line-height:1.25}
     .qg-stakes button{min-height:44px;text-align:center;font-size:min(1rem,4.4vw);border-radius:12px;background:rgba(var(--p),.06);font-weight:900}
     .qg-stakes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
     .qg-line{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;background:rgba(var(--p),.06);text-align:left;color:var(--label)}

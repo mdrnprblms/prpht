@@ -16,7 +16,8 @@ in the order of the list in its `load()` function: first the demo's own files, t
 | `data.js` | The demo's made-up fixtures, friends and chats (generated) |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
-| `main.js` | State (`S`), drawing, the card pager, sheets, pages, background |
+| `main.js` | State (`S`), drawing, the card pager, sheets, pages |
+| `background.js` | The moving colour behind every page (WebGL 2) |
 | `invites.js` | WhatsApp and text invites |
 
 ## The beta
@@ -34,6 +35,7 @@ them, so moving a file in the list changes behaviour.
 | `server-social.js` | Friends, messages (`Outbox`), head to head, notifications |
 | `server-groups.js` | Group bets, watch parties, the fixtures page |
 | `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
+| `window.js` | The full-screen window that `duels`, `quick` and `table` open in |
 | `minis.js`, `table.js` | Mini Games menu, roulette table |
 | `foryou.js`, `stories.js` | For You feed, stories |
 | `safer.js` | Limits and breaks |
@@ -44,7 +46,8 @@ them, so moving a file in the list changes behaviour.
 ## Patterns to know
 
 - **Drawing.** Pages are template strings. `morph(element, html)` changes only what differs, so typing and animations survive.
-  Put `data-key` on repeated items. `renderAll()` redraws every page. Pass anything a person typed through `esc()`.
+  Put `data-key` on repeated items. `renderAll()` redraws the page on show and everything over it;
+  `goPage()` draws the others as they arrive. Pass anything a person typed through `esc()`.
 - **Clicks.** One listener per module on `document`, matched by a data attribute (`data-act` in the core, `data-soc`, `data-grp`,
   `data-beta` and others in the beta).
 - **Money.** Pounds on screen, pence on the server. `S.balance` is in pounds.

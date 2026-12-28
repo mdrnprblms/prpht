@@ -26,6 +26,7 @@ function useDuels({ rpc, refresh }) {
 
   let list = [],
     friends = [],
+    win = null,
     box = null,
     game = null,
     at = null,
@@ -52,7 +53,7 @@ function useDuels({ rpc, refresh }) {
     refresh()
       .then(() => {
         renderBalances();
-        const el = box?.querySelector('.du-head span');
+        const el = box?.querySelector('.js-bal');
         if (el) el.textContent = money(S.balance);
       })
       .catch(() => {});
@@ -511,8 +512,7 @@ function useDuels({ rpc, refresh }) {
     cancelAnimationFrame(raf);
     const d = at && found();
     if (at && !d) at = null;
-    box.querySelector('.du-head b').textContent = at ? `${TITLES[game]} v ${d.with_name}` : TITLES[game];
-    box.querySelector('.du-head button').textContent = at ? '‹ Back' : 'Done';
+    win.head(at ? `${TITLES[game]} v ${d.with_name}` : TITLES[game], !!at);
     box.querySelector('.du-body').innerHTML = !at
       ? lobby()
       : { penalty, plinko, darts }[game](d) +
@@ -561,7 +561,6 @@ function useDuels({ rpc, refresh }) {
     if (!b || b.disabled || (b.tagName !== 'BUTTON' && b.tagName !== 'rect' && b.dataset.du !== 'aim')) return;
     const what = b.dataset.du,
       id = b.dataset.id;
-    if (what === 'close') return at ? ((at = null), say(''), paint()) : close();
     if (busy) return;
     if (what === 'aim') return throwAim();
     if (what === 'kick') return kick(+id);
@@ -616,10 +615,9 @@ function useDuels({ rpc, refresh }) {
       money_();
     });
 
-  function close() {
+  function closed() {
     cancelAnimationFrame(raf);
     clearInterval(timer);
-    box?.remove();
     box = null;
     at = null;
     busy = false;
@@ -629,20 +627,25 @@ function useDuels({ rpc, refresh }) {
     if (box) return;
     game = which;
     at = null;
-    box = document.createElement('div');
-    box.className = 'ov du';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', TITLES[game]);
-    box.innerHTML = `<div class="du-head"><button data-du="close">Done</button><b></b><span class="js-bal">${money(S.balance)}</span></div>
-      <p class="du-say" role="status"></p><div class="du-body"></div>`;
+    win = GameWindow.open({
+      cls: 'du',
+      title: TITLES[game],
+      body: '<p class="du-say" role="status"></p><div class="du-body"></div>',
+      closed,
+      back: () => {
+        if (!at) return win.close();
+        at = null;
+        say('');
+        paint();
+      },
+    });
+    box = win.el;
     box.addEventListener('click', click);
     box.addEventListener('pointerdown', drag);
     box.addEventListener('pointermove', drag);
     box.addEventListener('input', e => {
       if (e.target.matches('.du-slide')) setAim(+e.target.value);
     });
-    document.querySelector('#sheets').parentElement.appendChild(box);
     paint();
     load().then(paint).catch(trouble);
     // their moves arrive by asking; never redraw under a turn being taken
@@ -660,12 +663,7 @@ function useDuels({ rpc, refresh }) {
         })
         .catch(() => {});
     }, 8000);
-    box.querySelector('[data-du="close"]').focus({ preventScroll: true });
   }
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') close();
-  });
 
   const style = document.createElement('style');
   style.textContent = `
@@ -675,12 +673,7 @@ function useDuels({ rpc, refresh }) {
     .mm .du-tiles b{font-size:.7647rem}
     .du-tiles i{position:absolute;right:8px;top:8px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-weight:900;font-size:.6471rem}
     .du-tiles i[hidden]{display:none}
-    .du{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
     .du.busy .du-body{opacity:.75}
-    .du-head{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);gap:6px;align-items:center;padding:4px 16px}
-    .du-head button{justify-self:start;white-space:nowrap;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
-    .du-head b{min-width:0;text-align:center;font-size:.8235rem;line-height:1.25}
-    .du-head span{justify-self:end;font-weight:900}
     .du-say{margin:0;padding:0 16px;min-height:1.4em;text-align:center;font-weight:700;font-size:.8235rem}
     .du-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 20px;width:100%;max-width:440px;margin:0 auto}
     .du-body h3{margin:18px 0 10px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}

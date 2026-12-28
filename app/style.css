@@ -3012,6 +3012,41 @@ canvas.curve {
   inset: 0;
   pointer-events: auto;
 }
+/* The full-screen game window (window.js) */
+.gw {
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--sys-bg, var(--bg));
+  color: var(--label);
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bot);
+}
+.gw-head {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  gap: 6px;
+  align-items: center;
+  padding: 4px 16px;
+}
+.gw-head button {
+  justify-self: start;
+  white-space: nowrap;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--brand-text);
+  font-weight: 700;
+}
+.gw-head b {
+  min-width: 0;
+  text-align: center;
+  font-size: 0.8235rem;
+  line-height: 1.25;
+}
+.gw-head span {
+  justify-self: end;
+  font-weight: 900;
+}
 .picker-ov {
   display: grid;
   place-items: center;

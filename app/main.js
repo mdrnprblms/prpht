@@ -1673,11 +1673,15 @@ function goPage(i) {
 
 /* ===== Render ===== */
 const renderBalances = () => $$('.js-bal').forEach(e => (e.textContent = money(S.balance)));
+/* Only the page on show is drawn; goPage() draws the next one as it arrives. */
+const PAGES = [
+  () => renderForYou(),
+  () => morph($('#p1'), pageSlip()),
+  () => morph($('#p2'), pageFixtures()),
+  () => renderFriends(),
+];
 function renderAll() {
-  renderForYou();
-  morph($('#p1'), pageSlip());
-  morph($('#p2'), pageFixtures());
-  renderFriends();
+  PAGES[S.page]();
   renderSlipBar();
   renderBar();
   renderThread();
@@ -2401,144 +2405,6 @@ addEventListener('resize', () => {
   drawCharts();
 });
 
-/* ===== Background: the ambient blob field (BlobBackground.swift) ===== */
-const WASH = [
-  [63, 146, 114],
-  [122, 134, 204],
-  [61, 147, 166],
-  [138, 164, 224],
-];
-const PAGE_TINT = [null, [61, 147, 166], [63, 146, 114], [122, 134, 204]];
-const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-/* Each sport has one colour, always the same, so the background says what the card is about.
-   Anything not listed uses the card's own colour, and mini games the brand green. */
-const SPORT_TINT = {
-  Football: '#4CC76C',
-  Basketball: '#FF9636',
-  Cricket: '#FF6A5E',
-  Tennis: '#EBD62A',
-  Racing: '#6BA2FF',
-  'Love Island': '#FF7CBC',
-};
-/* The card in view tints the field; lift dark colours in HSB so they read. */
-function washTint([r, g, b]) {
-  const max = Math.max(r, g, b),
-    min = Math.min(r, g, b);
-  if (!max) return [173, 173, 173];
-  const sat = (max - min) / max,
-    v = Math.max(max / 255, 0.68) * 255,
-    s = Math.min(sat, 0.8);
-  return [r, g, b].map(c => (sat ? v * (1 - (s * (max - c)) / (max - min)) : v));
-}
-function cardColour() {
-  if (S.page) return PAGE_TINT[S.page];
-  const fx = currentSlot()?.fx;
-  return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || '#A6BE47');
-}
-const hash = (ix, iy) => {
-  let n = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1);
-  n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
-  n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
-  n ^= n >>> 15;
-  return (n >>> 0) / 4294967295;
-};
-const fade = t => t * t * (3 - 2 * t);
-function noise2(x, y) {
-  const ix = Math.floor(x),
-    iy = Math.floor(y),
-    fx = fade(x - ix),
-    fy = fade(y - iy);
-  const a = hash(ix, iy),
-    b = hash(ix + 1, iy),
-    c = hash(ix, iy + 1),
-    d = hash(ix + 1, iy + 1);
-  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-}
-function fbm(x, y) {
-  let v = 0,
-    amp = 0.5,
-    f = 1;
-  for (let i = 0; i < 3; i++) {
-    v += amp * noise2(x * f, y * f);
-    f *= 2;
-    amp *= 0.5;
-  }
-  return v / 0.875;
-}
-const sstep = (e0, e1, x) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const W = 64,
-  H = 132;
-let blobCtx,
-  img,
-  tintNow = null,
-  paintedAt = 0;
-function paintBlob(ms) {
-  const ts = ms / 1000,
-    t = ts * 0.175,
-    dt = Math.min(0.25, Math.max(0, (ms - paintedAt) / 1000));
-  paintedAt = ms;
-  const target = washTint(cardColour());
-  tintNow = tintNow && !reduceMotion ? mix(tintNow, target, 1 - Math.exp(-dt / 0.32)) : target;
-  const ring = phase => {
-    const ph = ((Math.sin(ts * 0.075 + phase * 2.1) + 1) / 2) * (WASH.length - 1),
-      i0 = Math.floor(ph);
-    return mix(WASH[i0], WASH[Math.min(i0 + 1, WASH.length - 1)], ph - i0);
-  };
-  const dark = isDark(),
-    white = [255, 255, 255],
-    bg = dark ? [4, 4, 3] : [252, 244, 246];
-  const stop0 = mix(
-      tintNow.map(c => c * 0.62),
-      ring(0),
-      0.3,
-    ),
-    stop1 = mix(tintNow, ring(1), 0.18),
-    stop2 = mix(tintNow, white, 0.25);
-  const strength = dark ? 0.62 : 0.56,
-    coreLift = dark ? 0.35 : 0.22,
-    data = img.data;
-  let p = 0;
-  for (let y = 0; y < H; y++) {
-    const ny = (y / H) * 3.1;
-    for (let x = 0; x < W; x++, p += 4) {
-      const nx = (x / W) * 1.7,
-        wx = fbm(nx * 1.25 + t, ny * 1.25),
-        wy = fbm(nx * 1.25 + 4.7, ny * 1.25 - t * 0.85),
-        v = fbm(nx + wx * 1.9 + t * 0.6, ny + wy * 1.9);
-      const a = sstep(0.5, 0.74, v) * strength;
-      let out = bg;
-      if (a > 0) {
-        const tt = sstep(0.5, 0.86, v),
-          from = tt < 0.5 ? stop0 : stop1,
-          to = tt < 0.5 ? stop1 : stop2,
-          k = tt < 0.5 ? tt * 2 : (tt - 0.5) * 2;
-        const core = sstep(0.78, 0.9, v) * coreLift;
-        for (let i = 0; i < 3; i++) {
-          let c = from[i] + (to[i] - from[i]) * k;
-          c += (255 - c) * core;
-          data[p + i] = bg[i] + (c - bg[i]) * a;
-        }
-      } else {
-        data[p] = out[0];
-        data[p + 1] = out[1];
-        data[p + 2] = out[2];
-      }
-      data[p + 3] = 255;
-    }
-  }
-  blobCtx.putImageData(img, 0, 0);
-}
-function loop(ms) {
-  if (ms - paintedAt >= 66 && !H2H.open && S.sheet?.type !== 'newbet') paintBlob(ms);
-  requestAnimationFrame(loop);
-}
-const grainSVG = f =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
-
 /* ===== Boot ===== */
 (() => {
   let saved = 'system';
@@ -2550,8 +2416,6 @@ const grainSVG = f =>
     S.theme = q;
     document.documentElement.dataset.theme = q;
   } else setTheme(saved);
-  blobCtx = $('#blob').getContext('2d');
-  img = blobCtx.createImageData(W, H);
   feedPager = new Pager($('#feed'), { wraps: true, onIndex: () => onFeedIndex() });
   friendPager = new Pager($('#fr-feed'));
   rebuildFeed();
@@ -2560,9 +2424,7 @@ const grainSVG = f =>
   renderAll();
   anchorMap();
   useLayers();
-  $('#grain').style.backgroundImage = grainSVG(1.2);
-  if (reduceMotion) setInterval(() => paintBlob(performance.now()), 1000);
-  else requestAnimationFrame(loop);
+  Background.start();
   /* Friends carousel moves itself along while it is the page on screen. */
   setInterval(() => {
     if (

@@ -23,6 +23,7 @@ function useRouletteTable({ rpc }) {
     busy = false,
     rot = 0,
     ball = 0,
+    win = null,
     box = null;
   const total = () => Object.values(chips).reduce((a, b) => a + b, 0);
 
@@ -146,31 +147,28 @@ function useRouletteTable({ rpc }) {
     box.querySelector('.ballring').style.transform = `rotate(${ball}deg)`;
   }
 
-  function close() {
-    box?.remove();
-    box = null;
-  }
-
   function open() {
     if (box) return;
-    box = document.createElement('div');
-    box.className = 'ov rt';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', 'Roulette table');
-    box.innerHTML = `<div class="rt-head"><button data-rt="close">Done</button><b>Roulette</b><span class="js-bal">${money(S.balance)}</span></div>
-      <div class="rt-scroll">
+    win = GameWindow.open({
+      cls: 'rt',
+      title: 'Roulette',
+      label: 'Roulette table',
+      closed: () => {
+        box = null;
+      },
+      body: `<div class="rt-scroll">
         <div class="rt-wheel"><div class="wheel"><div class="spinner">${wheelSVG()}</div><div class="ballring"><span></span></div><div class="hub"><span class="logo-mask"></span></div></div></div>
         <p class="rt-say" role="status"></p>
         <div class="rt-grid">${grid()}</div>
         <p class="rt-note">10p a tap, up to £1 a spin, on one spot or split. A number pays 36×, a dozen or column 3×, the rest 2×, your chip included. Pretend money.</p>
       </div>
-      <div class="rt-foot"><p class="rt-total"></p><div><button class="gbtn secondary" data-rt="undo">Undo</button><button class="gbtn secondary" data-rt="clear">Clear</button><button class="gbtn primary" data-rt="spin">Spin</button></div></div>`;
+      <div class="rt-foot"><p class="rt-total"></p><div><button class="gbtn secondary" data-rt="undo">Undo</button><button class="gbtn secondary" data-rt="clear">Clear</button><button class="gbtn primary" data-rt="spin">Spin</button></div></div>`,
+    });
+    box = win.el;
     box.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
       if (b.dataset.spot) return put(b.dataset.spot);
-      if (b.dataset.rt === 'close') return close();
       if (b.dataset.rt === 'spin') return spin();
       if (b.dataset.rt === 'clear') {
         chips = {};
@@ -183,27 +181,18 @@ function useRouletteTable({ rpc }) {
       say('');
       paint();
     });
-    document.querySelector('#sheets').parentElement.appendChild(box);
     turn();
     paint();
-    box.querySelector('[data-rt="close"]').focus({ preventScroll: true });
   }
 
   document.addEventListener('click', e => {
     if (e.target.closest?.('.wheel-stage .wheel')) open();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') close();
   });
 
   const style = document.createElement('style');
   style.textContent = `
     .wheel-stage{position:relative}.wheel-stage .wheel{cursor:pointer}
     .wheel-stage:not(.sum):not(:has(.rstrip))::after{content:'Tap wheel for full table';position:absolute;left:0;top:0;font-size:.6471rem;font-weight:700;color:var(--label2);pointer-events:none;right:0;top:4px;text-align:center}
-    .rt{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
-    .rt-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
-    .rt-head button{justify-self:start;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
-    .rt-head span{justify-self:end;font-weight:900}
     .rt-scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 8px}
     .rt-wheel{flex:none;display:flex;justify-content:center;height:132px}
     .rt-wheel .wheel{transform:scale(.55);transform-origin:top center;margin:2px -52px 0}

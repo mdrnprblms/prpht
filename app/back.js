@@ -2,7 +2,7 @@
    and only then leaves the app. Every open layer has one entry in the browser's history. */
 function useBack() {
   const device = $('.device'),
-    HEADS = '[data-rt="close"],[data-du="close"],[data-q="back"],[data-ls="close"]';
+    HEADS = '[data-gw="back"]';
   const now = (el, close) => {
     // the system has already animated it away
     if (el) el.style.transition = 'none';
