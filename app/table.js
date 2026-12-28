@@ -11,13 +11,17 @@ function useRouletteTable({ rpc }){
   let chips = {}, placed = [], busy = false, rot = 0, ball = 0, box = null;
   const total = () => Object.values(chips).reduce((a, b) => a + b, 0);
 
-  const spot = (id, label, cls = '', aria = label) =>
-    `<button class="rt-spot ${cls}" data-spot="${id}" data-label="${aria}"><span>${label}</span><i hidden></i></button>`;
-  const grid = () => `${spot('n0', '0', 'rt-green rt-zero')}
-    ${Array.from({ length: 36 }, (_, i) => spot('n' + (i + 1), i + 1, 'rt-' + colour(i + 1), `${i + 1} ${colour(i + 1)}`)).join('')}
-    ${[1, 2, 3].map(c => spot('col' + c, '2 to 1', '', 'Column ' + c)).join('')}
-    ${[1, 2, 3].map(d => spot('dz' + d, NAMES['dz' + d])).join('')}
-    ${['half1', 'even', 'red', 'black', 'odd', 'half2'].map(k => spot(k, NAMES[k], k === 'red' || k === 'black' ? 'rt-' + k : '')).join('')}`;
+  /* Laid out as a table is: nought at the top, three columns of numbers, dozens and even money down the side. */
+  const spot = (id, label, row, col, cls = '', aria = label) =>
+    `<button class="rt-spot ${cls}" style="grid-row:${row};grid-column:${col}" data-spot="${id}" data-label="${aria}"><span>${label}</span><i hidden></i></button>`;
+  const grid = () => spot('n0', '0', 1, '3/6', 'rt-zero')
+    + Array.from({ length: 36 }, (_, i) => spot('n' + (i + 1), `<em class="rt-${colour(i + 1)}">${i + 1}</em>`,
+        Math.floor(i / 3) + 2, i % 3 + 3, '', `${i + 1} ${colour(i + 1)}`)).join('')
+    + [1, 2, 3].map(c => spot('col' + c, '2:1', 14, c + 2, 'rt-small', 'Column ' + c)).join('')
+    + [1, 2, 3].map(d => spot('dz' + d, NAMES['dz' + d], `${d * 4 - 2}/span 4`, 2, 'rt-side')).join('')
+    + ['half1', 'even', 'red', 'black', 'odd', 'half2'].map((k, i) => spot(k,
+        k === 'red' || k === 'black' ? `<em class="rt-diamond rt-${k}"></em>` : NAMES[k].toUpperCase(),
+        `${i * 2 + 2}/span 2`, 1, 'rt-side', NAMES[k])).join('');
 
   function paint(){
     if (!box) return;
@@ -120,20 +124,26 @@ function useRouletteTable({ rpc }){
     .rt-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
     .rt-head button{justify-self:start;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
     .rt-head span{justify-self:end;font-weight:900}
-    .rt-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 12px}
-    .rt-wheel{display:flex;justify-content:center;height:190px;overflow:hidden}
-    .rt-wheel .wheel{transform:scale(.8);transform-origin:top center;margin-top:3px}
-    .rt-say{margin:0 0 8px;min-height:1.3em;text-align:center;font-weight:700}
-    .rt-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
-    .rt-spot{position:relative;display:grid;place-items:center;text-align:center;grid-column:span 2;min-height:46px;border-radius:8px;background:rgba(var(--p),.08);color:var(--label);font-weight:900}
-    .rt-spot.rt-red{background:var(--rred);color:#fff}.rt-spot.rt-black{background:var(--rblack);color:#fff}.rt-spot.rt-green{background:var(--accent);color:#fff}
-    .rt-zero{grid-column:1/-1}
-    .rt-spot{align-content:center}.rt-spot i{margin-top:1px;padding:0 5px;line-height:17px;border-radius:10px;background:#fff;color:#111;border:2px solid var(--accent);font-style:normal;font-size:.6471rem}
+    .rt-scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 8px}
+    .rt-wheel{flex:none;display:flex;justify-content:center;height:132px}
+    .rt-wheel .wheel{transform:scale(.55);transform-origin:top center;margin:2px -52px 0}
+    .rt-say{flex:none;margin:2px 0 6px;min-height:1.3em;text-align:center;font-weight:700;font-size:.8235rem}
+    .rt-grid{flex:1 0 434px;width:100%;max-width:340px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.6fr 1.6fr 1.6fr;grid-template-rows:repeat(14,minmax(30px,1fr));gap:1px;padding:5px;border-radius:14px;background:#14522f;border:3px solid #c9a64a}
+    .rt-spot{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;background:#176138;box-shadow:0 0 0 1px rgba(255,255,255,.55);color:#fff;font-weight:900;font-size:.7059rem}
+    .rt-spot:active:not(:disabled){background:#1f7a48}
+    .rt-spot em{font-style:normal;display:grid;place-items:center;width:38px;height:24px;border-radius:12px}
+    .rt-spot em.rt-red{background:#c22f2f}.rt-spot em.rt-black{background:#161616}
+    .rt-spot em.rt-diamond{width:18px;height:18px;border-radius:2px;transform:rotate(45deg);border:1px solid #fff}
+    .rt-zero{border-radius:14px 14px 0 0}
+    .rt-side span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.5px}
+    .rt-spot i{position:absolute;right:1px;bottom:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f4d35e;color:#111;border:2px dashed #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);font-style:normal;font-size:.5294rem;pointer-events:none}
     .rt-spot i[hidden]{display:none}
-    .rt-spot.rt-won{outline:3px solid var(--accent);outline-offset:1px;box-shadow:0 0 14px var(--accent)}
-    .rt-note{margin:10px 2px 0;font-size:.6471rem;color:var(--label2);text-align:center}
-    .rt-foot{padding:8px 14px 10px;border-top:1px solid var(--sep)}
-    .rt-total{margin:0 0 6px;text-align:center;font-size:.7647rem;color:var(--label2)}
-    .rt-foot div{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}`;
+    .rt-spot.rt-won{background:#c9a64a;z-index:1}
+    .rt-note{flex:none;margin:8px 2px 0;font-size:.5882rem;color:var(--label2);text-align:center}
+    .rt-foot{padding:6px 16px 8px;border-top:1px solid var(--sep)}
+    .rt-total{margin:0 0 5px;text-align:center;font-size:.7059rem;color:var(--label2)}
+    .rt-foot div{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}
+    .rt-foot .gbtn{min-height:40px;padding:8px;font-size:.7647rem}`;
   document.head.appendChild(style);
+  return { open };
 }
