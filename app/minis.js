@@ -42,7 +42,7 @@ function useMiniMenu({ openTable }){
   style.textContent = `
     .mm{position:absolute;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;padding:10px 16px 16px}
     .mm button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:108px;padding:12px 8px;border-radius:18px;background:var(--cell);color:var(--label);text-align:center}
-    .mm button:nth-child(odd):nth-last-child(2){grid-column:1/-1}
+    .mm>button:nth-child(odd):has(+.mm-all){grid-column:1/-1}
     .mm button:active{transform:scale(.97)}
     .mm svg{width:30px;height:30px;color:var(--brand-text)}
     .mm b{font-size:.9412rem}.mm small{font-size:.6471rem;color:var(--label2)}

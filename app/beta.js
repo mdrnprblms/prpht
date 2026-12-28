@@ -62,8 +62,8 @@
   gate.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { save(null); error.textContent = ''; show('email'); }));
 
   async function load(){
-    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'liars', 'stories', 'server-groups', 'foryou', 'invites', 'safer', 'table', 'minis']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=37`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+    for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'liars', 'stories', 'server-groups', 'foryou', 'invites', 'safer', 'table', 'minis', 'duels']) await new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=38`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -194,6 +194,7 @@
     window.PICTURE_BUTTON = true;
     const table = useRouletteTable({ rpc });
     useMiniMenu({ openTable: table.open });
+    useDuels({ rpc, refresh });
     const page = SHEETS.account.body;   // every part has added its section by now
     SHEETS.account.body = (...args) => folded(page(...args));
     renderAll();
