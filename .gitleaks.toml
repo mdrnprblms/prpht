@@ -1,0 +1,7 @@
+# The Supabase publishable key is public by design: the database enforces access.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable key"
+regexes = ['''^sb_publishable_''']
