@@ -28,7 +28,10 @@
     show('code');
   });
   onSubmit('code', async f => {
-    save(await call('/auth/v1/verify', { type: 'email', email, token: f.code.value.trim() }));
+    const token = f.code.value.trim();
+    /* Invite codes are ten letters and numbers; emailed codes are numbers only. */
+    if (/^(?=.*[a-f])[0-9a-f]{10}$/i.test(token)) throw new Error('That’s your invite code. Tap the link in your email first, then enter it on the next screen.');
+    save(await call('/auth/v1/verify', { type: 'email', email, token }));
     await enter();
   });
   /* A code does nothing until the NDA is signed; the database checks that too. */
