@@ -62,7 +62,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=21`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=22`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }

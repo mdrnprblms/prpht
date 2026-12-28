@@ -148,8 +148,8 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     .qbscrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
     .qbcard{position:relative;background:var(--sys-bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bot) + 12px);text-align:center}
     .qbcard small{font-size:12px;color:var(--label2)}.qbcard h3{font-size:22px;font-weight:900;margin:6px 0 2px}.qbcard p{font-size:14px;margin-bottom:16px}
-    .slide{position:relative;height:60px;border-radius:30px;background:rgba(var(--p),.08);user-select:none}
-    .slide span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--label2)}
+    .qb .slide{position:relative;height:60px;border-radius:30px;background:rgba(var(--p),.08);user-select:none}
+    .qb .slide span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--label2)}
     .knob{position:absolute;left:4px;top:4px;width:52px;height:52px;border-radius:50%;background:#A6BE47;color:#000;font-size:30px;font-weight:900;touch-action:none;cursor:grab;transition:transform .2s}
     .knob.held{transition:none;cursor:grabbing}
     @media (prefers-reduced-motion:reduce){.knob{transition:none}}`;
