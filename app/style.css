@@ -758,3 +758,9 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .tab.has-news span::after{content:'';display:inline-block;width:7px;height:7px;margin-left:4px;border-radius:50%;background:#E5484D;vertical-align:top}
 .bb .gb{color:#000}
 .slide{display:block;margin-top:12px;text-align:center;font-size:13px;font-weight:700}.slide input{display:block;width:100%;margin-top:6px;accent-color:var(--accent)}
+
+/* ===== Founding tester frame: twelve sided, like the pound coin ===== */
+.framed{--coin:polygon(50% 0,75% 6.7%,93.3% 25%,100% 50%,93.3% 75%,75% 93.3%,50% 100%,25% 93.3%,6.7% 75%,0 50%,6.7% 25%,25% 6.7%);position:relative;display:inline-grid;place-items:center;flex:none;isolation:isolate}
+.framed::before{content:'';position:absolute;inset:0;background:#3FAE49;clip-path:var(--coin);z-index:-1}
+.framed>.av{clip-path:var(--coin);border-radius:0;object-fit:cover;border:0}
+.framed>i{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);display:grid;place-items:center;width:18px;height:18px;background:#3FAE49;color:#fff;font-weight:900;font-size:11px;line-height:1;font-style:normal;clip-path:var(--coin)}

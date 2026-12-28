@@ -15,12 +15,17 @@
 <title>prpht beta</title>
 <link rel="icon" href="../circle.svg">
 <link rel="preload" href="../app/fonts/ZalandoSansExpanded-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../app/style.css?v=8">
+<link rel="stylesheet" href="../app/style.css?v=10">
 <style>
   .login .gate .hint{color:var(--label2)!important;min-height:0}
   .nda{max-height:38dvh;overflow-y:auto;white-space:pre-wrap;font-size:13px;line-height:1.5;padding:14px;border-radius:14px;background:rgba(var(--p),.05)}
   .login .gate .agree{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;line-height:1.4}
   .login .gate .agree input{width:22px;height:22px;flex:none;margin:0;padding:0}
+  .facepick{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:16px}
+  .facepick .av{display:grid;place-items:center;border-radius:50%;color:#000;font-weight:900;object-fit:cover}
+  .filepick{position:relative;display:grid;place-items:center;min-height:44px;margin-bottom:12px;cursor:pointer;font-weight:700}
+  .filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .filepick:focus-within{outline:2px solid var(--accent);border-radius:12px}
 </style>
 </head>
 <body>
@@ -71,6 +76,14 @@
       <button type="submit">Join the beta</button>
       <button type="button" class="alt" data-back>Sign out</button>
     </form>
+    <form data-step="photo" hidden>
+      <p class="hint">Add a profile picture so your friends know it is you.</p>
+      <div class="facepick"><span data-preview></span><b>Founding tester</b></div>
+      <label class="alt filepick">Choose a photo<input name="file" type="file" accept="image/*"></label>
+      <label class="agree"><input name="frame" type="checkbox" checked> Show the founding tester frame</label>
+      <button type="submit">Save</button>
+      <button type="button" class="alt" data-skip>Skip for now</button>
+    </form>
     <p role="alert"></p>
   </div>
 </main>
@@ -113,6 +126,6 @@
 <script src="../app/api.js?v=5"></script>
 <script src="../app/trace.js?v=5"></script>
 <script src="../app/install.js?v=1"></script>
-<script src="../app/beta.js?v=25"></script>
+<script src="../app/beta.js?v=26"></script>
 </body>
 </html>

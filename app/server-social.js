@@ -23,7 +23,7 @@ function useServerSocial(rpc, refresh){
     return `Last hand: you ${n(l.mine)}, ${m.with_name} ${n(l.theirs)}. ${l.result === 'won' ? 'Yours' : l.result === 'lost' ? 'Theirs' : 'Tie'}`;
   }
   const timeLeft = m => { const h = (new Date(m.deadline) - Date.now()) / 36e5; return h >= 1 ? `${Math.floor(h)}h left` : `${Math.max(1, Math.ceil(h * 60))}m left`; };
-  const face = (name, size) => disc(name.slice(0, 1).toUpperCase(), '#A6BE47', size);
+  const face = (name, size) => avatar(name, size);
   const clock = iso => new Date(iso).toLocaleString('en-GB', new Date(iso).toDateString() === new Date().toDateString()
     ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
   const state = m => m.status === 'invited' ? (m.challenger ? `Waiting for ${m.with_name} to accept` : 'Waiting for your answer')

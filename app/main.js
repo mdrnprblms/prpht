@@ -365,11 +365,15 @@ class Pager {
 }
 
 /* ===== Shared view helpers ===== */
+const FRAMES = new Set();      // lower-cased names wearing the founding tester frame
 const avatar = (who, size) => {
-  const p = PHOTOS[who.toLowerCase()];
-  return p && who !== 'You'
-    ? `<img class="av" src="../dp-${p}.jpg" width="${size}" height="${size}" alt="">`
-    : `<span class="av" style="width:${size}px;height:${size}px;background:#A6BE47;font-size:${size*.42}px" aria-hidden="true">${esc(who[0])}</span>`;
+  const k = who.toLowerCase(), p = PHOTOS[k], framed = FRAMES.has(k);
+  const inner = framed ? size - 2 * Math.max(2, Math.round(size / 18)) : size;
+  const face = p
+    ? `<img class="av" src="${p.includes(':') ? esc(p) : `../dp-${p}.jpg`}" width="${inner}" height="${inner}" alt="">`
+    : `<span class="av" style="width:${inner}px;height:${inner}px;background:#A6BE47;font-size:${inner*.42}px" aria-hidden="true">${esc(who[0])}</span>`;
+  if (!framed) return face;
+  return `<span class="framed" style="width:${size}px;height:${size}px" title="Founding tester">${face}${size >= 54 ? '<i aria-hidden="true">£</i>' : ''}</span>`;
 };
 const disc = (letter, color, size) => `<span class="av" style="width:${size}px;height:${size}px;background:${color};font-size:${size*.42}px" aria-hidden="true">${esc(letter)}</span>`;
 const balance = () => `<div class="bal" aria-label="Balance"><small>BALANCE</small><span class="js-bal">${money(S.balance)}</span></div>`;

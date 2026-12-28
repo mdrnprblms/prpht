@@ -62,9 +62,80 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=23`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=24`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
+  }
+
+  /* ---- Profile pictures ---- */
+  let faceList = [];
+  const addresses = new Map();                        // storage path -> signed address, renewed within the hour
+  async function address(path){
+    const known = addresses.get(path);
+    if (known && Date.now() - known.at < 50 * 60000) return known.url;
+    const url = await API.signed(path, 'avatars');
+    addresses.set(path, { url, at: Date.now() });
+    return url;
+  }
+  const mine = () => faceList.find(f => f.mine) || {};
+  /* A square cut from the middle, small. Redrawing it also drops where it was taken. */
+  async function square(file){
+    const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const side = Math.min(image.width, image.height), canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(512, side);
+    canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+    return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('That photo could not be read')), 'image/jpeg', .85));
+  }
+  async function savePhoto(blob){
+    const path = `${await API.userId()}/${crypto.randomUUID()}.jpg`;
+    await API.upload(path, blob, 'avatars');
+    await rpc('set_avatar', { p_path: path });
+  }
+  /* Shown once, after joining. */
+  function photoStep(){
+    const form = $f('photo'), preview = form.querySelector('[data-preview]');
+    let blob = null;
+    const draw = url => {
+      preview.innerHTML = url ? `<img class="av" src="${url}" width="132" height="132" alt="Your photo">`
+        : `<span class="av" style="width:132px;height:132px;font-size:52px;background:#A6BE47">${me.display_name[0].replace(/[<&]/, '')}</span>`;
+      preview.className = form.elements.frame.checked ? 'framed' : '';
+      preview.style.cssText = 'width:144px;height:144px;display:inline-grid;place-items:center';
+    };
+    let url = null; draw();
+    form.elements.file.onchange = async e => {
+      error.textContent = '';
+      try { blob = await square(e.target.files[0]); url = URL.createObjectURL(blob); draw(url); }
+      catch { fail(new Error('That photo could not be read')); }
+    };
+    form.elements.frame.onchange = () => draw(url);
+    show('photo');
+    return new Promise(done => {
+      const finish = () => { try { localStorage.setItem('prpht-photo-asked', '1'); } catch {} done(); };
+      form.querySelector('[data-skip]').onclick = finish;
+      form.onsubmit = async e => {
+        e.preventDefault(); error.textContent = '';
+        const button = form.querySelector('button[type=submit]'); button.disabled = true;
+        try {
+          if (blob) await savePhoto(blob);
+          await rpc('set_frame', { p_show: form.elements.frame.checked });
+          faceList = await rpc('faces'); finish();
+        } catch (err){ fail(err); }
+        button.disabled = false;
+      };
+    });
+  }
+  /* Put real pictures and frames wherever a name is drawn. */
+  async function applyFaces(){
+    faceList = await rpc('faces').catch(() => faceList);
+    FRAMES.clear();
+    for (const f of faceList){
+      const names = [f.name.toLowerCase(), ...(f.mine ? ['you'] : [])];
+      const url = f.photo && await address(f.photo).catch(() => null);
+      for (const k of names){
+        if (url) PHOTOS[k] = url; else if (f.mine) delete PHOTOS[k];
+        if (f.frame) FRAMES.add(k);
+      }
+    }
   }
 
   async function enter(){
@@ -73,6 +144,9 @@
     if (me.suspended){ show('none'); return fail(new Error('This account is suspended.')); }
     await rpc('claim_allowance'); me = await rpc('my_account');
     await useTrace(rpc).catch(() => {});
+    faceList = await rpc('faces').catch(() => []);
+    let asked; try { asked = localStorage.getItem('prpht-photo-asked'); } catch {}
+    if (faceList.length && !mine().photo && !asked) await photoStep();
     gate.hidden = true;
     document.querySelector('.stage').hidden = false;
     await load();
@@ -90,6 +164,7 @@
     await groups.start().catch(e => toast(e.message));
     useForYou({ rpc, events: () => events, bets: () => bets, friendBets: groups.friendBets,
       placed: async reload => { await refresh(); if (reload) await loadBoard(); renderAll(); } });
+    await applyFaces().catch(() => {});
     renderAll();
     rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
@@ -176,7 +251,10 @@
     const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-beta="${act}">${label}</button>`;
     const betRows = bets.map(b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span style="display:block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`).join('');
-    return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc(me.display_name.slice(0, 2).toUpperCase(), '#A6BE47', 54)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
+    return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${avatar('You', 60)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
+      ${faceList.length ? formSec('Profile picture', `<label class="rw pick"><span style="color:var(--brand-text)">${mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>`
+        + (mine().photo ? btn('nophoto', 'Remove photo', 'destr') : '')
+        + `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-beta="frame" aria-label="Founding tester frame"></button></div>`) : ''}
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
         'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games, head to head and group bets are saved to your account. Messages are not end-to-end encrypted, and reported ones are read by an admin.')}
       ${recordSection()}
@@ -189,6 +267,8 @@
   }
 
   const actions = {
+    async nophoto(){ await rpc('set_avatar', { p_path: null }); await applyFaces(); renderAll(); },
+    async frame(){ await rpc('set_frame', { p_show: !mine().frame }); await applyFaces(); renderAll(); },
     async admin(){ location.href = 'admin.html'; },
     async refill(){ await rpc('refill'); await refresh(); renderAll(); },
     async invite(){ const code = await rpc('create_invite'); prompt('Invite code. Each one works once.', code); },
@@ -203,8 +283,13 @@
       await rpc('delete_me'); save(null); location.reload();
     }
   };
+  document.addEventListener('change', async e => {
+    if (!e.target.matches?.('[data-beta-photo]') || !e.target.files[0]) return;
+    try { await savePhoto(await square(e.target.files[0])); await applyFaces(); renderAll(); toast('Photo saved'); }
+    catch (err){ toast(err.message); }
+  });
   // Fresh balance and results whenever the account page is opened or the app is returned to
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && me && gate.hidden) refresh().then(loadBoard).catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && me && gate.hidden) refresh().then(applyFaces).then(loadBoard).catch(() => {}); });
   document.addEventListener('click', e => {
     if (me && gate.hidden && e.target.closest('[data-act="account"]')) refresh().then(renderAll).catch(() => {});
     const b = e.target.closest('[data-beta]');
