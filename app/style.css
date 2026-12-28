@@ -830,7 +830,7 @@ button.hint{width:100%;min-height:44px;font-weight:600;color:var(--brand-text)}
 @media (pointer:coarse){[data-hold]{user-select:none;-webkit-user-select:none}}
 
 /* ===== Small type and lists use the system face; the brand face keeps headings, figures and buttons ===== */
-.tab span,.badge,.mk,small,.sec-h,.sec-f,.hint,.rw,.tb,.ts,.convo .m span,.convo em,.mtop,.nl i,.nl em,.rule span,.rl,.sbh .count,.pmh p,.fine,.stats span,
+.badge,.mk,small,.sec-h,.sec-f,.hint,.rw,.tb,.ts,.convo .m span,.convo em,.mtop,.nl i,.nl em,.rule span,.rl,.sbh .count,.pmh p,.fine,.stats span,
 .fb .m span,.mxh,.guide,.fchip,.gb,.mini,.ch,.fault,.askcard,.login p,.login label,.nda,.sysmsg,.install span,.composer input,.sph span,.league>small,.fywho{font-family:var(--ui)}
 .cta,.big,.stats b,.rw .seg,.askcard h2{font-family:var(--font)}
 

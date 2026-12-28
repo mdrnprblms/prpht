@@ -648,7 +648,7 @@ const currentSlot = () => feedList[feedPager.at(feedPager.index)];
 const gameOnScreen = game => S.page === 0 && currentSlot()?.game === game;
 function onFeedIndex(){ if (currentSlot()?.game !== 'multiplier') Crash.suspend(); }
 
-/* ===== Sports: the sportsbook board ===== */
+/* ===== Bet slip: the sportsbook board ===== */
 function pageSlip(){
   const groups = S.board.filter(g => !S.filter || g.sport === S.filter);
   const sports = S.board.map(g => [g.sport, g.sport]);
@@ -778,7 +778,7 @@ function renderFriends(){
         <small class="ter">${esc(last ? last.t : '')}</small>${I.chevR}</button>`; }).join('')}</div></div>`);
 }
 
-const TABS = [['For You', svg(SYM['For You'])], ['Sports', I.ticket], ['Fixtures', I.cal], ['Friends', GI.friends]];
+const TABS = [['For You', svg(SYM['For You'])], ['Bet slip', I.ticket], ['Fixtures', I.cal], ['Friends', GI.friends]];
 function renderBar(){
   const t = i => `<button class="tab" data-act="tab" data-i="${i}" ${S.page === i ? 'aria-current="page"' : ''}><span>${TABS[i][1]}${TABS[i][0]}</span></button>`;
   morph($('#bar'), `<div class="row">${t(0)}${t(1)}<button class="plus squish" data-act="newbet" aria-label="Create group bet"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`);
