@@ -89,7 +89,7 @@ function useStories(ctx) {
     if (s.kind === 'bet')
       return `${kicker(`${f?.league ? f.league + ' · ' : ''}${KICK.label(when(s))}`)}<h3>${esc(match)}</h3><p>backs <b>${esc(s.selection)}</b></p><span class="stodds">${frac(Number(s.price))}</span>${words}`;
     if (s.kind === 'party')
-      return `${kicker('Watch party')}<h3>${esc(match)}</h3><p><b>${esc(s.venue)}</b><br>${esc(KICK.label(when(s)))}</p>${words}`;
+      return `${kicker(s.own ? 'Event' : 'Watch party')}<h3>${esc(match)}</h3><p><b>${esc(s.venue)}</b><br>${esc(KICK.label(when(s)))}</p>${words}`;
     return `${kicker('Group bet · £1')}<h3>${esc(s.question)}</h3>${words}`;
   }
   function foot(s) {

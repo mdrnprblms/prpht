@@ -190,7 +190,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=ed851eae`;
+            s.src = `../app/${name}.js?v=cc1f1313`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -213,29 +213,6 @@
     return url;
   }
   const mine = () => faceList.find(f => f.mine) || {};
-  /* A square cut from the middle, small. Redrawing it also drops where it was taken. */
-  async function square(file) {
-    const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const side = Math.min(image.width, image.height),
-      canvas = document.createElement('canvas');
-    canvas.width = canvas.height = Math.min(512, side);
-    canvas
-      .getContext('2d')
-      .drawImage(
-        image,
-        (image.width - side) / 2,
-        (image.height - side) / 2,
-        side,
-        side,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
-    return new Promise((ok, no) =>
-      canvas.toBlob(b => (b ? ok(b) : no(new Error('That photo could not be read'))), 'image/jpeg', 0.85),
-    );
-  }
   async function savePhoto(blob) {
     const path = `${await API.userId()}/${crypto.randomUUID()}.jpg`;
     await API.upload(path, blob, 'avatars');
@@ -258,7 +235,7 @@
     form.elements.file.onchange = async e => {
       error.textContent = '';
       try {
-        blob = await square(e.target.files[0]);
+        blob = await squarePhoto(e.target.files[0]);
         url = URL.createObjectURL(blob);
         draw(url);
       } catch {
@@ -710,7 +687,7 @@
   document.addEventListener('change', async e => {
     if (!e.target.matches?.('[data-beta-photo]') || !e.target.files[0]) return;
     try {
-      await savePhoto(await square(e.target.files[0]));
+      await savePhoto(await squarePhoto(e.target.files[0]));
       await applyFaces();
       renderAll();
       toast('Photo saved');

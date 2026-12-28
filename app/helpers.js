@@ -200,3 +200,26 @@ const sportIcon = s =>
       : D.marketSports.includes(s)
         ? I.trend
         : '';
+/* A square cut from the middle, small. Redrawing it also drops where it was taken. */
+async function squarePhoto(file) {
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const side = Math.min(image.width, image.height),
+    canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.min(512, side);
+  canvas
+    .getContext('2d')
+    .drawImage(
+      image,
+      (image.width - side) / 2,
+      (image.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  return new Promise((ok, no) =>
+    canvas.toBlob(b => (b ? ok(b) : no(new Error('That photo could not be read'))), 'image/jpeg', 0.85),
+  );
+}
