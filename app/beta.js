@@ -63,7 +63,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=30`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=31`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -228,13 +228,15 @@
   async function placeSlip(){
     if (S.simulating || !S.bets.length) return;
     S.simulating = true; renderAll();
-    const singles = S.bets.map(b => ({ event: b.matchId, selection: b.selection, price: b.odds, stake: Math.round(b.stake * 100) }));
+    const singles = S.bets.map(b => ({ event: b.matchId, selection: b.selection, price: b.odds, stake: Math.round(single(b) * 100) }));
+    const acca = Math.round(accaStake() * 100) || null, slip = JSON.stringify([singles, acca]);
+    const count = singles.filter(b => b.stake).length + !!acca;
+    if (!count){ S.simulating = false; renderAll(); return fault('Choose a stake first'); }
     // the same key is reused if a send fails, so a retry can't charge twice
-    slipKey ||= JSON.stringify(singles) + ':' + crypto.randomUUID();
-    if (!slipKey.startsWith(JSON.stringify(singles))) slipKey = JSON.stringify(singles) + ':' + crypto.randomUUID();
+    if (!slipKey?.startsWith(slip)) slipKey = slip + ':' + crypto.randomUUID();
     try {
-      await rpc('place_slip', { p_singles: singles, p_acca: hasAcca() ? 100 : null, p_key: slipKey });
-      slipKey = null; S.simulating = false; S.bets = []; closeSheet(); toast('Bets placed');
+      await rpc('place_slip', { p_singles: singles, p_acca: acca, p_key: slipKey });
+      slipKey = null; S.simulating = false; S.bets = []; S.accaStake = null; closeSheet(); toast(count > 1 ? 'Bets placed' : acca ? 'Accumulator placed' : 'Bet placed');
       await refresh();
     } catch (e){
       S.simulating = false; fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));

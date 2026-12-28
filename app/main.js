@@ -77,7 +77,7 @@ function seedSweeps(){
 }
 const S = {
   page: 0, sport: 'For You', feed: [], feedVersion: 0, board: [], filter: '', open: new Set(), chart: {},
-  bets: [], simulating: false, settled: false, note: null,
+  bets: [], accaStake: null, simulating: false, settled: false, note: null,
   balance: 10, history: [],
   convos: JSON.parse(JSON.stringify(D.conversations)), sweeps: seedSweeps(), parties: {}, liked: new Set(),
   me: 'Luke P', fault: '', expanded: null, newBet: null, sheet: null, thread: null, share: null, theme: 'system'
@@ -99,8 +99,13 @@ const fixture = id => S.feed.find(f => f.id === id) || D.fixtures.find(f => f.id
 const isPlaced = (fx, name) => S.bets.some(b => b.id === `${fx}:${name}`);
 const hasAcca = () => S.bets.length > 1;
 const accaOdds = () => S.bets.reduce((a, b) => a * b.odds, 1);
-const totalStake = () => S.bets.reduce((a, b) => a + b.stake, 0) + (hasAcca() ? 1 : 0);
-const totalReturns = () => S.bets.reduce((a, b) => a + b.odds * b.stake, 0) + (hasAcca() ? accaOdds() : 0);
+/* One selection is a single, £1 unless changed. With two or more the accumulator takes the £1,
+   and each single is only placed if it is given a stake. */
+const single = b => hasAcca() ? b.stake ?? 0 : b.stake || 1;
+const accaStake = () => hasAcca() ? S.accaStake ?? 1 : 0;
+const pounds2 = n => Math.round(n * 100) / 100;            // sums of 5p steps, without floating point dust
+const totalStake = () => pounds2(S.bets.reduce((a, b) => a + single(b), 0) + accaStake());
+const totalReturns = () => S.bets.reduce((a, b) => a + b.odds * single(b), 0) + accaOdds() * accaStake();
 const slipBarVisible = () => S.page === 1 && (S.bets.length > 0 || S.settled);
 const nowLabel = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const convo = id => S.convos.find(c => c.id === id);
@@ -245,10 +250,10 @@ function placeBet(fx, sel){
   const id = `${fx}:${sel.name}`;
   if (S.bets.some(b => b.id === id)) { S.bets = S.bets.filter(b => b.id !== id); return renderAll(); }
   S.bets = S.bets.filter(b => b.matchId !== fx);
-  S.bets.push({ id, matchId: fx, selection: sel.name, match: fixture(fx)?.match || '', odds: sel.odds, stake: 1, outcome: null });
+  S.bets.push({ id, matchId: fx, selection: sel.name, match: fixture(fx)?.match || '', odds: sel.odds, stake: null, outcome: null });
   renderAll();
 }
-function startNewSlip(){ if (S.simulating) return; S.bets = []; S.settled = false; S.note = null; }
+function startNewSlip(){ if (S.simulating) return; S.bets = []; S.accaStake = null; S.settled = false; S.note = null; }
 function clearSlip(){ if (S.simulating) return; startNewSlip(); if (S.sheet?.type === 'slip') closeSheet(); renderAll(); }
 function removeBet(id){ if (S.simulating) return; if (S.settled) startNewSlip(); else S.bets = S.bets.filter(b => b.id !== id); renderAll(); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -257,7 +262,8 @@ async function runSimulation(){
   if (S.simulating) return;
   if (S.settled) return clearSlip();
   if (!S.bets.length) return toast('Add a bet first');
-  const legs = S.bets.map(b => ({ ...b })), acca = hasAcca(), stake = totalStake(), accaAt = accaOdds();
+  const legs = S.bets.map(b => ({ ...b, stake: single(b) })), acca = accaStake(), stake = totalStake(), accaAt = accaOdds();
+  if (!stake) return toast('Choose a stake first');
   if (stake > S.balance + 1e-9) return toast(`Not enough balance for ${money(stake)}`);
   S.simulating = true; S.note = null; S.bets.forEach(b => b.outcome = null); S.balance -= stake;
   let returned = 0; const outcomes = []; renderAll();
@@ -266,13 +272,13 @@ async function runSimulation(){
     const won = Math.random() < winChance(leg.odds), ret = won ? leg.odds * leg.stake : 0;
     outcomes.push(won); returned += ret; if (won) S.balance += ret;
     const b = S.bets.find(x => x.id === leg.id); if (b) b.outcome = won ? { won: true, ret } : { won: false };
-    S.history.unshift({ label: leg.selection, match: leg.match, odds: leg.odds, stake: leg.stake, won, returns: ret, type: 'Single' });
+    if (leg.stake) S.history.unshift({ label: leg.selection, match: leg.match, odds: leg.odds, stake: leg.stake, won, returns: ret, type: 'Single' });
     renderAll();
   }
   if (acca){
     await wait(1100);
-    const w = outcomes.every(Boolean), ret = w ? accaAt : 0; returned += ret; if (w) S.balance += ret;
-    S.history.unshift({ label: `${legs.length}-fold Accumulator`, match: legs.map(l => l.selection).join(' / '), odds: accaAt, stake: 1, won: w, returns: ret, type: 'Acca' });
+    const w = outcomes.every(Boolean), ret = w ? accaAt * acca : 0; returned += ret; if (w) S.balance += ret;
+    S.history.unshift({ label: `${legs.length}-fold Accumulator`, match: legs.map(l => l.selection).join(' / '), odds: accaAt, stake: acca, won: w, returns: ret, type: 'Acca' });
   }
   const net = returned - stake;
   S.simulating = false; S.settled = true; S.note = { net, returned };
@@ -281,7 +287,7 @@ async function runSimulation(){
 }
 const pl = () => S.history.reduce((a, h) => a + (h.returns - h.stake), 0);
 function resetDemo(){
-  S.balance = 10; S.history = []; S.bets = []; S.settled = false; S.note = null; S.parties = {}; S.liked = new Set(); S.expanded = null;
+  S.balance = 10; S.history = []; S.bets = []; S.accaStake = null; S.settled = false; S.note = null; S.parties = {}; S.liked = new Set(); S.expanded = null;
   S.sweeps = seedSweeps(); S.convos = JSON.parse(JSON.stringify(D.conversations)); H2H.matches = []; rebuildFeed(); renderAll();
 }
 function lastLine(c){ const m = c.msgs[c.msgs.length - 1]; return !m ? '' : m.kindBet ? I.target + esc(m.line) : esc(m.text); }
@@ -671,27 +677,35 @@ function renderSlipBar(){
   morph(el, slipCap(I.chevU));
   el.setAttribute('aria-label', `Bet slip, ${S.bets.length} selections, returns ${money(totalReturns())}`);
 }
+/* 0 means that bet is left out, so its slider starts at 0 only where something else is being placed. */
+const stakeSlider = (id, value, min, label) => `<div class="stake"><input type="range" min="${min}" max="1" step="0.05" value="${value}" data-id="${esc(id)}" aria-label="${esc(label)}" aria-valuetext="${value ? money(value) : 'Not placed'}" style="--v:${(value - min) / (1 - min) * 100}%" ${S.simulating ? 'disabled' : ''}><output class="${value ? '' : 'none'}">${value ? money(value) : 'None'}</output></div>`;
+function accaRow(){
+  if (!hasAcca()) return '';
+  const stake = accaStake();
+  return `<div class="acca" data-key="acca"><div class="t"><div><b>${S.bets.length}-fold Accumulator</b><span>All ${S.bets.length} must win</span></div>
+    <div class="r"><b class="o">${accaOdds().toFixed(2)}</b><span>${stake ? `Returns ${money(accaOdds() * stake)}` : 'Not placed'}</span></div></div>${S.settled ? '' : stakeSlider('acca', stake, 0, 'Accumulator stake')}</div>`;
+}
 function slipRow(b){
   const right = b.outcome
-    ? (b.outcome.won ? `<div class="res good"><b>WON</b><span>+${money(b.outcome.ret)}</span></div>` : `<div class="res"><b class="bad">LOST</b><span class="sec">-${money(b.stake)}</span></div>`)
+    ? (b.outcome.won ? `<div class="res good"><b>WON</b>${single(b) ? `<span>+${money(b.outcome.ret)}</span>` : ''}</div>` : `<div class="res"><b class="bad">LOST</b>${single(b) ? `<span class="sec">-${money(single(b))}</span>` : ''}</div>`)
     : `<span class="od">${frac(b.odds)}</span><button class="x" data-act="rm" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.selection)}" style="${S.simulating ? 'opacity:0;pointer-events:none' : ''}">${I.xfill}</button>`;
-  const slider = b.outcome ? '' : `<div class="stake"><input type="range" min="0.05" max="1" step="0.05" value="${b.stake}" data-id="${esc(b.id)}" aria-label="Stake for ${esc(b.selection)}" style="--v:${(b.stake - .05) / .95 * 100}%" ${S.simulating ? 'disabled' : ''}><output>${money(b.stake)}</output></div>`;
+  const slider = b.outcome ? '' : stakeSlider(b.id, single(b), hasAcca() ? 0 : .05, `Single stake for ${b.selection}`);
   return `<div class="slip-row ${b.outcome ? (b.outcome.won ? 'won' : 'lost') : ''}" data-key="${esc(b.id)}"><div class="t"><div class="m"><b>${esc(b.selection)}</b><span>${esc(b.match)}</span></div>${right}</div>${slider}</div>`;
 }
 SLIDES.slip = () => runSimulation();
 function sheetSlip(){
   const empty = !S.bets.length;
   const list = empty ? `<div class="slip-empty">${I.docsrch}<b>Your slip is empty</b><p>Tap any price on the board to add it.</p></div>`
-    : `<div class="slip-h"><small>SINGLES</small><button data-act="clear">Clear all</button></div>${S.bets.map(slipRow).join('')}
-      ${hasAcca() ? `<div class="acca" data-key="acca"><div><b>${S.bets.length}-fold Accumulator</b><span>£1 stake</span></div><div class="r"><b class="o">${accaOdds().toFixed(2)}</b><span>Returns £${accaOdds().toFixed(2)}</span></div></div>` : ''}`;
-  const label = S.simulating ? '<span class="spin"></span>Simulating…' : S.settled ? 'Bet again' : `Place bets · ${money(totalStake())}`;
+    : `<div class="slip-h"><small>${hasAcca() ? 'ACCUMULATOR' : 'SINGLE'}</small><button data-act="clear">Clear all</button></div>${accaRow()}
+      ${hasAcca() ? '<div class="slip-h"><small>SINGLES · OPTIONAL</small></div>' : ''}${S.bets.map(slipRow).join('')}`;
+  const label = S.simulating ? '<span class="spin"></span>Simulating…' : S.settled ? 'Bet again' : !empty && !totalStake() ? 'Choose a stake' : `Place bets · ${money(totalStake())}`;
   const foot = S.note
     ? `<div class="note ${S.note.net >= 0 ? 'good' : 'bad'}">${S.note.net >= 0 ? `You won ${money(S.note.returned)} · up ${money(S.note.net)}` : `Lost ${money(Math.abs(S.note.net))} · returned ${money(S.note.returned)}`}</div>`
     : `<div class="fine">Stakes snap to the 5p grid · £1 max. Bet responsibly. 18+.</div>`;
   return `<button class="slipcap" data-act="close" data-grab aria-label="Close bet slip">${slipCap(I.chevD)}</button>
     <div class="sheet-body slip-list" data-key="list">${list}</div>
     <div class="place" data-key="place"><div class="tot"><span>Total stake</span><b>${money(totalStake())}</b></div>
-      ${faultHTML()}${S.simulating || S.settled || empty ? `<button class="go squish" data-key="go" data-act="place" ${S.simulating || (empty && !S.settled) ? 'disabled' : ''}>${label}</button>`
+      ${faultHTML()}${S.simulating || S.settled || empty || !totalStake() ? `<button class="go squish" data-key="go" data-act="place" ${S.simulating || ((empty || !totalStake()) && !S.settled) ? 'disabled' : ''}>${label}</button>`
         : slideHTML('slip', `Slide to place · ${money(totalStake())}`)}${foot}</div>`;
 }
 
@@ -1051,8 +1065,10 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const r = e.target;
   if (r.matches('input[type=range]')){
-    const b = S.bets.find(x => x.id === r.dataset.id); if (!b || S.simulating) return;
-    b.stake = Math.min(1, Math.max(.05, Math.round(+r.value * 20) / 20));
+    if (S.simulating) return;
+    const stake = Math.min(1, Math.max(0, Math.round(+r.value * 20) / 20));
+    if (r.dataset.id === 'acca') S.accaStake = stake;
+    else { const b = S.bets.find(x => x.id === r.dataset.id); if (!b) return; b.stake = stake; }
     renderSheet(); renderSlipBar(); return;
   }
   const k = r.dataset.in; if (!k || !S.newBet) return;

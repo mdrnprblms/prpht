@@ -98,7 +98,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     close(); placeBet(event, { name: selection, odds: price });
     if (had) return toast('Removed from your accumulator');
     if (!isPlaced(event, selection)) return;            // refused, and said so
-    toast(hasAcca() ? `${swapped ? 'Changed' : 'Added'}. Your ${S.bets.length}-fold returns ${money(accaOdds())}` : 'Added. Pick another match to make an accumulator');
+    toast(hasAcca() ? `${swapped ? 'Changed' : 'Added'}. Your ${S.bets.length}-fold returns ${money(accaOdds() * (accaStake() || 1))}` : 'Added. Pick another match to make an accumulator');
   }
 
   SLIDES.quick = () => place();

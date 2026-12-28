@@ -144,7 +144,9 @@ input,select{font:inherit;color:inherit}
 .res b{font-size:.7647rem;font-weight:900}.res span{font-size:.6471rem;font-weight:600}
 .stake{display:flex;align-items:center;gap:10px}
 .stake output{width:52px;text-align:right;font-size:.7647rem;font-weight:700}
-.acca{margin:0 16px 12px;padding:12px;border-radius:12px;background:var(--sage);border:1px solid var(--sage-b);display:flex;justify-content:space-between;gap:12px}
+.acca{margin:0 16px 12px;padding:12px;border-radius:12px;background:var(--sage);border:1px solid var(--sage-b);}
+.acca .t{display:flex;justify-content:space-between;gap:12px}
+.stake output.none{color:var(--label2);font-weight:600}
 .acca b{display:block;color:var(--brand-fixed);font-weight:700;font-size:.8235rem}
 .acca b.o{font-size:1rem;font-weight:900;text-align:right}
 .acca span{display:block;font-size:.6471rem;font-weight:600;color:rgba(60,60,67,.6)}
