@@ -546,7 +546,7 @@ const avatar = (who, size) => {
 const initial = (name, size) => `<span class="av ini" style="width:${size}px;height:${size}px;font-size:${size * .42}px" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`;
 const disc = (letter, color, size) => `<span class="av" style="width:${size}px;height:${size}px;background:${color};font-size:${size*.42}px" aria-hidden="true">${esc(letter)}</span>`;
 const balance = () => `<div class="bal" aria-label="Balance"><small>BALANCE</small><span class="js-bal">${money(S.balance)}</span></div>`;
-const acctBtn = () => `<button class="acct" data-act="account" aria-label="Account">${I.person}</button>`;
+const acctBtn = () => `<button class="acct" data-act="account" aria-label="Account">${window.PICTURE_BUTTON ? avatar('You', 30) : I.person}</button>`;
 const dropdown = (name, value, label, icon, options) => `<label class="dd"><span class="dd-pill">${icon}<b>${esc(label)}</b>${I.chevD}</span>
   <select data-sel="${name}" aria-label="${name === 'sport' ? 'Category' : 'Sport filter'}">${options.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const stack = (names, size) => `<span class="stackav">${names.map(n => avatar(n, size)).join('')}</span>`;

@@ -139,6 +139,23 @@
     }
   }
 
+  /* The account page's sections start closed, so it reads as a short menu. */
+  const openSecs = new Set();
+  function folded(html){
+    const t = document.createElement('template'); t.innerHTML = html;
+    for (const head of [...t.content.children].filter(c => c.classList.contains('sec-h'))){
+      const name = head.textContent, box = document.createElement('details'), title = document.createElement('summary');
+      box.className = 'acc'; box.dataset.sec = name; box.dataset.key = 'acc-' + name; box.open = openSecs.has(name);
+      title.textContent = name;
+      const group = head.nextElementSibling;
+      head.replaceWith(box); box.append(title, group);
+      if (box.nextElementSibling?.classList.contains('sec-f')) box.append(box.nextElementSibling);
+    }
+    return t.innerHTML;
+  }
+  document.addEventListener('toggle', e => { const n = e.target.dataset?.sec; if (n) openSecs[e.target.open ? 'add' : 'delete'](n); }, true);
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-act="account"]')) openSecs.clear(); }, true);
+
   async function enter(){
     me = await rpc('my_account');
     if (!me) return beforeJoining();
@@ -173,6 +190,9 @@
     useForYou({ rpc, events: () => events, bets: () => bets, friendBets: groups.friendBets,
       placed: async reload => { await refresh(); if (reload) await loadBoard(); renderAll(); } });
     await applyFaces().catch(() => {});
+    window.PICTURE_BUTTON = true;
+    const page = SHEETS.account.body;   // every part has added its section by now
+    SHEETS.account.body = (...args) => folded(page(...args));
     renderAll();
     returnToPlace();
     rpc('invite_for_message').then(setInviteCode).catch(() => {});

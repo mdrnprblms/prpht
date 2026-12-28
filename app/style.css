@@ -864,3 +864,11 @@ a.rw{color:var(--label);text-decoration:none}
 }
 .nl b{font-size:min(.7059rem,20px)}.nl i,.nl em,.rule span{font-size:min(.6471rem,17px)}
 .nl i{display:block;margin:0 -20px;white-space:nowrap}
+/* Account page: sections that open and close */
+.acc{margin:10px 16px 0}
+.acc>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 16px;background:var(--cell);border-radius:12px;list-style:none;cursor:pointer}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::after{content:'';width:8px;height:8px;flex:none;border:solid var(--label2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.acc[open]>summary::after{transform:rotate(45deg)}
+.acc>.group{margin:6px 0 0}
+.acc>.sec-f{padding:7px 16px 0}
