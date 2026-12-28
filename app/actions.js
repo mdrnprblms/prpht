@@ -308,7 +308,10 @@ function addToCalendar(id) {
     end = new Date(+start + 72e5);
   const at = d =>
     `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
-  const title = (row.match + (S.parties[id] && !S.parties[id].own ? ' — watch party' : '')).replace(/([,;\\])/g, '\\$1');
+  const title = (row.match + (S.parties[id] && !S.parties[id].own ? ' — watch party' : '')).replace(
+    /([,;\\])/g,
+    '\\$1',
+  );
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
