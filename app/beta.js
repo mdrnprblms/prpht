@@ -174,6 +174,7 @@
       placed: async reload => { await refresh(); if (reload) await loadBoard(); renderAll(); } });
     await applyFaces().catch(() => {});
     renderAll();
+    returnToPlace();
     rpc('invite_for_message').then(setInviteCode).catch(() => {});
   }
 
