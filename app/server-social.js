@@ -3,7 +3,8 @@
 function useServerSocial(rpc, refresh){
   let box = { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] };
   let chat = { id: null, msgs: [] }, seen = null, painted = '';
-  const say = e => toast(e instanceof TypeError ? 'No connection. Try again.' : cap(e.message));
+  const say = e => fault(e instanceof TypeError ? 'No connection. Try again.' : cap(e.message));
+  let addError = '';
   const friend = id => box.friends.find(f => f.id === id);
   const match = id => box.matches.find(m => m.id === id);
   const title = m => GAMES[m.game].title;
@@ -43,16 +44,17 @@ function useServerSocial(rpc, refresh){
   const lastLine_ = f => f.last_at == null ? 'Say hello' : f.match_id ? 'Head to head challenge' : f.deleted ? 'Message deleted' : (f.mine ? 'You: ' : '') + f.body;
   renderFriends = function(){
     const waiting = box.matches.filter(m => open(m) && myMove(m));
-    morph($('#fr-msgs'), `<div class="msg-h"><small>FRIENDS</small><span>${pushButton()}<button class="gb" data-soc="pick">+ Game</button></span></div>
+    morph($('#fr-msgs'), `<div class="fxhead" data-key="head"><button class="gb" data-soc="pick">+ Game</button><img class="logo" src="../logo.svg" alt="prpht"><div class="right">${balance()}${acctBtn()}</div></div>
+      ${pushButton() ? `<div class="msg-h" data-key="push"><span>${pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
-      <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>
+      <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
       <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
         ${box.incoming.length ? head('REQUESTS') + box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
         ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div style="padding:4px 14px" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${box.friends.length ? box.friends.map(f => `<button class="convo" data-key="${f.id}" data-soc="thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`).join('')
-          : `<p class="sec" style="padding:8px 14px;font-size:13px">No friends yet. Add someone by their username. Yours is <b>@${esc(box.username || '')}</b>.</p>`}
+          : `<p class="sec" style="padding:8px 14px;font-size:.7647rem">No friends yet. Add someone by their username. Yours is <b>@${esc(box.username || '')}</b>.</p>`}
         ${box.outgoing.length ? head('SENT') + box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
         ${box.blocked.length ? head('BLOCKED') + box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
       </div></div>`);
@@ -77,12 +79,12 @@ function useServerSocial(rpc, refresh){
     if (!f){ host.textContent = ''; return; }
     const msgs = chat.id === f.id ? chat.msgs : [];
     const list = msgs.map(m => m.match_id ? matchCard(m) : (m.sweep_id || m.party_id) && groupCard ? groupCard(m)
-      : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><button class="tb" style="text-align:left;${m.mine ? 'background:#A6BE47d9' : ''}" ${m.deleted ? 'disabled' : `data-soc="${m.mine ? 'unsay' : 'reportmsg'}" data-id="${m.id}" title="${m.mine ? 'Delete' : 'Report'}"`}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</button><small class="ts">${clock(m.created_at)}</small></div></div>`).join('');
+      : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`).join('');
     const fresh = !$('.thread-v', host), old = $('[data-th]', host), grew = old && +old.dataset.n !== msgs.length;
     const draft = $('#msg-in')?.value;
     morph(host, `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
       <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-        <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:12px">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
+        <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:.7059rem">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
       <div class="sheet-body" data-key="msgs" data-th data-n="${msgs.length}" style="flex:1;padding:0"><div class="thread">${list}</div></div>
       <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`);
     if (draft) $('#msg-in').value = draft;
@@ -134,7 +136,7 @@ function useServerSocial(rpc, refresh){
       await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID(), p_target: +target, p_stake: +stake });
       toast(`${GAMES[game].title} challenge sent to ${friend(id).name}`);
       await update(); await loadThread();
-    } catch (e){ /insufficient/.test(e.message) ? toast('Not enough balance for that stake') : say(e); }
+    } catch (e){ /insufficient/.test(e.message) ? fault('Not enough balance for that stake') : say(e); }
   };
   H2H.play = function(id){ this.openId = +id; dealt = null; deal(match(+id)); renderAll(); };
   H2H.close = function(){ this.openId = null; dealt = null; renderAll(); };
@@ -215,9 +217,9 @@ function useServerSocial(rpc, refresh){
       : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}:${m.stake}">Rematch</button>` : '';
     return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
       <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${money(m.stake / 100)} each · pot ${money(m.stake * 2 / 100)}</span></div></div>
-      <div class="board2">${side('You', mine, '<span class="av me-av">Y</span>', m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
+      <div class="board2">${side('You', mine, face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(state(m))}</b></div>
-      ${long && m.last ? `<p class="sec" style="text-align:center;font-size:13px">${esc(lastText(m))}</p>${blankThrow(m)}` : ''}
+      ${long && m.last ? `<p class="sec" style="text-align:center;font-size:.7647rem">${esc(lastText(m))}</p>${blankThrow(m)}` : ''}
       ${actions ? `<div style="display:flex;justify-content:center;gap:8px;padding-bottom:8px">${actions}</div>` : ''}<hr>
       <div class="mgame vscroll">${m.status === 'invited' ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. Each of you then has 24 hours to play.</p>'
         : waiting ? '<p class="sec" style="text-align:center">You get a turn once they have played. Whoever keeps the other waiting 24 hours forfeits.</p>' : `<div data-game="h2h-${m.game}" data-own></div>`}</div></div>`;
@@ -284,7 +286,7 @@ function useServerSocial(rpc, refresh){
   if (canPush && Notification.permission === 'granted') subscribe().catch(() => {});
 
   /* ---- Actions ---- */
-  const reason = () => prompt('What is wrong? An admin will read this.')?.trim();
+  const reason = () => ask(REPORT);
   const actions = {
     thread: id => openThread(id),
     match: id => H2H.play(id),
@@ -295,13 +297,14 @@ function useServerSocial(rpc, refresh){
     yes: id => rpc('match_respond', { p_id: +id, p_accept: true }).then(refresh),
     no: id => rpc('match_respond', { p_id: +id, p_accept: false }),
     cancel: id => rpc('match_cancel', { p_id: +id }),
-    block: id => confirm(`Block ${friend(id).name}? You stop being friends and any unfinished game is cancelled.`)
+    block: async id => await ask({ title: `Block ${friend(id).name}?`, text: 'You stop being friends and any unfinished game is cancelled.', action: 'Block', destructive: true })
       && rpc('block_player', { p_user: id }),
-    report: async id => { const why = reason(); if (why){ await rpc('report_player', { p_user: id, p_message: null, p_reason: why }); toast('Reported'); } },
-    reportmsg: async id => { const why = reason(); if (why){ await rpc('report_player', { p_user: S.thread, p_message: +id, p_reason: why }); toast('Reported'); } },
-    unsay: async id => { if (confirm('Delete this message for both of you?')){ await rpc('delete_message', { p_id: +id }); await loadThread(); } },
+    report: async id => { const why = await reason(); if (why){ await rpc('report_player', { p_user: id, p_message: null, p_reason: why }); toast('Reported'); } },
+    reportmsg: async id => { const why = await reason(); if (why){ await rpc('report_player', { p_user: S.thread, p_message: +id, p_reason: why }); toast('Reported'); } },
+    unsay: async id => { if (await ask({ title: 'Delete this message?', text: 'It goes for both of you.', action: 'Delete', destructive: true })){ await rpc('delete_message', { p_id: +id }); await loadThread(); } },
+    more: async id => { const m = chat.msgs.find(x => String(x.id) === id); if (m && await messageMenu(m.body, m.mine)) await actions[m.mine ? 'unsay' : 'reportmsg'](id); },
     notify: async () => {
-      if (await Notification.requestPermission() !== 'granted') return toast('Notifications are blocked in this browser.');
+      if (await Notification.requestPermission() !== 'granted') return fault('Notifications are blocked in this browser.');
       await subscribe(); toast('Notifications on');
     }
   };
@@ -310,14 +313,14 @@ function useServerSocial(rpc, refresh){
     try {
       await actions[t.dataset.soc](t.dataset.id);
       if (!['thread', 'match', 'pick'].includes(t.dataset.soc)){ painted = ''; await update(); renderBalances(); }
-    } catch (err){ /insufficient/.test(err.message) ? toast('Not enough balance for that stake') : say(err); }
+    } catch (err){ /insufficient/.test(err.message) ? fault('Not enough balance for that stake') : say(err); }
   });
   document.addEventListener('submit', async e => {
     if (e.target.dataset.socForm !== 'add') return;
     e.preventDefault();
     const input = e.target.elements.username, name = input.value.trim(); if (!name) return;
-    try { toast(await rpc('friend_request', { p_username: name }) === 'friends' ? 'You are now friends' : 'Request sent'); input.value = ''; await update(); }
-    catch (err){ say(err); }
+    try { toast(await rpc('friend_request', { p_username: name }) === 'friends' ? 'You are now friends' : 'Request sent'); input.value = ''; addError = ''; await update(); renderFriends(); }
+    catch (err){ addError = err instanceof TypeError ? 'No connection. Try again.' : cap(err.message); renderFriends(); }
   });
 
   return {

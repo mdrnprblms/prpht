@@ -4,8 +4,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = DATA;
-const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
-function frac(dec){ const p = dec - 1; if (!(p > 0)) return '1/1'; const n = Math.round(p * 100), g = gcd(Math.max(n, 1), 100); return `${n/g}/${100/g}`; }
+/* Shown as the nearest price a bookmaker would quote. Returns are always worked out from the exact price. */
+const PRICES = ['1/100','1/50','1/33','1/25','1/20','1/16','1/14','1/12','1/10','1/9','1/8','1/7','1/6','1/5','2/9','1/4','2/7','3/10','1/3','4/11','2/5','4/9','1/2','8/15','4/7','8/13','4/6','8/11','4/5','5/6','10/11','1/1','11/10','6/5','5/4','11/8','6/4','13/8','7/4','15/8','2/1','9/4','5/2','11/4','3/1','10/3','7/2','4/1','9/2','5/1','11/2','6/1','13/2','7/1','15/2','8/1','17/2','9/1','10/1','11/1','12/1','14/1','16/1','18/1','20/1','22/1','25/1','28/1','33/1','40/1','50/1','66/1','80/1','100/1']
+  .map(s => { const [a, b] = s.split('/'); return [s, a / b]; });
+function frac(dec){
+  const p = dec - 1; if (!(p > 0)) return '1/1';
+  if (p > 100) return `${Math.round(p)}/1`;
+  return PRICES.reduce((best, x) => Math.abs(Math.log(x[1] / p)) < Math.abs(Math.log(best[1] / p)) ? x : best)[0];
+}
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
@@ -41,8 +47,10 @@ const I = {
   tap:     svg('<path d="M9.5 12V5.5a1.6 1.6 0 0 1 3.2 0V11l4.2.9a2.2 2.2 0 0 1 1.7 2.3l-.4 3.3a3 3 0 0 1-3 2.6H11a3 3 0 0 1-2.5-1.3L5.6 14a1.2 1.2 0 0 1 1.7-1.6z"/>', 1.8),
   share:   svg('<path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1"/>'),
   up:      svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.8),
+  dots:    '<svg class="i" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></svg>',
   x:       svg('<path d="M6 6l12 12M18 6L6 18"/>', 3.2),
   pound:   svg('<circle cx="12" cy="12" r="10"/><path d="M15 8.5c-.6-1-1.5-1.5-2.6-1.5-1.7 0-2.7 1.2-2.7 2.9 0 2 .5 3.2.3 4.8-.1.8-.5 1.6-1.2 2.3H15.5M8.3 12.300h5.200"/>', 1.7),
+  ticket:  svg('<path d="M5.5 3.500h13v17l-2.200-1.500-2.200 1.500-2.100-1.500-2.100 1.500-2.200-1.500-2.200 1.500zM9 8.500h6M9 12.500h6"/>', 1.8),
   cal:     svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>', 1.8),
   video:   svg('<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.500l6-3v9l-6-3M9 9.500v5M6.500 12h5"/>', 1.8)
 };
@@ -72,7 +80,7 @@ const S = {
   bets: [], simulating: false, settled: false, note: null,
   balance: 10, history: [],
   convos: JSON.parse(JSON.stringify(D.conversations)), sweeps: seedSweeps(), parties: {}, liked: new Set(),
-  expanded: null, newBet: null, sheet: null, thread: null, share: null, theme: 'system'
+  me: 'Luke P', fault: '', expanded: null, newBet: null, sheet: null, thread: null, share: null, theme: 'system'
 };
 const newDraft = () => ({ name:'', custom:false, question:'', responses:[], event:0, invited:new Set(), phones:[], draftResp:'', draftPhone:'', phoneErr:'', video:null });
 const L = D.ladder;
@@ -101,9 +109,135 @@ const inSweep = s => s.entrants.some(e => e.who === 'You');
 const sweepPot = s => s.status === 'drawn' && typeof s.pot === 'number' ? s.pot : s.entrants.length;
 
 let toastT;
-function toast(msg){
+function toast(msg, ms = Math.max(2600, msg.length * 65)){
   const el = $('#toast'); $('div', el).textContent = msg; el.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1900);
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms);
+}
+/* Something went wrong. In a sheet it stays by the buttons until the next try; elsewhere it shows for longer. */
+function fault(msg){
+  if (!S.sheet || $('#sheets').dataset.closing) return toast(msg, Math.max(5000, msg.length * 90));
+  S.fault = msg; renderSheet();
+}
+const faultHTML = () => S.fault ? `<p class="fault" role="alert" data-key="fault">${esc(S.fault)}</p>` : '';
+
+/* ===== Questions, in place of the browser's own pop-ups =====
+   ask() gives true or false. With `input` it gives the words typed, and with `options` the one picked. */
+let asking = null;
+function ask({ title, text = '', action = 'OK', cancel = 'Cancel', destructive = false, input = null, options = null }){
+  asking?.done(false);
+  const layer = document.createElement('div'), back = document.activeElement;
+  layer.className = 'ask';
+  layer.innerHTML = `<button class="askscrim" data-ask="no" tabindex="-1" aria-label="${esc(cancel)}"></button>
+    <form class="askcard" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" ${text ? 'aria-describedby="ask-d"' : ''}>
+      <h2 id="ask-t">${esc(title)}</h2>${text ? `<p id="ask-d">${esc(text)}</p>` : ''}
+      ${input ? `<textarea name="words" rows="${input.rows || 3}" maxlength="${input.max || 500}" aria-label="${esc(input.label)}" placeholder="${esc(input.placeholder || '')}" ${input.readonly ? 'readonly' : ''}>${esc(input.value || '')}</textarea>` : ''}
+      ${options ? options.map((o, i) => `<button type="button" class="askbtn ${o.destructive ? 'destr' : ''}" data-ask="${i}">${esc(o.label)}</button>`).join('')
+        : `<button type="submit" class="askbtn main ${destructive ? 'destr' : ''}">${esc(action)}</button>`}
+      <button type="button" class="askbtn" data-ask="no">${esc(cancel)}</button></form>`;
+  $('.device').appendChild(layer);
+  const words = $('textarea', layer);
+  return new Promise(ok => {
+    const done = v => { if (asking?.layer !== layer) return; asking = null; layer.remove(); if (back?.isConnected) back.focus({ preventScroll: true }); ok(v); };
+    asking = { layer, done };
+    $('form', layer).addEventListener('submit', e => {
+      e.preventDefault(); if (options) return;
+      if (words && !input.readonly && !words.value.trim()) return words.focus();
+      done(words ? words.value.trim() : true);
+    });
+    layer.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('[data-ask]'); if (b) done(b.dataset.ask === 'no' ? false : options[+b.dataset.ask].value);
+    });
+    if (words && input.readonly) words.select(); else (words || $('.askcard [data-ask="no"]', layer)).focus({ preventScroll: true });
+  });
+}
+addEventListener('keydown', e => {
+  if (!asking) return;
+  if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); asking.done(false); }
+}, true);
+
+/* ===== Slide to confirm: the same step for every bet ===== */
+const SLIDES = {};                                        // name -> what to do once slid across
+const slideHTML = (name, label) => `<div class="confirm-slide" data-slide="${name}" data-key="slide-${name}"><span>${label}</span>
+  <button type="button" class="knob" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">›</button></div>`;
+(() => {
+  let held = null;                                        // { knob, from, at }
+  const move = (knob, v) => {
+    const at = Math.max(0, Math.min(1, v));
+    knob.style.transform = `translateX(${at * (knob.parentElement.clientWidth - knob.offsetWidth - 8)}px)`;
+    knob.setAttribute('aria-valuenow', Math.round(at * 100));
+    return at;
+  };
+  const finish = async knob => {
+    move(knob, 1); knob.disabled = true;
+    try { await SLIDES[knob.parentElement.dataset.slide](); }
+    finally { if (knob.isConnected){ knob.disabled = false; move(knob, 0); } }
+  };
+  document.addEventListener('pointerdown', e => {
+    const knob = e.target.closest?.('.knob'); if (!knob || knob.disabled) return;
+    held = { knob, from: e.clientX, at: 0 }; knob.setPointerCapture(e.pointerId); knob.classList.add('held');
+  });
+  document.addEventListener('pointermove', e => {
+    if (held) held.at = move(held.knob, (e.clientX - held.from) / scaleNow / (held.knob.parentElement.clientWidth - held.knob.offsetWidth - 8));
+  });
+  const end = go => () => {
+    if (!held) return; const { knob, at } = held; held = null; knob.classList.remove('held');
+    if (go && at >= .95) finish(knob); else move(knob, 0);
+  };
+  document.addEventListener('pointerup', end(true)); document.addEventListener('pointercancel', end(false));
+  document.addEventListener('keydown', e => {
+    const knob = e.target.closest?.('.knob'); if (!knob || knob.disabled) return;
+    const at = +knob.getAttribute('aria-valuenow') / 100;
+    if (e.key === 'ArrowRight' || e.key === 'End'){ e.preventDefault(); if (move(knob, e.key === 'End' ? 1 : at + .25) >= .95) finish(knob); }
+    if (e.key === 'ArrowLeft'){ e.preventDefault(); move(knob, at - .25); }
+  });
+  // a screen reader activates rather than drags
+  document.addEventListener('click', async e => {
+    const knob = e.target.closest?.('.knob'); if (!knob || knob.disabled || e.detail !== 0) return;
+    if (await ask({ title: 'Place this bet?', action: 'Place bet' })) finish(knob);
+  });
+})();
+
+/* ===== Message options: the button beside a message, or a long press on it ===== */
+const REPORT = { title: 'Report this', text: 'What is wrong? An admin will read this.', action: 'Send report', input: { label: 'What is wrong' } };
+/* Gives 'act' when the last option is picked: deleting your own message, or reporting someone else's. */
+async function messageMenu(text, mine){
+  const pick = await ask({ title: 'Message', options: [{ label: 'Copy', value: 'copy' }, mine ? { label: 'Delete', value: 'act', destructive: true } : { label: 'Report', value: 'act', destructive: true }] });
+  if (pick === 'copy') navigator.clipboard.writeText(text).then(() => toast('Message copied'), () => fault('Could not copy'));
+  return pick === 'act';
+}
+(() => {
+  let timer = 0, x = 0, y = 0;
+  const options = bubble => bubble.closest('.tcol')?.querySelector('.dots')?.click();
+  const stop = () => clearTimeout(timer);
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest?.('[data-hold]'); stop(); if (!b || e.pointerType === 'mouse') return;
+    x = e.clientX; y = e.clientY; timer = setTimeout(() => options(b), 500);
+  });
+  document.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); });
+  document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
+  document.addEventListener('contextmenu', e => { const b = e.target.closest?.('[data-hold]'); if (b){ e.preventDefault(); stop(); if (!asking) options(b); } });
+})();
+
+/* ===== Only the front layer can be used ===== */
+function useLayers(){
+  const device = $('.device'), order = ['#pager,#slipbar-wrap,#bar', '#thread-host', '#overlays', '#sheets', '.qb', '.story', '.ask'];
+  let last = null, covered = false;
+  const settle = () => {
+    const groups = order.map(s => $$(s, device));
+    let top = 0;
+    groups.forEach((g, i) => { if (i && g.some(el => !el.hidden && el.childElementCount)) top = i; });
+    groups.forEach((g, i) => g.forEach(el => { if (el.inert !== i < top) el.inert = i < top; }));
+    if (covered && !top && document.activeElement === document.body && last?.isConnected) last.focus({ preventScroll: true });
+    covered = top > 0;
+  };
+  $('#pager').addEventListener('focusin', e => last = e.target);
+  $('#bar').addEventListener('focusin', e => last = e.target);
+  const watch = new MutationObserver(settle);
+  const follow = () => $$('#thread-host,#overlays,#sheets,.qb,.story', device).forEach(el => watch.observe(el, { childList: true, attributes: true, attributeFilter: ['hidden'] }));
+  watch.observe(device, { childList: true });
+  new MutationObserver(follow).observe(device, { childList: true });
+  follow(); settle();
 }
 function placeBet(fx, sel){
   if (S.simulating) return toast('Simulation in progress');
@@ -288,21 +422,30 @@ class Pager {
     Object.assign(this, { host, wraps, onIndex, index: 0, count: 0, slots: [], key: null, touched: Date.now(), moved: false });
     let start = null, wheelT = 0, wheelLock = false;
     host.tabIndex = 0;
-    host.addEventListener('pointerdown', e => { this.touched = Date.now(); this.moved = false; if (e.button === 0) start = { x: e.clientX, y: e.clientY, t: performance.now(), dy: 0, on: false }; });
+    host.addEventListener('pointerdown', e => { this.touched = Date.now(); this.moved = false; cancelAnimationFrame(this.gliding); if (e.button === 0) start = { x: e.clientX, y: e.clientY, t: performance.now(), dy: 0, on: false }; });
     host.addEventListener('pointermove', e => {
       if (!start || !(e.buttons & 1)) return;
       const dx = (e.clientX - start.x) / scaleNow, dy = (e.clientY - start.y) / scaleNow;
       if (!start.on){
         if (Math.abs(dy) < 6 || Math.abs(dy) <= Math.abs(dx)) return;
-        start.on = true; this.moved = true; host.setPointerCapture(e.pointerId); host.classList.add('dragging');
+        start.on = true; this.moved = true; host.setPointerCapture(e.pointerId);
+        // one drag either scrolls a tall card or turns to the next, never both
+        if (this.room(-Math.sign(dy)) > 1) Object.assign(start, { from: this.card().scrollTop, dy, at: performance.now(), speed: 0 });
+        else host.classList.add('dragging');
+      }
+      if (start.from !== undefined){
+        const now = performance.now();
+        if (now > start.at){ start.speed = (dy - start.dy) / (now - start.at); start.at = now; }
+        start.dy = dy; this.card().scrollTop = start.from - dy; return;
       }
       const atEnd = !this.wrapping && ((this.index === 0 && dy > 0) || (this.index >= this.count - 1 && dy < 0));
       start.dy = atEnd ? dy / 3 : dy; this.layout(start.dy);
     });
     const end = () => {
       if (!start) return;
-      const { dy, on, t } = start; start = null;
+      const { dy, on, t, from, at, speed: pace } = start; start = null;
       if (!on) return;
+      if (from !== undefined){ if (!reduceMotion && performance.now() - at < 60) this.glide(pace); return; }
       host.classList.remove('dragging');
       const h = host.clientHeight, speed = dy / Math.max(1, performance.now() - t);
       const step = dy < -h * .18 || speed < -.5 ? 1 : dy > h * .18 || speed > .5 ? -1 : 0;
@@ -313,12 +456,16 @@ class Pager {
     host.addEventListener('wheel', e => {
       e.preventDefault(); this.touched = Date.now();
       clearTimeout(wheelT); wheelT = setTimeout(() => wheelLock = false, 180);
+      if (!wheelLock && this.room(Math.sign(e.deltaY)) > 1){ this.card().scrollTop += e.deltaY; wheelLock = this.room(Math.sign(e.deltaY)) <= 1; return; }
       if (wheelLock || Math.abs(e.deltaY) < 8) return;
       wheelLock = true; this.go(this.index + Math.sign(e.deltaY));
     }, { passive: false });
     host.addEventListener('keydown', e => {
       const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key];
-      if (step){ e.preventDefault(); this.touched = Date.now(); this.go(this.index + step); }
+      if (step){
+        e.preventDefault(); this.touched = Date.now();
+        if (this.room(step) > 1) this.card().scrollTop += step * host.clientHeight * .6; else this.go(this.index + step);
+      }
     });
   }
   get wrapping(){ return this.wraps && this.count >= 3; }
@@ -335,7 +482,9 @@ class Pager {
     if (this.announced !== key){ this.announced = key; this.onIndex(this.at(this.index)); }
   }
   go(i){
-    this.index = this.wrapping ? i : this.at(i);
+    cancelAnimationFrame(this.gliding);
+    const was = this.at(this.index); this.index = this.wrapping ? i : this.at(i);
+    if (this.at(this.index) !== was && this.card()) this.card().scrollTop = 0;
     this.layout(0); this.onIndex(this.at(this.index));
   }
   layout(drag){
@@ -352,15 +501,28 @@ class Pager {
       el.inert = d !== 0;
     });
   }
+  /* A card too tall for the screen closes its gaps first, then scrolls. */
   fit(){
-    const h = this.host.clientHeight; if (!h) return;
+    if (!this.host.clientHeight) return;
     for (const el of this.slots){
       const card = el.firstElementChild; if (!card) continue;
-      el.style.removeProperty('--z'); el.style.removeProperty('--h'); el.classList.add('measure');
-      const natural = card.scrollHeight; el.classList.remove('measure');
-      const z = natural > h ? h / natural : 1;
-      el.style.setProperty('--z', z); el.style.setProperty('--h', h / z + 'px');
+      const at = card.scrollTop;
+      el.classList.remove('tight');
+      if (card.scrollHeight > card.clientHeight + 1) el.classList.add('tight');
+      card.scrollTop = at;
     }
+  }
+  card(){ return this.slots[this.at(this.index)]?.firstElementChild; }
+  /* How far the card on screen can still scroll. dir: 1 towards its end, -1 towards its start. */
+  room(dir){ const c = this.card(); return !c ? 0 : dir > 0 ? c.scrollHeight - c.clientHeight - c.scrollTop : c.scrollTop; }
+  glide(speed){
+    const c = this.card(); let last = performance.now();
+    const step = now => {
+      const dt = Math.min(32, now - last); last = now;
+      c.scrollTop -= speed * dt; speed *= Math.pow(.996, dt);
+      this.gliding = Math.abs(speed) > .03 ? requestAnimationFrame(step) : 0;
+    };
+    this.gliding = requestAnimationFrame(step);
   }
 }
 
@@ -371,10 +533,11 @@ const avatar = (who, size) => {
   const inner = framed ? size - 2 * Math.max(2, Math.round(size / 18)) : size;
   const face = p
     ? `<img class="av" src="${p.includes(':') ? esc(p) : `../dp-${p}.jpg`}" width="${inner}" height="${inner}" alt="">`
-    : `<span class="av" style="width:${inner}px;height:${inner}px;background:#A6BE47;font-size:${inner*.42}px" aria-hidden="true">${esc(who[0])}</span>`;
+    : initial(k === 'you' ? S.me : who, inner);
   if (!framed) return face;
   return `<span class="framed" style="width:${size}px;height:${size}px" title="Founding tester">${face}${size >= 54 ? '<i aria-hidden="true">£</i>' : ''}</span>`;
 };
+const initial = (name, size) => `<span class="av ini" style="width:${size}px;height:${size}px;font-size:${size * .42}px" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`;
 const disc = (letter, color, size) => `<span class="av" style="width:${size}px;height:${size}px;background:${color};font-size:${size*.42}px" aria-hidden="true">${esc(letter)}</span>`;
 const balance = () => `<div class="bal" aria-label="Balance"><small>BALANCE</small><span class="js-bal">${money(S.balance)}</span></div>`;
 const acctBtn = () => `<button class="acct" data-act="account" aria-label="Account">${I.person}</button>`;
@@ -430,7 +593,7 @@ function fixtureCard(fx){
     : '';
   const hero = market ? '' : `<div class="hero" role="img" aria-label="£1 bet returns ${money(sel.odds)}"><div><svg class="stakecoin" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,0 31.5,2.8 39.2,10.5 42,21 39.2,31.5 31.5,39.2 21,42 10.5,39.2 2.8,31.5 0,21 2.8,10.5 10.5,2.8"/><circle cx="21" cy="21" r="15"/><text x="21" y="26">£1</text></svg><span>returns</span></div><b style="font-size:${Math.min(96, Math.floor(420 / returnFigure(sel.odds).length))}px">${returnFigure(sel.odds)}</b></div>`;
   return `<article class="card">
-    <div class="meta"><span class="badge" style="color:${fx.color};background:${fx.color}26">${sportIcon(icon) || '<i></i>'}${esc(icon)}</span><span class="mk">${esc(fx.market)}</span></div>
+    <div class="meta"><span class="badge" >${sportIcon(icon) || '<i></i>'}${esc(icon)}</span><span class="mk">${esc(fx.market)}</span></div>
     <div class="pmh"><h3>${esc(h.fx.match)}</h3><p>${esc(KICK.label(h.fx.time))} · ${esc(h.fx.league)}</p>
     </div><button class="ohist squish" data-act="odds" data-fx="${fx.id}">${I.trend}Odds history</button>
     <div class="grow"></div>
@@ -447,7 +610,7 @@ function fixtureCard(fx){
 function gameCard(game){
   const g = GAMES[game];
   return `<article class="card game">
-    <div class="meta"><span class="badge" style="color:#A6BE47;background:#A6BE4726">${GI[game]}Mini Game</span>
+    <div class="meta"><span class="badge" style="color:var(--brand-text);background:#A6BE4726">${GI[game]}Mini Game</span>
       ${g.friend ? `<button class="friend" data-act="friendgame" data-v="${game}">${GI.friends}Play a friend</button>` : '<span class="mk">Instant</span>'}</div>
     <h2 class="gtitle">${g.title}</h2><p class="pitch">${g.pitch}</p>
     <div class="gbody" data-game="${game}" data-own></div></article>`;
@@ -485,7 +648,7 @@ const currentSlot = () => feedList[feedPager.at(feedPager.index)];
 const gameOnScreen = game => S.page === 0 && currentSlot()?.game === game;
 function onFeedIndex(){ if (currentSlot()?.game !== 'multiplier') Crash.suspend(); }
 
-/* ===== Betslip: the sportsbook board ===== */
+/* ===== Sports: the sportsbook board ===== */
 function pageSlip(){
   const groups = S.board.filter(g => !S.filter || g.sport === S.filter);
   const sports = S.board.map(g => [g.sport, g.sport]);
@@ -493,7 +656,7 @@ function pageSlip(){
     return `<button class="odd squish" data-act="bet" data-fx="${fx}" data-sn="${esc(pick.sel.name)}" data-o="${pick.sel.odds}" aria-pressed="${on}" aria-label="Bet £1 on ${esc(pick.sel.name)} at ${frac(pick.sel.odds)}"><span>${esc(pick.label)}</span><b>${frac(pick.sel.odds)}</b></button>`; };
   const block = (fx, m) => `<div class="mkt" data-key="${esc(m.name)}"><small>${esc(m.name)}</small><div class="odds ${m.picks.length <= 3 ? 'row' : 'grid'}">${m.picks.map(p => oddsBtn(fx, p)).join('')}</div></div>`;
   const card = e => { const fx = e.fixture, open = S.open.has(fx.id), extra = e.markets.length - 1;
-    return `<article class="match mgcard" data-key="${fx.id}"><div class="mtop">${/today|tonight/i.test(fx.time) ? '<span class="live"><i></i>IN-PLAY</span>' : ''}<span>${esc(KICK.label(fx.time))}</span><em>${e.markets.length} markets</em></div>
+    return `<article class="match mgcard" data-key="${fx.id}"><div class="mtop">${/today|tonight/i.test(fx.time) ? '<span class="live"><i></i>IN-PLAY</span>' : ''}<span>${esc(KICK.label(fx.time))}</span><em>${e.markets.length} market${e.markets.length === 1 ? '' : 's'}</em></div>
       <h3>${esc(fx.match)}</h3>${(open ? e.markets : e.markets.slice(0, 1)).map(m => block(fx.id, m)).join('')}
       ${extra ? `<button class="more" data-act="more" data-id="${fx.id}" aria-expanded="${open}">${open ? 'Fewer markets' : `+${extra} more markets`}${open ? I.chevU : I.chevD}</button>` : ''}</article>`; };
   return `<div class="sbh">${dropdown('filter', S.filter, S.filter || 'All sports', S.filter ? sportIcon(S.filter) : I.trophy, [['', 'All sports'], ...sports])}
@@ -501,7 +664,7 @@ function pageSlip(){
     <div class="vscroll board-list ${slipBarVisible() ? 'barred' : ''}">${groups.map(g => `<section data-key="${esc(g.sport)}"><div class="sph">${sportIcon(g.sport)}<h2>${esc(g.sport)}</h2><span>${g.count}</span></div>
       ${g.leagues.map(l => `<div class="league" data-key="${esc(l.league)}"><small>${esc(l.league)}</small>${l.events.map(card).join('')}</div>`).join('')}</section>`).join('')}</div>`;
 }
-const slipCap = chev => `<b class="n">${S.bets.length}</b><span class="t">Bet Slip</span><span class="s">${money(totalStake())} · Returns ${money(totalReturns())}</span>${chev}`;
+const slipCap = chev => `<b class="n">${S.bets.length}</b><span class="t">Bet slip</span><span class="s">${money(totalStake())} · Returns ${money(totalReturns())}</span>${chev}`;
 function renderSlipBar(){
   const el = $('#slipbar'), on = slipBarVisible();
   el.classList.toggle('on', on); el.inert = !on;
@@ -515,6 +678,7 @@ function slipRow(b){
   const slider = b.outcome ? '' : `<div class="stake"><input type="range" min="0.05" max="1" step="0.05" value="${b.stake}" data-id="${esc(b.id)}" aria-label="Stake for ${esc(b.selection)}" style="--v:${(b.stake - .05) / .95 * 100}%" ${S.simulating ? 'disabled' : ''}><output>${money(b.stake)}</output></div>`;
   return `<div class="slip-row ${b.outcome ? (b.outcome.won ? 'won' : 'lost') : ''}" data-key="${esc(b.id)}"><div class="t"><div class="m"><b>${esc(b.selection)}</b><span>${esc(b.match)}</span></div>${right}</div>${slider}</div>`;
 }
+SLIDES.slip = () => runSimulation();
 function sheetSlip(){
   const empty = !S.bets.length;
   const list = empty ? `<div class="slip-empty">${I.docsrch}<b>Your slip is empty</b><p>Tap any price on the board to add it.</p></div>`
@@ -527,11 +691,17 @@ function sheetSlip(){
   return `<button class="slipcap" data-act="close" data-grab aria-label="Close bet slip">${slipCap(I.chevD)}</button>
     <div class="sheet-body slip-list" data-key="list">${list}</div>
     <div class="place" data-key="place"><div class="tot"><span>Total stake</span><b>${money(totalStake())}</b></div>
-      <button class="go squish" data-act="place" ${S.simulating || (empty && !S.settled) ? 'disabled' : ''}>${label}</button>${foot}</div>`;
+      ${faultHTML()}${S.simulating || S.settled || empty ? `<button class="go squish" data-key="go" data-act="place" ${S.simulating || (empty && !S.settled) ? 'disabled' : ''}>${label}</button>`
+        : slideHTML('slip', `Slide to place · ${money(totalStake())}`)}${foot}</div>`;
 }
 
 /* ===== Fixtures: the run-in map ===== */
 const MAP = { sp: 220, pb: 152, pt: 84, amp: 25 };
+/* Larger text needs more room between fixtures, and a straighter path so names stay on screen. */
+function sizeMap(){
+  const k = Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 17);
+  Object.assign(MAP, { sp: 220 + 130 * (k - 1), pb: 152 + 90 * (k - 1), amp: Math.max(0, 25 - 20 * (k - 1)) });
+}
 function mapNode(pt){
   const r = pt.row, people = [...new Set(r.bets.map(b => b.who))].slice(0, 5), isNext = pt.i === 0, party = S.parties[r.id], open = S.expanded === r.id, RING = 46;
   const avs = people.map((w, k) => {
@@ -568,20 +738,22 @@ function mapExpanded(rows){
     : `<button class="outline wide" data-act="organise" data-id="${esc(r.id)}">Organise watch party</button>`;
   const bets = r.bets.length ? `<div class="mxbets">${r.bets.map(b => { const on = isPlaced(b.matchId, b.selection);
     return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)} · ${esc(b.selection)}</b><span>${esc(b.line)}</span></div>
-      <b class="good" style="font-size:11px">${frac(b.odds)}</b><button class="mini ${on ? 'done' : ''}" data-act="copy" data-i="${b.idx}">${on ? 'Copied' : 'Copy'}</button></div>`; }).join('')}</div>` : `<p class="sec" style="font-size:12px">No bets from your friends yet</p>`;
+      <b class="good" style="font-size:.6471rem">${frac(b.odds)}</b><button class="mini ${on ? 'done' : ''}" data-act="copy" data-i="${b.idx}">${on ? 'Copied' : 'Copy'}</button></div>`; }).join('')}</div>` : `<p class="sec" style="font-size:.7059rem">No bets from your friends yet</p>`;
   return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
     <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${partyHTML}${bets}
     <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
     <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
 }
 function pageFixtures(){
+  sizeMap();
   const rows = clusters(), n = rows.length, mapH = MAP.pb + MAP.pt + Math.max(0, n - 1) * MAP.sp;
   const pts = rows.map((r, i) => ({ x: 50 + MAP.amp * Math.sin(i * 1.05 + .5), y: mapH - MAP.pb - i * MAP.sp, row: r, i }));
   let d = ''; pts.forEach((pt, i) => { if (!i){ d += `M ${pt.x} ${pt.y}`; return; } const pv = pts[i - 1], k = MAP.sp * .45; d += ` C ${pv.x} ${pv.y - k}, ${pt.x} ${pt.y + k}, ${pt.x} ${pt.y}`; });
-  return `<div class="vscroll" id="fixscroll" style="flex:1"><div class="map" style="height:${mapH}px">
+  const open = mapExpanded(rows);
+  return `<div class="vscroll" id="fixscroll" style="flex:1" ${open ? 'inert' : ''}><div class="map" style="height:${mapH}px">
       <svg viewBox="0 0 100 ${mapH}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="t1"/><path d="${d}" class="t2"/></svg>
       ${mapRules(pts, mapH)}${pts.map(mapNode).join('')}</div>
-      <p class="hint">${I.pluscirc}Add a custom bet to create a private event</p></div>${mapExpanded(rows)}`;
+      <button class="hint" data-act="custombet">${I.pluscirc}Add a custom bet to create a private event</button></div>${open}`;
 }
 let anchored = false;
 function anchorMap(){
@@ -606,10 +778,10 @@ function renderFriends(){
         <small class="ter">${esc(last ? last.t : '')}</small>${I.chevR}</button>`; }).join('')}</div></div>`);
 }
 
-const TABS = ['For You', 'Betslip', 'Fixtures', 'Friends'];
+const TABS = [['For You', svg(SYM['For You'])], ['Sports', I.ticket], ['Fixtures', I.cal], ['Friends', GI.friends]];
 function renderBar(){
-  const t = i => `<button class="tab" role="tab" data-act="tab" data-i="${i}" aria-selected="${S.page === i}"><span>${TABS[i]}</span></button>`;
-  morph($('#bar'), `<div class="row" role="tablist">${t(0)}${t(1)}<button class="plus squish" data-act="newbet" aria-label="Create group bet"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`);
+  const t = i => `<button class="tab" data-act="tab" data-i="${i}" ${S.page === i ? 'aria-current="page"' : ''}><span>${TABS[i][1]}${TABS[i][0]}</span></button>`;
+  morph($('#bar'), `<div class="row">${t(0)}${t(1)}<button class="plus squish" data-act="newbet" aria-label="Create group bet"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`);
 }
 function goPage(i){
   S.page = i;
@@ -676,28 +848,28 @@ function sheetAccount(){
   const hist = S.history.slice(0, 30).map(h => `<div class="rw hist"><div class="grow"><b>${esc(h.label)}</b><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.type)} · ${esc(h.match)}</span></div>
     <div class="r"><b class="${h.won ? 'good' : 'bad'}">${h.won ? '+' + money(h.returns) : '-' + money(h.stake)}</b><span>${frac(h.odds)}</span></div></div>`).join('');
   const sw = S.sweeps.map(s => { const me = s.entrants.find(e => e.who === 'You');
-    return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><b style="font-size:13px;color:var(--brand-text)">${money(sweepPot(s))}</b></div>
+    return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:.8235rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><b style="font-size:.7647rem;color:var(--brand-text)">${money(sweepPot(s))}</b></div>
     <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${me ? `<small class="good" style="font-weight:700;display:flex;gap:4px;align-items:center">${I.seal}You're in${me.pick ? ' — ' + esc(me.pick) : ''}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`; }).join('');
   const prof = pl(), won = S.history.filter(h => h.won).length;
   const seg = ['system', 'light', 'dark'].map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('');
-  return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', '#A6BE47', 54)}<div><b style="font-size:17px">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
-    ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div><div style="font-size:12px;font-weight:700;margin-top:4px" class="${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
+  return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', '#A6BE47', 54)}<div><b style="font-size:1rem">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
+    ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div><div style="font-size:.7059rem;font-weight:700;margin-top:4px" class="${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
     ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round(won / S.history.length * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
     ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
     ${formSec('Group bets', sw)}
-    ${formSec('Bet history', (S.history.length ? '' : `<div class="rw ter" style="font-size:13px">No bets yet</div>`) + hist + `<button class="rw destr" data-act="reset" style="font-size:17px">Reset demo</button>`)}`;
+    ${formSec('Bet history', (S.history.length ? '' : `<div class="rw ter" style="font-size:.7647rem">No bets yet</div>`) + hist + `<button class="rw destr" data-act="reset" style="font-size:1rem">Reset demo</button>`)}`;
 }
 function sheetSweep(id){
   const s = S.sweeps.find(x => x.id === id); if (!s) return '';
   const me = s.entrants.find(e => e.who === 'You'), drawn = s.status === 'drawn';
-  const runners = drawn ? `<div class="rw" style="font-size:13px;font-weight:700"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
-    : me ? `<div class="rw good" style="font-size:13px;font-weight:700">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span style="color:var(--brand-text)">Draw it</span></button>`
+  const runners = drawn ? `<div class="rw" style="font-size:.7647rem;font-weight:700"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
+    : me ? `<div class="rw good" style="font-size:.7647rem;font-weight:700">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span style="color:var(--brand-text)">Draw it</span></button>`
     : s.runners.map(r => `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`).join('')
       + `<button class="rw" data-act="join" data-id="${id}"><span style="color:var(--brand-text)">Join · £1, draw at random</span></button>`;
   return `${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', cap(s.status)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
     ${s.video ? formSec('Clip', `<video src="${s.video}" controls playsinline style="display:block;width:100%;height:190px;background:#000"></video>`) : ''}
     ${formSec('Runners', runners, s.custom ? 'Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.' : '')}
-    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="val" style="font-size:13px">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
+    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="val" style="font-size:.7647rem">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
     ${formSec('', `<button class="rw" data-act="sweepchat" data-id="${id}"><span style="color:var(--brand-text)">Group chat</span></button>`)}`;
 }
 function sheetNewBet(){
@@ -706,19 +878,19 @@ function sheetNewBet(){
     ? `<div class="rw"><input type="text" data-in="question" placeholder="Your question" value="${esc(n.question)}" autocomplete="off"></div>
        <div class="rw"><input type="text" data-in="draftResp" placeholder="Answer option" value="${esc(n.draftResp)}" autocomplete="off"><button class="lnk" data-act="addresp">Add</button></div>
        ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}
-       <div class="rw" style="font-size:11px;color:var(--label2)">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
+       <div class="rw" style="font-size:.6471rem;color:var(--label2)">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
     : `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.event)}</span>${I.updown}<select data-in="event" aria-label="Event">${D.sweepEvents.map((e, i) => `<option value="${i}" ${i === n.event ? 'selected' : ''}>${esc(e.event)}</option>`).join('')}</select></label>
-       <div class="rw" style="font-size:11px;color:var(--label2)">Runners: ${esc(ev.runners.join(' · '))}</div>`;
+       <div class="rw" style="font-size:.6471rem;color:var(--label2)">Runners: ${esc(ev.runners.join(' · '))}</div>`;
   const clip = n.video
-    ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:14px">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:20px" aria-label="Remove video">${I.xfill}</button></div>`
-    : `<label class="rw pick"><span style="color:var(--brand-text);font-size:20px">${I.video}</span><span>Attach video</span><input type="file" accept="video/*" data-video aria-label="Attach video"></label>`;
+    ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:.8235rem">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:1.1765rem" aria-label="Remove video">${I.xfill}</button></div>`
+    : `<label class="rw pick"><span style="color:var(--brand-text);font-size:1.1765rem">${I.video}</span><span>Attach video</span><input type="file" accept="video/*" data-video aria-label="Attach video"></label>`;
   return `${formSec('Name', `<div class="rw"><input type="text" data-in="name" placeholder="e.g. Office sweep" value="${esc(n.name)}" autocomplete="off"></div>`)}
     ${formSec('Question', `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}`)}
     ${formSec('Clip', clip, 'Attach a video — the shout, the celebration, the reason you think this is a lock.')}
-    ${formSec('Invite friends', D.allFriends.map(f => `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span style="font-size:22px;color:${n.invited.has(f) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`).join('')
+    ${formSec('Invite friends', D.allFriends.map(f => `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span style="font-size:1.2941rem;color:${n.invited.has(f) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`).join('')
       + `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>`
-      + (n.phoneErr ? `<div class="rw bad" style="font-size:12px" role="alert">${esc(n.phoneErr)}</div>` : '')
-      + n.phones.map((p, i) => `<div class="rw" style="font-size:13px">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:20px" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`).join(''),
+      + (n.phoneErr ? `<div class="rw bad" style="font-size:.7059rem" role="alert">${esc(n.phoneErr)}</div>` : '')
+      + n.phones.map((p, i) => `<div class="rw" style="font-size:.7647rem">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:1.1765rem" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`).join(''),
       'Invited by text · not in the pot until they join.')}
     ${formSec('', `<button class="rw cta" data-act="create">Create group bet · £1</button>`, '£1 flat entry · the whole pot goes to the winner · 0% fees.')}`;
 }
@@ -727,8 +899,9 @@ function sheetShare(){
     <div class="shgrid">${S.convos.map(c => `<button data-act="shareto" data-id="${esc(c.id)}">${convoAvatar(c)}<span>${esc(c.who.length > 14 ? c.who.slice(0, 13) + '…' : c.who)}</span></button>`).join('')}</div>`;
 }
 const SHEETS = {
-  account: { title: 'Account', left: 'Back', label: 'Account', body: sheetAccount },
-  newbet:  { title: 'New group bet', left: 'Cancel', label: 'New group bet', body: sheetNewBet },
+  account: { title: 'Account', right: 'Done', label: 'Account', body: sheetAccount },
+  newbet:  { title: 'New group bet', left: 'Cancel', label: 'New group bet', body: sheetNewBet, discard: 'Discard this group bet?',
+    dirty: () => { const n = S.newBet; return !!n && !!(n.name.trim() || n.question.trim() || n.draftResp.trim() || n.responses.length || n.invited.size || n.phones.length || n.draftPhone.trim() || n.video); } },
   share:   { title: 'Send to', right: 'Done', label: 'Share bet', cls: 'half', body: sheetShare },
   odds:    { title: 'Odds history', right: 'Done', label: 'Odds history', cls: 'half', body: sheetOdds },
   slip:    { label: 'Bet slip', cls: 'slip' }
@@ -739,7 +912,7 @@ function sheetShell(){
   const sub = sh.nav[0];
   const pushed = sub ? `<div class="push sheet-pushed" data-key="push"><div class="nav"><button class="nb l" data-act="subback">${I.chevL}${cfg.title}</button><h2>${esc(S.sweeps.find(s => s.id === sub)?.name || '')}</h2><span></span></div><div class="sheet-body">${sheetSweep(sub)}</div></div>` : '';
   return `<div class="nav" data-grab data-key="nav"><span class="l">${cfg.left ? `<button class="nb" data-act="close">${cfg.left}</button>` : ''}</span><h2>${cfg.title}</h2><span class="r">${cfg.right ? `<button class="nb b" data-act="close">${cfg.right}</button>` : ''}</span></div>
-    <div class="sheet-body" data-key="main">${cfg.body()}</div>${pushed}`;
+    <div class="sheet-body" data-key="main">${cfg.body()}</div>${faultHTML()}${pushed}`;
 }
 function renderSheet(){
   const host = $('#sheets');
@@ -757,9 +930,17 @@ function renderSheet(){
 }
 function openSheet(type){
   if (type === 'newbet') S.newBet = newDraft();
-  S.sheet = { type, nav: [] };
+  S.sheet = { type, nav: [] }; S.fault = '';
   const host = $('#sheets'); host.dataset.closing = ''; host.textContent = ''; renderSheet();
 }
+/* Closing by hand. Asks first when something has been written and not sent. */
+async function dismissSheet(){
+  const cfg = S.sheet && SHEETS[S.sheet.type];
+  if (cfg?.dirty?.() && !await ask({ title: cfg.discard, action: 'Discard', cancel: 'Keep editing', destructive: true })) return;
+  closeSheet();
+}
+document.addEventListener('click', e => { if (S.fault && e.target.closest('#sheets button')) S.fault = ''; }, true);
+document.addEventListener('input', e => { if (S.fault && e.target.closest('#sheets')){ S.fault = ''; $$('#sheets .fault').forEach(p => p.remove()); } });
 function closeSheet(){
   const host = $('#sheets'), sheet = $('.sheet', host); if (!sheet) return;
   host.dataset.closing = '1'; sheet.style.removeProperty('--drag'); sheet.classList.remove('in', 'dragging'); $('.scrim', host).classList.remove('in');
@@ -780,7 +961,7 @@ function shareBet(data){ S.share = data; openSheet('share'); }
     const d = Math.max(0, (e.clientY - y0) / scaleNow);
     if (d > 6){ dragged = true; sheet.classList.add('dragging'); sheet.style.setProperty('--drag', d + 'px'); }
   });
-  const end = e => { if (y0 == null) return; const d = (e.clientY - y0) / scaleNow; y0 = null; sheet.classList.remove('dragging'); if (d > 110) closeSheet(); else sheet.style.setProperty('--drag', '0px'); };
+  const end = e => { if (y0 == null) return; const d = (e.clientY - y0) / scaleNow; y0 = null; sheet.classList.remove('dragging'); sheet.style.setProperty('--drag', d > 110 && !SHEETS[S.sheet?.type]?.dirty?.() ? d + 'px' : '0px'); if (d > 110) dismissSheet(); };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('click', e => { if (dragged && e.target.closest('[data-grab]')){ e.stopPropagation(); dragged = false; } }, true);
 })();
@@ -822,7 +1003,8 @@ document.addEventListener('click', e => {
     case 'place': runSimulation(); break;
     case 'account': openSheet('account'); break;
     case 'newbet': openSheet('newbet'); break;
-    case 'close': closeSheet(); break;
+    case 'custombet': openSheet('newbet'); S.newBet.custom = true; renderSheet(); break;
+    case 'close': dismissSheet(); break;
     case 'sweep': S.sheet.nav = [d.id]; renderSheet(); break;
     case 'subback': { const p = $('.sheet-pushed'); if (p){ p.classList.add('out'); setTimeout(() => { if (S.sheet) S.sheet.nav = []; renderSheet(); }, 280); } } break;
     case 'join': joinSweep(d.id, d.r); renderAll(); break;
@@ -843,8 +1025,8 @@ document.addEventListener('click', e => {
     case 'rmvideo': URL.revokeObjectURL(S.newBet.video.url); S.newBet.video = null; renderSheet(); break;
     case 'addresp': {
       const n = S.newBet, v = n.draftResp.replace(/\s+/g, ' ').trim(); if (!v) break;
-      if (n.responses.some(r => r.toLowerCase() === v.toLowerCase())){ toast('Already added'); break; }
-      if (n.responses.length >= 8){ toast('Eight answers max'); break; }
+      if (n.responses.some(r => r.toLowerCase() === v.toLowerCase())){ fault('Already added'); break; }
+      if (n.responses.length >= 8){ fault('Eight answers max'); break; }
       n.responses.push(v); n.draftResp = ''; const i = $('[data-in=draftResp]'); if (i) i.value = ''; renderSheet(); } break;
     case 'rmresp': S.newBet.responses.splice(+d.i, 1); renderSheet(); break;
     case 'addphone': {
@@ -878,7 +1060,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){
-    if (H2H.picker) H2H.cancel(); else if (S.sheet) closeSheet(); else if (H2H.open) H2H.close();
+    if (H2H.picker) H2H.cancel(); else if (S.sheet) dismissSheet(); else if (H2H.open) H2H.close();
     else if (S.expanded){ S.expanded = null; renderAll(); } else if (S.thread) closeThread();
   }
   if (e.key === 'Enter' && e.target.matches?.('[data-in=draftResp]')){ e.preventDefault(); $('[data-act=addresp]')?.click(); }
@@ -889,7 +1071,7 @@ document.addEventListener('keydown', e => {
 let scaleNow = 1;
 function fit(){
   const dev = $('#device'), box = $('#fit');
-  if (matchMedia('(max-width:520px),(max-height:620px)').matches){ scaleNow = 1; box.style.width = box.style.height = ''; dev.style.transform = ''; return; }
+  if (document.body.classList.contains('app') || matchMedia('(max-width:520px),(max-height:620px)').matches){ scaleNow = 1; box.style.width = box.style.height = ''; dev.style.transform = ''; return; }
   const s = Math.min(1, (innerHeight - 56) / 852, (innerWidth - 56) / 393); scaleNow = s;
   box.style.width = 393 * s + 'px'; box.style.height = 852 * s + 'px'; dev.style.transform = `scale(${s})`;
 }
@@ -958,7 +1140,7 @@ const grainSVG = f => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns=
   blobCtx = $('#blob').getContext('2d'); img = blobCtx.createImageData(W, H);
   feedPager = new Pager($('#feed'), { wraps: true, onIndex: () => onFeedIndex() });
   friendPager = new Pager($('#fr-feed'));
-  rebuildFeed(); fit(); $$('.page').forEach((p, n) => p.inert = n !== 0); renderAll(); anchorMap();
+  rebuildFeed(); fit(); $$('.page').forEach((p, n) => p.inert = n !== 0); renderAll(); anchorMap(); useLayers();
   $('#grain').style.backgroundImage = grainSVG(1.2);
   if (reduceMotion) setInterval(() => paintBlob(performance.now()), 1000); else requestAnimationFrame(loop);
   /* Friends carousel moves itself along while it is the page on screen. */

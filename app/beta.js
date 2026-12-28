@@ -7,8 +7,9 @@
   const error = gate.querySelector('[role=alert]');
   let me = null, bets = [], email = '', slipKey = null, social = null;
 
+  const splash = document.getElementById('splash');
   function show(step){
-    gate.hidden = false;
+    splash.hidden = true; gate.hidden = false;
     gate.querySelectorAll('form').forEach(f => f.hidden = f.dataset.step !== step);
     $f(step)?.querySelector('input')?.focus();
   }
@@ -62,7 +63,7 @@
 
   async function load(){
     for (const name of ['data', 'rules', 'games', 'main', 'server-games', 'server-social', 'stories', 'server-groups', 'foryou', 'invites', 'safer']) await new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = `../app/${name}.js?v=25`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
+      const s = document.createElement('script'); s.src = `../app/${name}.js?v=26`; s.onload = ok; s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
       document.body.appendChild(s);
     });
   }
@@ -97,7 +98,7 @@
     let blob = null;
     const draw = url => {
       preview.innerHTML = url ? `<img class="av" src="${url}" width="132" height="132" alt="Your photo">`
-        : `<span class="av" style="width:132px;height:132px;font-size:52px;background:#A6BE47">${me.display_name[0].replace(/[<&]/, '')}</span>`;
+        : `<span class="av ini" style="width:132px;height:132px;font-size:52px">${me.display_name[0].replace(/[<&]/, '')}</span>`;
       preview.className = form.elements.frame.checked ? 'framed' : '';
       preview.style.cssText = 'width:144px;height:144px;display:inline-grid;place-items:center';
     };
@@ -147,14 +148,21 @@
     faceList = await rpc('faces').catch(() => []);
     let asked; try { asked = localStorage.getItem('prpht-photo-asked'); } catch {}
     if (faceList.length && !mine().photo && !asked) await photoStep();
-    gate.hidden = true;
-    document.querySelector('.stage').hidden = false;
+    // the splash covers the app until there is something real to show
+    const stage = document.querySelector('.stage');
+    gate.hidden = true; splash.hidden = false; stage.hidden = false;
+    try { await start(); }
+    catch (e){ stage.hidden = true; gate.hidden = false; throw e; }
+    finally { splash.hidden = true; }
+  }
+  async function start(){
     await load();
+    S.me = me.display_name;
     useRealBoard();
     const resume = useServerGames(rpc);
     social = useServerSocial(rpc, refresh);
     const groups = useServerGroups(rpc, get, async () => { await refresh(); renderBalances(); });
-    await refresh().catch(e => toast(e.message));
+    await refresh().catch(e => fault(e.message));
     await loadBoard().catch(e => toast(e.message));
     SHEETS.account.body = accountSheet;   // replaces the demo's account page
     await useSaferPlay(rpc).catch(e => toast(e.message));
@@ -175,7 +183,7 @@
     S.balance = me.balance / 100;
   }
 
-  /* The betslip page shows real fixtures: the demo's board code, fed from the database. */
+  /* The Sports page shows real fixtures: the demo's board code, fed from the database. */
   const when = iso => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   let events = {};
   async function loadBoard(){
@@ -208,7 +216,7 @@
     const demoPlace = placeBet;
     // The demo's other pages still list made-up fixtures, which cannot be bet on here.
     placeBet = (fx, sel) => {
-      if (!events[fx]) return toast('Demo fixture. Real ones are on the Betslip page.');
+      if (!events[fx]) return fault('Betting on that has closed');
       slipKey = null; demoPlace(fx, sel);
       const b = S.bets.find(x => x.matchId === fx); if (b) b.match = events[fx].match;
       renderAll();
@@ -228,7 +236,7 @@
       slipKey = null; S.simulating = false; S.bets = []; closeSheet(); toast('Bets placed');
       await refresh();
     } catch (e){
-      S.simulating = false; toast(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+      S.simulating = false; fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
       if (/price|closed|offered/.test(e.message)) await loadBoard().catch(() => {});
     }
     renderAll();
@@ -251,14 +259,14 @@
     const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-beta="${act}">${label}</button>`;
     const betRows = bets.map(b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span style="display:block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + money(b.payout / 100) : money(b.stake / 100)}</b><span>${cap(b.status)}</span></div></div>`).join('');
-    return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${avatar('You', 60)}<div><b style="font-size:17px">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
+    return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${avatar('You', 60)}<div><b style="font-size:1rem">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${faceList.length ? formSec('Profile picture', `<label class="rw pick"><span style="color:var(--brand-text)">${mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>`
         + (mine().photo ? btn('nophoto', 'Remove photo', 'destr') : '')
         + `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-beta="frame" aria-label="Founding tester frame"></button></div>`) : ''}
       ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` + (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
         'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games, head to head and group bets are saved to your account. Messages are not end-to-end encrypted, and reported ones are read by an admin.')}
       ${recordSection()}
-      ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:13px">No bets yet</div>')}
+      ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:.7647rem">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${window.Install?.section() || ''}
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
@@ -271,7 +279,7 @@
     async frame(){ await rpc('set_frame', { p_show: !mine().frame }); await applyFaces(); renderAll(); },
     async admin(){ location.href = 'admin.html'; },
     async refill(){ await rpc('refill'); await refresh(); renderAll(); },
-    async invite(){ const code = await rpc('create_invite'); prompt('Invite code. Each one works once.', code); },
+    async invite(){ const code = await rpc('create_invite'); if (await ask({ title: 'Invite code', text: 'Each one works once.', action: 'Copy', cancel: 'Done', input: { label: 'Invite code', value: code, readonly: true, rows: 1 } })) navigator.clipboard.writeText(code).then(() => toast('Code copied'), () => fault('Could not copy')); },
     async export(){
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('export_me'), null, 2)], { type: 'application/json' }));
@@ -279,21 +287,21 @@
     },
     async signout(){ await social?.signOut().catch(() => {}); try { await call('/auth/v1/logout?scope=global', {}, await token()); } catch {} save(null); location.reload(); },
     async delete(){
-      if (!confirm('Delete your account? This removes your sign-in and profile and cannot be undone.')) return;
+      if (!await ask({ title: 'Delete your account?', text: 'This removes your sign-in and profile and cannot be undone.', action: 'Delete account', destructive: true })) return;
       await rpc('delete_me'); save(null); location.reload();
     }
   };
   document.addEventListener('change', async e => {
     if (!e.target.matches?.('[data-beta-photo]') || !e.target.files[0]) return;
     try { await savePhoto(await square(e.target.files[0])); await applyFaces(); renderAll(); toast('Photo saved'); }
-    catch (err){ toast(err.message); }
+    catch (err){ fault(cap(err.message)); }
   });
   // Fresh balance and results whenever the account page is opened or the app is returned to
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me && gate.hidden) refresh().then(applyFaces).then(loadBoard).catch(() => {}); });
   document.addEventListener('click', e => {
     if (me && gate.hidden && e.target.closest('[data-act="account"]')) refresh().then(renderAll).catch(() => {});
     const b = e.target.closest('[data-beta]');
-    if (b) actions[b.dataset.beta]().catch(err => toast(err.message));
+    if (b) actions[b.dataset.beta]().catch(err => fault(cap(err.message)));
   });
 
   (async () => {

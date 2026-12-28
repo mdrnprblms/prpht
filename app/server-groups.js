@@ -11,7 +11,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   let off = new Set();                               // sports switched off on the fixtures page; none to begin with
   try { off = new Set(JSON.parse(localStorage.getItem('prpht-sports-off') || '[]')); } catch {}
   const clips = new Map();                          // storage path -> signed address
-  const say = e => toast(e instanceof TypeError ? 'No connection. Try again.' : /insufficient/.test(e.message) ? 'Not enough balance' : cap(e.message));
+  const say = e => fault(e instanceof TypeError ? 'No connection. Try again.' : /insufficient/.test(e.message) ? 'Not enough balance' : cap(e.message));
   const gbp = pence => money(pence / 100);
   const friends = () => H2H.friends();
 
@@ -39,18 +39,9 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       going: p.me_going ? ['You', ...p.going.slice(1)] : p.going };
   }
 
-  /* Demo pictures until people can add their own: a matching name keeps its own, others are dealt one. */
-  const PICS = ['dee', 'marcus', 'priya', 'simon'];
-  function standIns(names){
-    for (const name of names){
-      const k = name.toLowerCase();
-      PHOTOS[k] ||= PICS.includes(k) ? k : PICS[[...k].reduce((n, c) => n + c.charCodeAt(0), 0) % PICS.length];
-    }
-  }
   async function update(){
     const [g, f] = await Promise.all([rpc('my_groups'), rpc('friends_bets'), stories.load(rpc)]);
     friendBets = f.bets; hideBets = f.hidden;
-    standIns([...friends().map(p => p.name), ...f.bets.map(b => b.name)]);
     // keep the chat already loaded for the page that is open
     views = g.sweeps.map(v => String(v.id) === viewing ? view(viewing) || v : v);
     parties = g.parties.map(p => p.id === partyId ? parties.find(x => x.id === partyId) || p : p);
@@ -103,7 +94,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     : v.status === 'refunded' ? 'Called off. Stakes returned'
     : v.status === 'proposed' ? (v.joined && !v.hosting && v.voted == null ? 'Your call on the result' : 'Waiting for agreement')
     : v.closed ? 'Waiting for the result' : v.joined ? 'You are in' : 'You are invited';
-  const row = (act, id, title, sub, right) => `<button class="convo" data-key="g${act}${id}" data-grp="${act}" data-id="${id}">${disc(esc(title.slice(0, 1).toUpperCase()), '#A6BE47', 44)}<div class="m"><b>${esc(title)}</b><span>${esc(sub)}</span></div><small class="ter">${right}</small>${I.chevR}</button>`;
+  const row = (act, id, title, sub, right) => `<button class="convo" data-key="g${act}${id}" data-grp="${act}" data-id="${id}">${initial(title, 44)}<div class="m"><b>${esc(title)}</b><span>${esc(sub)}</span></div><small class="ter">${right}</small>${I.chevR}</button>`;
   groupsHTML = () => {
     const open = v => v.status === 'open' || v.status === 'proposed';
     const list = [...views].sort((a, b) => open(b) - open(a) || b.id - a.id).slice(0, 12);
@@ -116,7 +107,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
 
   /* ---- The group bet page ---- */
   const action = (grp, label, value = '', cls = '') => `<button class="rw ${cls}" data-grp="${grp}" data-v="${esc(value)}"><span ${cls ? '' : 'style="color:var(--brand-text)"'}>${label}</span></button>`;
-  const note = (text, cls = '') => `<div class="rw ${cls}" style="font-size:13px;font-weight:700">${esc(text)}</div>`;
+  const note = (text, cls = '') => `<div class="rw ${cls}" style="font-size:.7647rem;font-weight:700">${esc(text)}</div>`;
 
   sheetSweep = id => {
     const v = view(id); if (!v) return '';
@@ -143,7 +134,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
         + (v.starts ? kv('Entries close', KICK.label(v.starts)) : ''), 'Every £1 goes into the pot and the pot is shared by whoever picked the result. prpht takes nothing. If nobody is right, everyone is refunded.')
       + (clip ? formSec('Clip', `<video src="${esc(clip)}" controls playsinline preload="metadata" style="display:block;width:100%;height:190px;background:#000"></video>`, 'Seen only by people in this bet. Deleted after 30 days.') : '')
       + answers + propose
-      + formSec(`Entrants (${v.entrants.length})`, v.entrants.map(e => `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === uid ? 'You' : e.name)}</span><span class="val" style="font-size:13px">${esc(e.pick)}${e.won ? ' · ' + gbp(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`).join(''))
+      + formSec(`Entrants (${v.entrants.length})`, v.entrants.map(e => `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === uid ? 'You' : e.name)}</span><span class="val" style="font-size:.7647rem">${esc(e.pick)}${e.won ? ' · ' + gbp(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`).join(''))
       + (v.joined ? formSec('', action('storysweep', 'Add to your story', v.id) + action('chat', `Group chat${v.chat.length ? ` (${v.chat.length})` : ''}`)) : '')
       + ask
       + (v.hosting && v.status === 'open' && !v.closed ? formSec('', action('cancel', 'Call it off and refund everyone', '', 'destr')) : '');
@@ -154,9 +145,9 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   const chatMessages = () => chat.kind === 'sweep' ? view(chat.id)?.chat || [] : parties.find(p => p.id === +chat.id)?.chat || [];
   function chatBody(){
     const list = chatMessages().map(m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
-      <button class="tb" style="text-align:left;${m.mine ? 'background:#A6BE47d9' : ''}" ${m.deleted ? 'disabled' : `data-grp="${m.mine ? 'unsay' : 'report'}" data-v="${m.id}" title="${m.mine ? 'Delete' : 'Report'}"`}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</button></div></div>`).join('');
+      <div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`).join('');
     return `<div style="padding:8px 16px"><button class="lnk" data-grp="${chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${chat.id}">Back</button></div>
-      <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px;min-height:520px">${list || '<p class="sec" style="font-size:13px">No messages yet</p>'}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px;min-height:520px">${list || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
       <div class="composer" data-key="gcomposer" style="position:sticky;bottom:0"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div>`;
   }
   SHEETS.chat = { title: 'Group chat', right: 'Done', label: 'Group chat', body: chatBody };
@@ -172,16 +163,16 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
          <div class="rw"><input type="text" data-in="draftResp" maxlength="60" placeholder="Answer option" value="${esc(n.draftResp)}" autocomplete="off"><button class="lnk" data-act="addresp">Add</button></div>
          ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}`
       : ev ? `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.match)}</span>${I.updown}<select data-in="eventId" aria-label="Event">${fixtures.map(f => `<option value="${esc(f.id)}" ${f.id === n.eventId ? 'selected' : ''}>${esc(f.match)} · ${esc(KICK.label(f.time))}</option>`).join('')}</select></label>`
-      : `<div class="rw ter" style="font-size:13px">No upcoming fixtures. Ask your own question.</div>`;
+      : `<div class="rw ter" style="font-size:.7647rem">No upcoming fixtures. Ask your own question.</div>`;
     const mine = answers.includes(n.pick) ? n.pick : '';
     const pick = answers.length ? `<label class="rw pick"><span>Your pick</span><span class="grow"></span><span class="val">${esc(mine || 'Draw it for me')}</span>${I.updown}<select data-in="pick" aria-label="Your pick"><option value="">Draw it for me</option>${answers.map(a => `<option ${a === mine ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>` : '';
     const video = n.video
-      ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:14px">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:20px" aria-label="Remove video">${I.xfill}</button></div>`
-      : `<label class="rw pick"><span style="color:var(--brand-text);font-size:20px">${I.video}</span><span>Attach video</span><input type="file" accept="video/mp4,video/quicktime,video/webm" data-video aria-label="Attach video"></label>`;
-    const invite = friends().map(f => `<button class="rw" data-act="invite" data-who="${f.id}" aria-pressed="${n.invited.has(f.id)}">${avatar(f.name, 30)}<span class="grow">${esc(f.name)}</span><span style="font-size:22px;color:${n.invited.has(f.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f.id) ? I.chkfill : I.circle}</span></button>`).join('')
+      ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:.8235rem">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:1.1765rem" aria-label="Remove video">${I.xfill}</button></div>`
+      : `<label class="rw pick"><span style="color:var(--brand-text);font-size:1.1765rem">${I.video}</span><span>Attach video</span><input type="file" accept="video/mp4,video/quicktime,video/webm" data-video aria-label="Attach video"></label>`;
+    const invite = friends().map(f => `<button class="rw" data-act="invite" data-who="${f.id}" aria-pressed="${n.invited.has(f.id)}">${avatar(f.name, 30)}<span class="grow">${esc(f.name)}</span><span style="font-size:1.2941rem;color:${n.invited.has(f.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f.id) ? I.chkfill : I.circle}</span></button>`).join('')
       + `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>`
-      + (n.phoneErr ? `<div class="rw bad" style="font-size:12px" role="alert">${esc(n.phoneErr)}</div>` : '')
-      + n.phones.map((p, i) => `<div class="rw" style="font-size:13px">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:20px" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`).join('');
+      + (n.phoneErr ? `<div class="rw bad" style="font-size:.7059rem" role="alert">${esc(n.phoneErr)}</div>` : '')
+      + n.phones.map((p, i) => `<div class="rw" style="font-size:.7647rem">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:1.1765rem" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`).join('');
     return formSec('Name', `<div class="rw"><input type="text" data-in="name" maxlength="60" placeholder="e.g. Office sweep" value="${esc(n.name)}" autocomplete="off"></div>`)
       + formSec('Question', `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}${pick}`,
         n.custom ? 'You say what happened and the others agree. Without agreement in 48 hours, every £1 is returned.' : 'Settled automatically from the result.')
@@ -193,11 +184,11 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
 
   async function create(){
     const n = S.newBet, custom = n.custom;
-    if (custom && !n.question.trim()) return toast('Write your question first');
-    if (custom && n.responses.length < 2) return toast('Add at least two answers');
-    if (!custom && !n.eventId) return toast('No fixture to bet on');
+    if (custom && !n.question.trim()) return fault('Write your question first');
+    if (custom && n.responses.length < 2) return fault('Add at least two answers');
+    if (!custom && !n.eventId) return fault('No fixture to bet on');
     const file = n.video && n.file;
-    if (file && file.size > 25 * 1024 * 1024) return toast('That video is over 25 MB');
+    if (file && file.size > 25 * 1024 * 1024) return fault('That video is over 25 MB');
     busy = true; renderSheet();
     try {
       if (file && !n.path){
@@ -213,7 +204,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       viewing = String(id); await loadSweep(viewing); await refresh();
       closeSheet(); renderAll(); toast('Group bet created');
       offerSweep(viewing, phones);
-    } catch (e){ say(e); }
+    } catch (e){ busy = false; return say(e); }
     busy = false; renderSheet();
   }
   createGroupBet = () => { if (!busy) create(); return false; };     // the form stays until the server has it
@@ -244,11 +235,11 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       <button class="outline wide" data-grp="sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
   };
   const betsHTML = r => {
-    if (!r.bets.length) return `<p class="sec" style="font-size:12px">No bets from your friends yet</p>`;
+    if (!r.bets.length) return `<p class="sec" style="font-size:.7059rem">No bets from your friends yet</p>`;
     return `<div class="mxbets">${r.bets.map(b => {
       const now = r.info.prices?.[b.selection], on = isPlaced(r.id, b.selection);
       return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
-        <b class="good" style="font-size:11px">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
+        <b class="good" style="font-size:.6471rem">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
     }).join('')}</div>`;
   };
   /* Sport switches along the top of the fixtures page. */
@@ -260,20 +251,24 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online.</p>
     <p class="guide">The buttons at the top choose which sports you see.</p>
     <button class="outline wide" data-grp="gotit">Got it</button></div>`;
-  const header = () => `<div class="fxhead" data-key="head"><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
+  const header = shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
     <img class="logo" src="../logo.svg" alt="prpht"><div class="right">${balance()}${acctBtn()}</div></div>`;
-  const pageBody = () => `<div class="fchips" data-key="filters" role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>`
-    + (clusters().length ? demoFixtures() : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:13px">${friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p></div>`);
-  pageFixtures = () => header() + pageBody() + (guide && !S.expanded ? guideHTML() : '');
+  const pageBody = shut => `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${sports.map(s => chip('sport', s, s, !off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', friendsOnly)}</div>`
+    + (clusters().length ? demoFixtures() : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:.7647rem">${friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p></div>`);
+  // behind an open card nothing else on the page can be reached
+  pageFixtures = () => {
+    const card = guide && !S.expanded, shut = card || pageBody('').includes('mx-card') ? 'inert' : '';
+    return header(shut) + pageBody(shut).replace('id="fixscroll"', card ? 'id="fixscroll" inert' : 'id="fixscroll"') + (card ? guideHTML() : '');
+  };
   const style = document.createElement('style');
   style.textContent = `.fxhead{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;min-height:52px;flex:none}
     .fxhead .logo{position:absolute;left:50%;top:50%;height:20px;transform:translate(-50%,-50%);pointer-events:none}
     .fxhead .right{display:flex;align-items:center;gap:10px}
-    .fxhelp{width:30px;height:30px;border-radius:50%;border:1px solid var(--sep);font-weight:900;color:var(--label2)}
-    .guide{font-size:13px;line-height:1.5;margin:8px 0}
-    .fchips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 12px 8px;flex:none}
-    .fchip{font-size:12px;font-weight:700;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--sep);color:var(--label2)}
-    .fchip[aria-pressed=true]{background:#A6BE47;border-color:#A6BE47;color:#000}`;
+    .fxhelp{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;text-align:center;line-height:1;border-radius:50%;border:1px solid var(--sep);font-weight:900;color:var(--label2)}
+    .guide{font-size:.7647rem;line-height:1.5;margin:8px 0}
+    .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 8px;flex:none}
+    .fchip{font-size:.7059rem;font-weight:700;position:relative;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--sep);color:var(--label2)}
+    .fchip[aria-pressed=true]{background:var(--sage);border-color:var(--accent);color:var(--brand-text)}`;
   document.head.appendChild(style);
   const refilter = () => { S.expanded = null; morph($('#p2'), pageFixtures()); const f = $('#fixscroll'); if (f) f.scrollTop = f.scrollHeight; };
 
@@ -290,10 +285,10 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
       <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
   };
-  SHEETS.organise = { title: 'Watch party', left: 'Cancel', label: 'Watch party', body: () => {
+  SHEETS.organise = { title: 'Watch party', left: 'Cancel', label: 'Watch party', discard: 'Discard this watch party?', dirty: () => !!partyForm?.venue.trim(), body: () => {
     const f = partyForm;
     return formSec('Where', `<div class="rw"><input type="text" data-gin="venue" maxlength="80" placeholder="e.g. mine, the pub, or online" value="${esc(f.venue)}" autocomplete="off"></div>`)
-      + (friends().length ? formSec('Invite', friends().map(p => `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span style="font-size:22px;color:${f.invited.has(p.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`).join('')) : '')
+      + (friends().length ? formSec('Invite', friends().map(p => `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span style="font-size:1.2941rem;color:${f.invited.has(p.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`).join('')) : '')
       + formSec('', `<button class="rw cta" data-grp="makeparty">Create watch party</button>`);
   } };
   SHEETS.party = { title: 'Watch party', right: 'Done', label: 'Watch party', body: () => {
@@ -329,10 +324,10 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
     open: (v, id) => openSweep(id),
     party: (v, id) => openParty(id),
     join: async v => { await money_('sweep_join', { ...bet(), p_pick: v || null }); toast(`You're in · ${view(viewing).pick}`); },
-    propose: async v => { if (confirm(`Propose "${v}" as the result?`)) await money_('sweep_propose', { ...bet(), p_answer: v }); },
+    propose: async v => { if (await ask({ title: `Propose “${v}”?`, text: 'The others then agree or dispute it.', action: 'Propose result' })) await money_('sweep_propose', { ...bet(), p_answer: v }); },
     agree: () => money_('sweep_vote', { ...bet(), p_agree: true }),
-    dispute: async () => { if (confirm('Dispute this result? If enough people do, every £1 is returned.')) await money_('sweep_vote', { ...bet(), p_agree: false }); },
-    cancel: async () => { if (confirm('Call off this group bet and refund everyone?')) await money_('sweep_cancel', bet()); },
+    dispute: async () => { if (await ask({ title: 'Dispute this result?', text: 'If enough people do, every £1 is returned.', action: 'Dispute', destructive: true })) await money_('sweep_vote', { ...bet(), p_agree: false }); },
+    cancel: async () => { if (await ask({ title: 'Call off this group bet?', text: 'Everyone gets their £1 back.', action: 'Call it off', cancel: 'Keep it', destructive: true })) await money_('sweep_cancel', bet()); },
     ask: async v => { await rpc('sweep_invite', { ...bet(), p_friend: v }); toast('Invite sent'); },
     chat: () => {
       chat = S.sheet.type === 'party' ? { kind: 'party', id: partyId } : { kind: 'sweep', id: viewing };
@@ -345,12 +340,13 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       catch (e){ draft = text; if (box) box.value = text; throw e; }
       await refreshChat();
     },
-    unsay: async v => { if (confirm('Delete this message for everyone?')){ await rpc('group_unsay', { p_message: +v }); await refreshChat(); } },
-    report: async v => { const why = prompt('What is wrong? An admin will read this.')?.trim(); if (why){ await rpc('group_report', { p_message: +v, p_reason: why }); toast('Reported'); } },
+    more: async v => { const m = chatMessages().find(x => String(x.id) === v); if (m && await messageMenu(m.body, m.mine)) await actions[m.mine ? 'unsay' : 'report'](v); },
+    unsay: async v => { if (await ask({ title: 'Delete this message?', text: 'It goes for everyone.', action: 'Delete', destructive: true })){ await rpc('group_unsay', { p_message: +v }); await refreshChat(); } },
+    report: async v => { const why = await ask(REPORT); if (why){ await rpc('group_report', { p_message: +v, p_reason: why }); toast('Reported'); } },
     organise: (v, id) => { partyForm = { event: id, venue: '', invited: new Set(friends().map(f => f.id)) }; S.expanded = null; renderAll(); show('organise'); },
     pickguest: v => { partyForm.invited.has(v) ? partyForm.invited.delete(v) : partyForm.invited.add(v); renderSheet(); },
     makeparty: async () => {
-      if (!partyForm.venue.trim()) return toast('Say where first');
+      if (!partyForm.venue.trim()) return fault('Say where first');
       const id = await rpc('party_create', { p_event: partyForm.event, p_venue: partyForm.venue, p_friends: [...partyForm.invited] });
       await update(); redraw(); await openParty(id); toast('Watch party created');
     },
@@ -360,7 +356,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       await update(); if (S.sheet?.type === 'party') await loadParty(p.id); redraw();
     },
     unparty: async () => {
-      if (!confirm('Cancel this watch party?')) return;
+      if (!await ask({ title: 'Cancel this watch party?', action: 'Cancel the party', cancel: 'Keep it', destructive: true })) return;
       await rpc('party_cancel', { p_id: partyId }); closeSheet(); partyId = null; await update(); redraw();
     }
   };
@@ -403,6 +399,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   useServerGroups = (rpc_, get_, refresh_) => {
     rpc = rpc_; get = get_; refresh = refresh_;
     S.sweeps = []; S.parties = {};
+    for (const k in PHOTOS) delete PHOTOS[k];          // the demo's faces; real ones follow, and anyone without one gets an initial
     let ticks = 0;
     setInterval(async () => {
       if (document.hidden || busy) return;

@@ -17,21 +17,21 @@ function useSaferPlay(rpc){
       + formSec('Up or down', row('Last 7 days', net(s.net_7d)) + row('Last 30 days', net(s.net_30d)) + row('All time', net(s.net_all)),
         'Money returned to you, less money staked. Stakes still open count as staked.')
       + formSec('Take a break', pause, 'A pause stops new stakes. It cannot be cancelled early.')
-      + formSec('About', '<a class="rw" href="terms.html">Beta terms</a><a class="rw" href="privacy.html">Privacy notice</a>');
+      + formSec('About', `<a class="rw" href="terms.html"><span class="grow">Beta terms</span><span class="ter">${I.chevR}</span></a><a class="rw" href="privacy.html"><span class="grow">Privacy notice</span><span class="ter">${I.chevR}</span></a>`);
   }
 
   // no room left for the largest stake, £5
   const full = () => s.limit != null && s.staked_today + 500 > s.limit;
   const load = async () => { s = await rpc('safer_play'); };
   const redraw = async () => { await load(); renderAll(); };
-  const say = e => toast(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+  const say = e => fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
 
   const body = SHEETS.account.body;
   SHEETS.account.body = (...args) => body(...args) + section();
 
   async function offer(){
     await load();
-    if (full() && confirm(`You have reached your daily stake limit of ${pounds(s.limit)}. Turn the limit off? You can set one again on your account page.`)){
+    if (full() && await ask({ title: 'Daily stake limit reached', text: `Your limit is ${pounds(s.limit)}. You can turn it off, and set one again on your account page.`, action: 'Turn off the limit', cancel: 'Keep the limit' })){
       await rpc('lift_limit'); await redraw(); toast('Limit off. Try that again.');
     }
   }
@@ -44,13 +44,13 @@ function useSaferPlay(rpc){
     return res;
   };
 
-  document.addEventListener('click', e => {
-    if (e.target.closest('[data-lift]') && confirm('Turn off the daily stake limit?')) rpc('lift_limit').then(redraw).catch(say);
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-lift]') && await ask({ title: 'Turn off the daily stake limit?', action: 'Turn off' })) rpc('lift_limit').then(redraw).catch(say);
     if (e.target.closest('[data-act="account"]')) redraw().catch(() => {});
     const b = e.target.closest('[data-pause]');
     if (!b) return;
     const days = +b.dataset.pause;
-    if (!confirm(`Pause betting for ${days === 1 ? '24 hours' : days + ' days'}? You cannot cancel it early.`)) return;
+    if (!await ask({ title: `Pause betting for ${days === 1 ? '24 hours' : days + ' days'}?`, text: 'You cannot cancel it early.', action: 'Pause betting' })) return;
     rpc('pause_me', { p_days: days }).then(redraw).catch(say);
   });
   document.addEventListener('change', e => {

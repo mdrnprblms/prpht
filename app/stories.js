@@ -1,7 +1,7 @@
 /* Stories: text, photos, bets, watch parties and group bets, seen by friends for 24 hours.
    A friend's open bets show in their story too. */
 function useStories(ctx){
-  let rpc, posted = [], draft = null, story = null, timer = null, busy = false, seen = new Set();
+  let rpc, posted = [], draft = null, story = null, timer = null, left = 0, since = 0, paused = false, busy = false, seen = new Set();
   try { seen = new Set(JSON.parse(localStorage.getItem('prpht-seen') || '[]')); } catch {}
   const urls = new Map();                                 // photo path -> signed address
 
@@ -34,6 +34,7 @@ function useStories(ctx){
   };
 
   /* ---- Viewing ---- */
+  const PAUSE = svg('<path d="M8.500 5v14M15.500 5v14"/>', 3), PLAY = svg('<path d="M8 5l11 7-11 7z"/>');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const layer = document.createElement('div');
   layer.className = 'story'; layer.hidden = true;
@@ -80,11 +81,31 @@ function useStories(ctx){
     const run = !still.matches && !(s.kind === 'photo' && !urls.get(s.photo));
     layer.setAttribute('aria-label', `${name === 'You' ? 'Your' : name + '’s'} story`);
     layer.innerHTML = `<div class="stbars">${list.map((_, k) => `<i class="${k < story.i ? 'done' : k === story.i ? (run ? 'run' : 'done') : ''}"><b></b></i>`).join('')}</div>
-      <div class="sthead">${avatar(name, 32)}<b>${esc(name)}</b><button data-grp="closestory" aria-label="Close">${I.x}</button></div>
+      <div class="sthead">${avatar(name, 32)}<b>${esc(name)}</b>${run ? `<button data-grp="pausestory" aria-label="Pause">${PAUSE}</button>` : ''}<button data-grp="closestory" aria-label="Close">${I.x}</button></div>
       <button class="sttap l" data-grp="prevstory" aria-label="Previous"></button><button class="sttap r" data-grp="nextstory" aria-label="Next"></button>
       <div class="stcard">${body(s)}</div><div class="stfoot">${foot(s)}</div>`;
-    if (run) timer = setTimeout(() => show(story.i + 1), 6000);
+    paused = false; layer.classList.remove('paused'); left = 6000;
+    if (run) play();
   }
+  /* Six seconds each, unless paused with the button or by holding a finger down. */
+  function play(){ since = Date.now(); clearTimeout(timer); timer = setTimeout(() => show(story.i + 1), left); }
+  function pause(on){
+    if (!story || on === paused || !$('.stbars .run', layer)) return;
+    paused = on; layer.classList.toggle('paused', on);
+    if (on){ clearTimeout(timer); left = Math.max(300, left - (Date.now() - since)); } else play();
+    const b = $('[data-grp=pausestory]', layer);
+    if (b){ b.innerHTML = on ? PLAY : PAUSE; b.setAttribute('aria-label', on ? 'Play' : 'Pause'); }
+  }
+  let hold = 0, heldLong = false;
+  layer.addEventListener('pointerdown', e => {
+    heldLong = false; if (!e.target.closest('.sttap') || paused) return;
+    pause(true); hold = Date.now();
+  });
+  const release = () => { if (!hold) return; heldLong = Date.now() - hold > 300; hold = 0; pause(false); };
+  layer.addEventListener('pointerup', release); layer.addEventListener('pointercancel', release);
+  layer.addEventListener('click', e => { if (heldLong && e.target.closest('.sttap')){ e.stopPropagation(); heldLong = false; } });
+  layer.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   const current = () => slides(story.who)[story.i];
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && story) close(); });
 
@@ -93,7 +114,7 @@ function useStories(ctx){
   const myParties = () => ctx.parties().filter(p => p.hosting && new Date(p.starts) > Date.now());
   const mySweeps = () => ctx.views().filter(v => v.joined && !v.closed && v.status === 'open');
   const picker = (label, name, value, options) => `<label class="rw pick"><span>${label}</span><span class="grow"></span><span class="val">${esc(options.find(o => String(o[0]) === String(value))?.[1] || '')}</span>${I.updown}<select data-story="${name}" aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const none = text => `<div class="rw ter" style="font-size:13px">${text}</div>`;
+  const none = text => `<div class="rw ter" style="font-size:.7647rem">${text}</div>`;
 
   function compose(start = {}){
     if (story) close();
@@ -131,7 +152,7 @@ function useStories(ctx){
         'Your friends see it for 24 hours.')
       + formSec('', `<button class="rw cta" data-grp="storypost" ${busy ? 'disabled' : ''}>${busy ? 'Posting…' : 'Post to your story'}</button>`);
   }
-  SHEETS.story = { title: 'Your story', left: 'Cancel', label: 'New story', body: sheetBody };
+  SHEETS.story = { title: 'Add to story', left: 'Cancel', label: 'Add to story', body: sheetBody, discard: 'Discard this story?', dirty: () => !!draft && !!(draft.body.trim() || draft.blob) };
 
   /* Redrawing a photo makes it small enough to send and drops where it was taken. */
   async function shrink(file){
@@ -145,9 +166,9 @@ function useStories(ctx){
 
   async function post(){
     const d = draft; if (!d || busy) return;
-    if (d.kind === 'text' && !d.body.trim()) return toast('Write something first');
-    if (d.kind === 'photo' && !d.blob) return toast('Choose a photo');
-    if ((d.kind === 'bet' && !d.event) || (d.kind === 'party' && !d.party) || (d.kind === 'sweep' && !d.sweep)) return toast('Nothing to share yet');
+    if (d.kind === 'text' && !d.body.trim()) return fault('Write something first');
+    if (d.kind === 'photo' && !d.blob) return fault('Choose a photo');
+    if ((d.kind === 'bet' && !d.event) || (d.kind === 'party' && !d.party) || (d.kind === 'sweep' && !d.sweep)) return fault('Nothing to share yet');
     busy = true; renderSheet();
     try {
       if (d.kind === 'photo' && !d.path){
@@ -158,8 +179,8 @@ function useStories(ctx){
         p_event: d.kind === 'bet' ? d.event : null, p_selection: d.kind === 'bet' ? d.selection : null,
         p_party: d.kind === 'party' ? +d.party : null, p_sweep: d.kind === 'sweep' ? +d.sweep : null, p_key: d.key });
       draft = null; await load(rpc); closeSheet(); renderFriends(); toast('Added to your story');
-    } catch (e){ toast(e.message); }
-    busy = false; if (draft) renderSheet();
+    } catch (e){ busy = false; return fault(cap(e.message)); }
+    busy = false;
   }
 
   document.addEventListener('input', e => {
@@ -172,7 +193,7 @@ function useStories(ctx){
     try {
       const blob = await shrink(e.target.files[0]);
       Object.assign(draft, { blob, path: null, preview: URL.createObjectURL(blob) }); renderSheet();
-    } catch { toast('That photo could not be read'); }
+    } catch { fault('That photo could not be read'); }
   });
 
   // "Send" on a bet card adds it to your story, ready to post
@@ -196,6 +217,7 @@ function useStories(ctx){
     storynophoto: () => { Object.assign(draft, { blob: null, path: null, preview: null }); renderSheet(); },
     storypost: post,
     closestory: close,
+    pausestory: () => pause(!paused),
     nextstory: () => show(story.i + 1),
     prevstory: () => show(story.i - 1),
     storycopy: () => { const s = current(); ctx.actions.copy(s.selection, s.event); show(story.i); },
@@ -211,12 +233,12 @@ function useStories(ctx){
     },
     storydelete: async () => {
       const s = current(); clearTimeout(timer);
-      if (!confirm('Delete this story?')) return show(story.i);
+      if (!await ask({ title: 'Delete this story?', action: 'Delete', destructive: true })) return show(story.i);
       await rpc('story_delete', { p_id: s.id }); await load(rpc); show(story.i);
     },
     storyreport: async () => {
       const s = current(); clearTimeout(timer);
-      const why = prompt('What is wrong? An admin will read this.')?.trim();
+      const why = await ask(REPORT);
       if (!why) return show(story.i);
       await rpc('story_report', { p_id: s.id, p_reason: why }); await load(rpc); toast('Reported'); show(story.i);
     }
@@ -225,26 +247,29 @@ function useStories(ctx){
   const style = document.createElement('style');
   style.textContent = `.stories{display:flex;gap:12px;overflow-x:auto;padding:4px 14px 10px;flex:none;scrollbar-width:none}
     .stb{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;flex:none}
-    .stb small{font-size:11px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .stb .ring{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid transparent}
+    .stb small{font-size:.6471rem;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .stb button{display:block}.stb .ring{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid transparent}
+    /* the ring is drawn behind, so any face, round or framed, sits in the middle untouched */
     .stb .ring.new{border:0;background:conic-gradient(#A6BE47,#FF2E7E,#FDB927,#A6BE47)}
-    .stb .ring.new>*{border:3px solid var(--sys-bg);box-sizing:content-box}
+    .stb .ring.new::before{content:'';position:absolute;inset:2.5px;border-radius:50%;background:var(--sys-bg)}
+    .stb .ring>*{position:relative}
     .stb .ring.old{border-color:var(--sep)}
-    .stplus{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#A6BE47;color:#000;font-size:22px}
-    .stadd{position:absolute;right:-2px;top:40px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#A6BE47;color:#000;border:2px solid var(--sys-bg);font-size:13px}
+    .stplus{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#A6BE47;color:#000;font-size:1.2941rem}
+    .stadd{position:absolute;right:-2px;top:40px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#A6BE47;color:#000;border:2px solid var(--sys-bg);font-size:.7647rem}
     .stkinds{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px}
     .sheet textarea{width:100%;background:none;border:0;color:inherit;font:inherit;resize:none;outline-offset:2px}
     .story{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:#16180f;color:#fff;padding:calc(var(--safe-top) + 6px) 14px calc(var(--safe-bot) + 14px)}
     .story[hidden]{display:none}
     .stbars{display:flex;gap:4px}.stbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
     .stbars b{display:block;height:100%;width:0;background:#fff}.stbars .done b{width:100%}.stbars .run b{animation:stfill 6s linear forwards}
+    .story.paused .run b{animation-play-state:paused}.sttap{touch-action:none;-webkit-touch-callout:none;user-select:none}
     @keyframes stfill{to{width:100%}}
     .sthead{display:flex;align-items:center;gap:8px;padding-top:10px;position:relative;z-index:2}
-    .sthead button{margin-left:auto;min-width:44px;min-height:44px;font-size:20px;color:#fff}
+    .sthead b{margin-right:auto}.sthead button{display:grid;place-items:center;min-width:44px;min-height:44px;font-size:1.1765rem;color:#fff}
     .sttap{position:absolute;top:120px;bottom:120px}.sttap.l{left:0;width:35%}.sttap.r{right:0;width:65%}
     .stcard{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px;pointer-events:none;overflow-wrap:anywhere}
-    .stcard small{opacity:.7;font-size:12px}.stcard h3{font-size:26px;font-weight:900;line-height:1.2}.stcard h3.big{font-size:30px}
-    .stcard p{font-size:16px}.stodds{font-size:64px;font-weight:900;color:#A6BE47}
+    .stcard small{opacity:.7;font-size:.7059rem}.stcard h3{font-size:1.5294rem;font-weight:900;line-height:1.2}.stcard h3.big{font-size:min(1.7647rem,41px)}
+    .stcard p{font-size:.9412rem}.stodds{font-size:min(3.7647rem,86px);font-weight:900;color:#A6BE47}
     .stphoto{min-height:0;max-height:100%;max-width:100%;object-fit:contain;border-radius:12px;margin:0 auto}
     .stfoot{position:relative;z-index:2;min-height:48px;display:flex;gap:8px;align-items:center}
     .stfoot button{min-height:48px;border-radius:12px;font-weight:900;padding:0 14px}

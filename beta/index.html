@@ -15,20 +15,21 @@
 <title>prpht beta</title>
 <link rel="icon" href="../circle.svg">
 <link rel="preload" href="../app/fonts/ZalandoSansExpanded-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../app/style.css?v=10">
+<link rel="stylesheet" href="../app/style.css?v=16">
 <style>
   .login .gate .hint{color:var(--label2)!important;min-height:0}
-  .nda{max-height:38dvh;overflow-y:auto;white-space:pre-wrap;font-size:13px;line-height:1.5;padding:14px;border-radius:14px;background:rgba(var(--p),.05)}
+  .nda{max-height:38dvh;overflow-y:auto;white-space:pre-wrap;font-size:.7647rem;line-height:1.5;padding:14px;border-radius:14px;background:rgba(var(--p),.05)}
   .login .gate .agree{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;line-height:1.4}
   .login .gate .agree input{width:22px;height:22px;flex:none;margin:0;padding:0}
   .facepick{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:16px}
-  .facepick .av{display:grid;place-items:center;border-radius:50%;color:#000;font-weight:900;object-fit:cover}
+  .facepick .av{display:grid;place-items:center;border-radius:50%;font-weight:900;object-fit:cover}
   .filepick{position:relative;display:grid;place-items:center;min-height:44px;margin-bottom:12px;cursor:pointer;font-weight:700}
   .filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
   .filepick:focus-within{outline:2px solid var(--accent);border-radius:12px}
 </style>
 </head>
-<body>
+<body class="app">
+<div class="splash" id="splash" role="status" aria-label="Loading prpht"><img src="../logo.svg" alt="" width="166" height="56"><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <mask id="mx"><rect width="24" height="24" fill="#fff"/><path d="M8.3 8.3l7.4 7.4M15.7 8.3l-7.4 7.4" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask>
@@ -105,7 +106,7 @@
         <div class="empty" id="feed-empty" hidden>No markets here yet</div>
         <div class="pager" id="feed" aria-label="Feed. Swipe or use arrow keys." style="flex:1"></div>
       </section>
-      <section class="page" id="p1" aria-label="Betslip"></section>
+      <section class="page" id="p1" aria-label="Sports"></section>
       <section class="page" id="p2" aria-label="Fixtures"></section>
       <section class="page" id="p3" aria-label="Friends">
         <div class="pager" id="fr-feed" aria-label="Friends' bets. Swipe or use arrow keys."></div>
@@ -125,7 +126,7 @@
 
 <script src="../app/api.js?v=5"></script>
 <script src="../app/trace.js?v=5"></script>
-<script src="../app/install.js?v=1"></script>
-<script src="../app/beta.js?v=27"></script>
+<script src="../app/install.js?v=2"></script>
+<script src="../app/beta.js?v=28"></script>
 </body>
 </html>

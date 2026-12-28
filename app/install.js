@@ -29,9 +29,9 @@ window.Install = (() => {
   const style = document.createElement('style');
   style.textContent = `.install{position:fixed;z-index:200;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);max-width:420px;margin:0 auto;
       display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;padding:14px;border-radius:16px;background:var(--cell);color:var(--label);box-shadow:0 8px 30px rgba(0,0,0,.25)}
-    .install div{flex:1 1 100%}.install b{display:block;font-size:15px}.install span{display:block;font-size:13px;line-height:1.4;color:var(--label2);margin-top:4px}
-    .install button{min-height:44px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:700;color:var(--brand-text)}
-    .install button.go{background:var(--accent);color:#fff}`;
+    .install div{flex:1 1 100%}.install b{display:block;font-size:.8824rem}.install span{display:block;font-size:.7647rem;line-height:1.4;color:var(--label2);margin-top:4px}
+    .install button{min-height:44px;padding:0 16px;border-radius:99px;font-size:.8235rem;font-weight:700;color:var(--brand-text)}
+    .install button.go{background:var(--accent);color:var(--on-accent)}`;
   document.head.appendChild(style);
 
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; if (android) show(); });
@@ -50,6 +50,6 @@ window.Install = (() => {
   /* The account page's own entry, for anyone who closed the card. */
   const section = () => installed || !(ios || offer) ? ''
     : formSec('Home screen', offer ? '<button class="rw" data-install>Add prpht to your home screen</button>'
-      : `<div class="rw" style="font-size:13px;line-height:1.4">${HOW}</div>`, 'Notifications on iPhone only work from the home screen.');
+      : `<div class="rw" style="font-size:.7647rem;line-height:1.4">${HOW}</div>`, 'Notifications on iPhone only work from the home screen.');
   return { section };
 })();

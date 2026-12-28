@@ -51,10 +51,11 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     const whose = f.who.length ? `<div class="fywho"><span class="faces">${f.who.slice(0, 3).map(n => avatar(n, 30)).join('')}<i aria-hidden="true">${REPOST}</i></span><b>${esc(names(f.who))} bet this</b></div>` : '';
     const on = held(f, main.name), liked = S.liked.has(f.id);
     const pick = (p, cls, inner, label) => `<button class="${cls} squish" data-fy="pick" data-id="${esc(f.id)}" data-v="${esc(p.name)}" aria-label="${esc(label)}">${inner}</button>`;
-    const others = f.picks.length > 4 ? [...f.picks].sort((a, b) => a.odds - b.odds).slice(0, 4) : f.picks;
+    let others = f.picks.length > 4 ? [...f.picks].sort((a, b) => a.odds - b.odds).slice(0, 4) : f.picks;
+    if (!others.includes(main)) others = [...others.slice(0, 3), main];   // the headline's price is always on the card
     const figure = returnFigure(main.odds);
     return `<article class="card">
-      <div class="meta"><span class="badge" style="color:#A6BE47;background:#A6BE4726">${sportIcon(f.sport) || '<i></i>'}${esc(f.sport)}</span><span class="mk">${esc(f.league)}</span></div>
+      <div class="meta"><span class="badge">${sportIcon(f.sport) || '<i></i>'}${esc(f.sport)}</span><span class="mk">${esc(f.league)}</span></div>
       <div class="pmh"><h3>${esc(f.match)}</h3><p>${esc(KICK.label(f.starts))}</p></div>
       <div class="grow"></div>
       <h2 class="headline">${esc(headline)}</h2>
@@ -63,10 +64,9 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
       <div class="bets">${others.map(p => pick(p, 'bet', `<span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span>`, `Bet £1 on ${p.name} at ${frac(p.odds)}`)).join('')}</div>
       <div class="grow"></div>
       ${whose}
-      <div class="foot"><div class="price"><b>${frac(main.odds)}</b><span>odds</span></div>
-        <div class="rail">${pick(main, `rl ${on ? 'on' : ''}`, `${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : '£1 bet'}</span>`, `Bet £1 on ${main.name} at ${frac(main.odds)}`)}
+      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : pick(main, 'rl', `${I.pound}<span>£1 bet</span>`, `Bet £1 on ${main.name} at ${frac(main.odds)}`)}
           <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${esc(f.id)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
-          <button class="rl" data-fy="share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.share}<span>Share</span></button></div></div>
+          <button class="rl" data-fy="share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button></div></div>
     </article>`;
   };
 
@@ -76,43 +76,20 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
   $('.device').appendChild(layer);
 
   function close(){ pending = null; layer.hidden = true; layer.textContent = ''; }
-  function ask(id, name){
+  function offer(id, name){
     const f = open().find(x => x.id === id), p = f?.picks.find(x => x.name === name);
     if (!p) return toast('Betting on that has closed');
     pending = { event: id, selection: name, price: p.odds, key: crypto.randomUUID() };
     layer.innerHTML = `<button class="qbscrim" data-fy="cancel" aria-label="Cancel"></button>
       <div class="qbcard" role="dialog" aria-modal="true" aria-label="Confirm your bet">
         <small>${esc(f.match)}</small><h3>£1 on ${esc(name)}</h3><p>${frac(p.odds)} · returns ${money(p.odds)}</p>
-        <div class="slide"><span>Slide to place bet</span>
-          <button class="knob" role="slider" aria-label="Slide to place bet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">›</button></div>
+        ${slideHTML('quick', 'Slide to place bet')}
         <button class="closebtn" data-fy="cancel">Cancel</button></div>`;
     layer.hidden = false;
-    wire($('.slide', layer), $('.knob', layer));
     $('.knob', layer).focus({ preventScroll: true });
   }
 
-  function wire(track, knob){
-    let from = null, at = 0;
-    const room = () => track.clientWidth - knob.offsetWidth - 8;
-    const move = v => {
-      at = Math.max(0, Math.min(1, v));
-      knob.style.transform = `translateX(${at * room()}px)`;
-      knob.setAttribute('aria-valuenow', Math.round(at * 100));
-    };
-    const settle = () => { if (at >= .95){ move(1); place(); } else move(0); };
-    knob.addEventListener('pointerdown', e => { if (busy) return; from = e.clientX; knob.setPointerCapture(e.pointerId); knob.classList.add('held'); });
-    knob.addEventListener('pointermove', e => { if (from != null) move((e.clientX - from) / scaleNow / room()); });
-    const up = () => { if (from == null) return; from = null; knob.classList.remove('held'); settle(); };
-    knob.addEventListener('pointerup', up);
-    knob.addEventListener('pointercancel', () => { from = null; knob.classList.remove('held'); move(0); });
-    knob.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight' || e.key === 'End'){ e.preventDefault(); move(e.key === 'End' ? 1 : at + .25); if (at >= .95) place(); }
-      if (e.key === 'ArrowLeft'){ e.preventDefault(); move(at - .25); }
-    });
-    // a screen reader activates rather than drags
-    knob.addEventListener('click', e => { if (e.detail === 0 && confirm('Place this £1 bet?')) place(); });
-  }
-
+  SLIDES.quick = () => place();
   async function place(){
     const b = pending; if (!b || busy) return;
     busy = true;
@@ -121,7 +98,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
       await rpc('place_slip', { p_singles: [{ event: b.event, selection: b.selection, price: b.price, stake: STAKE }], p_acca: null, p_key: b.key });
       close(); toast('Bet placed'); await placed(false);
     } catch (e){
-      close(); toast(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+      close(); fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
       if (/price|closed|offered/.test(e.message)) await placed(true).catch(() => {});
     }
     busy = false;
@@ -130,16 +107,16 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-fy]'); if (!t) return;
     const { fy, id, v } = t.dataset;
-    if (fy === 'pick') ask(id, v);
+    if (fy === 'pick') offer(id, v);
     if (fy === 'cancel' && !busy) close();
     if (fy === 'share') shareBet({ matchId: id, selection: v });
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pending && !busy) close(); });
 
   const style = document.createElement('style');
-  style.textContent = `.fywho{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12px;flex:none}
-    .fywho .faces{position:relative;display:flex}.fywho .faces .av{border:2px solid var(--sys-bg);box-sizing:content-box}
-    .fywho .faces .av+.av{margin-left:-12px}
+  style.textContent = `.fywho{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:.7059rem;flex:none}
+    .fywho .faces{position:relative;display:flex}.fywho .faces>.av{border:2px solid var(--sys-bg);box-sizing:content-box}.fywho .faces>.framed{margin:2px}
+    .fywho .faces>*+:not(i){margin-left:-10px}
     .fywho .faces i{position:absolute;right:-6px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#FDB927;color:#000}
     .fywho .faces i svg{width:11px;height:11px}
     #feed .bets{flex:none}#feed .bets .bet{flex:1}
@@ -147,11 +124,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }){
     .qb[hidden]{display:none}
     .qbscrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
     .qbcard{position:relative;background:var(--sys-bg);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--safe-bot) + 12px);text-align:center}
-    .qbcard small{font-size:12px;color:var(--label2)}.qbcard h3{font-size:22px;font-weight:900;margin:6px 0 2px}.qbcard p{font-size:14px;margin-bottom:16px}
-    .qb .slide{position:relative;height:60px;border-radius:30px;background:rgba(var(--p),.08);user-select:none}
-    .qb .slide span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--label2)}
-    .knob{position:absolute;left:4px;top:4px;width:52px;height:52px;border-radius:50%;background:#A6BE47;color:#000;font-size:30px;font-weight:900;touch-action:none;cursor:grab;transition:transform .2s}
-    .knob.held{transition:none;cursor:grabbing}
-    @media (prefers-reduced-motion:reduce){.knob{transition:none}}`;
+    .qbcard small{font-size:.7059rem;color:var(--label2)}.qbcard h3{font-size:1.2941rem;font-weight:900;margin:6px 0 2px}.qbcard p{font-size:.8235rem;margin-bottom:16px}
+`;
   document.head.appendChild(style);
 }
