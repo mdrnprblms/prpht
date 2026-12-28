@@ -32,7 +32,6 @@ function useServerSocial(rpc, refresh){
     : { declined: 'Declined', cancelled: 'Cancelled', expired: 'Time ran out. No one lost anything' }[m.status];
 
   FRIEND_BETS.length = 0; S.convos = [];                 // the made-up friends go
-  shareBet = () => toast('Sharing bets is not in the beta yet.');
   $('#fr-feed').style.display = 'none';
   Object.assign($('#fr-msgs').style, { flex: '1', height: 'auto', minHeight: '0' });
   $('#p3').style.paddingTop = 'var(--safe-top)';

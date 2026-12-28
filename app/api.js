@@ -31,11 +31,11 @@ const API = (() => {
   const get = async path => request('GET', '/rest/v1/' + path, null, await token());
   const userId = async () => JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
   /* Group bet clips live in a private bucket: upload into your own folder, watch through a short-lived address. */
-  async function upload(path, file){
-    const res = await fetch(URL_ + '/storage/v1/object/clips/' + path, { method: 'POST', body: file,
+  async function upload(path, file, bucket = 'clips'){
+    const res = await fetch(URL_ + '/storage/v1/object/' + bucket + '/' + path, { method: 'POST', body: file,
       headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': file.type } });
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The video did not upload');
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The upload did not work');
   }
-  const signed = async path => URL_ + '/storage/v1' + (await call('/storage/v1/object/sign/clips/' + path, { expiresIn: 3600 }, await token())).signedURL;
+  const signed = async (path, bucket = 'clips') => URL_ + '/storage/v1' + (await call('/storage/v1/object/sign/' + bucket + '/' + path, { expiresIn: 3600 }, await token())).signedURL;
   return { save, restore, call, token, rpc, get, userId, upload, signed };
 })();

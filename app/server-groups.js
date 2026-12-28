@@ -40,7 +40,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   }
 
   async function update(){
-    const [g, f] = await Promise.all([rpc('my_groups'), rpc('friends_bets')]);
+    const [g, f] = await Promise.all([rpc('my_groups'), rpc('friends_bets'), stories.load(rpc)]);
     friendBets = f.bets; hideBets = f.hidden;
     // keep the chat already loaded for the page that is open
     views = g.sweeps.map(v => String(v.id) === viewing ? view(viewing) || v : v);
@@ -135,7 +135,7 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       + (clip ? formSec('Clip', `<video src="${esc(clip)}" controls playsinline preload="metadata" style="display:block;width:100%;height:190px;background:#000"></video>`, 'Seen only by people in this bet. Deleted after 30 days.') : '')
       + answers + propose
       + formSec(`Entrants (${v.entrants.length})`, v.entrants.map(e => `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === uid ? 'You' : e.name)}</span><span class="val" style="font-size:13px">${esc(e.pick)}${e.won ? ' · ' + gbp(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`).join(''))
-      + (v.joined ? formSec('', action('chat', `Group chat${v.chat.length ? ` (${v.chat.length})` : ''}`)) : '')
+      + (v.joined ? formSec('', action('storysweep', 'Add to your story', v.id) + action('chat', `Group chat${v.chat.length ? ` (${v.chat.length})` : ''}`)) : '')
       + ask
       + (v.hosting && v.status === 'open' && !v.closed ? formSec('', action('cancel', 'Call it off and refund everyone', '', 'destr')) : '');
   };
@@ -293,84 +293,15 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       + formSec('', action('going', p.me_going ? "You're going. Tap to drop out" : "I'm in", p.id) + action('chat', 'Group chat'))
       + formSec(`Going (${p.going.length} of ${p.invited})`, p.going.map(n => `<div class="rw">${avatar(n, 28)}<span class="grow">${esc(n)}</span></div>`).join(''))
       + formSec('', `<button class="rw" data-act="calendar" data-id="${esc(p.event)}"><span style="color:var(--brand-text)">Add to calendar</span></button>`
+        + (p.hosting ? action('storyparty', 'Add to your story', p.id) : '')
         + (p.hosting ? action('unparty', 'Cancel the watch party', '', 'destr') : ''));
   } };
-
-  /* ---- Stories: a bubble for each friend, ringed when they have a bet you have not looked at ---- */
-  let seen = new Set(), story = null, storyTimer = null;
-  try { seen = new Set(JSON.parse(localStorage.getItem('prpht-seen') || '[]')); } catch {}
-  const seenKey = b => `${b.name}|${b.event}|${b.selection}`;
-  const theirs = name => friendBets.filter(b => b.name === name && fixtures.some(f => f.id === b.event));
-  const bubble = (attrs, face, name, ring) => `<button class="stb" ${attrs}><span class="ring ${ring}">${face}</span><small>${esc(name)}</small></button>`;
-  storiesHTML = () => {
-    const rank = name => { const bets = theirs(name); return bets.some(b => !seen.has(seenKey(b))) ? 2 : bets.length ? 1 : 0; };
-    const list = [...friends()].sort((a, b) => rank(b.name) - rank(a.name));
-    return `<div class="stories" data-key="stories">${bubble('data-grp="newstory"', `<span class="stplus">${I.plus}</span>`, 'Group bet', '')}${list.map(f =>
-      bubble(`data-grp="story" data-v="${esc(f.name)}" data-id="${f.id}"`, avatar(f.name, 54), f.name, ['', 'old', 'new'][rank(f.name)])).join('')}</div>`;
-  };
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const layer = document.createElement('div');
-  layer.className = 'story'; layer.hidden = true;
-  layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true');
-  $('.device').appendChild(layer);
-  function closeStory(){
-    clearTimeout(storyTimer); story = null; layer.hidden = true;
-    renderFriends();
-  }
-  function showStory(i){
-    clearTimeout(storyTimer);
-    const bets = story && theirs(story.name);
-    if (!bets || i >= bets.length) return closeStory();
-    story.i = Math.max(0, i);
-    const b = bets[story.i], f = fixtures.find(x => x.id === b.event), price = f.prices[b.selection];
-    seen.add(seenKey(b));
-    try { localStorage.setItem('prpht-seen', JSON.stringify([...seen].slice(-300))); } catch {}
-    layer.setAttribute('aria-label', `${story.name}'s bets`);
-    layer.innerHTML = `<div class="stbars">${bets.map((_, k) => `<i class="${k < story.i ? 'done' : k === story.i && !still.matches ? 'run' : k === story.i ? 'done' : ''}"><b></b></i>`).join('')}</div>
-      <div class="sthead">${avatar(story.name, 32)}<b>${esc(story.name)}</b><button data-grp="closestory" aria-label="Close">${I.x}</button></div>
-      <button class="sttap l" data-grp="prevstory" aria-label="Previous"></button><button class="sttap r" data-grp="nextstory" aria-label="Next"></button>
-      <div class="stcard"><small>${esc(f.league)} · ${esc(KICK.label(f.time))}</small><h3>${esc(f.match)}</h3><p>backs <b>${esc(b.selection)}</b></p><span class="stodds">${frac(b.price)}</span></div>
-      <div class="stfoot">${price ? `<button class="go" data-grp="storycopy" data-id="${esc(f.id)}" data-v="${esc(b.selection)}">${isPlaced(f.id, b.selection) ? 'On your slip' : `Copy at ${frac(price)}`}</button>` : ''}</div>`;
-    if (!still.matches) storyTimer = setTimeout(() => showStory(story.i + 1), 6000);
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && story) closeStory(); });
-  const storyStyle = document.createElement('style');
-  storyStyle.textContent = `.stories{display:flex;gap:12px;overflow-x:auto;padding:4px 14px 10px;flex:none;scrollbar-width:none}
-    .stb{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;flex:none}
-    .stb small{font-size:11px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .stb .ring{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid transparent}
-    .stb .ring.new{border:0;background:conic-gradient(#A6BE47,#FF2E7E,#FDB927,#A6BE47)}
-    .stb .ring.new>*{border:3px solid var(--sys-bg);box-sizing:content-box}
-    .stb .ring.old{border-color:var(--sep)}
-    .stplus{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#A6BE47;color:#000;font-size:22px}
-    .story{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:#16180f;color:#fff;padding:calc(var(--safe-top) + 6px) 14px calc(var(--safe-bot) + 14px)}
-    .story[hidden]{display:none}
-    .stbars{display:flex;gap:4px}.stbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
-    .stbars b{display:block;height:100%;width:0;background:#fff}.stbars .done b{width:100%}.stbars .run b{animation:stfill 6s linear forwards}
-    @keyframes stfill{to{width:100%}}
-    .sthead{display:flex;align-items:center;gap:8px;padding-top:10px;position:relative;z-index:2}
-    .sthead button{margin-left:auto;min-width:44px;min-height:44px;font-size:20px;color:#fff}
-    .sttap{position:absolute;top:120px;bottom:120px;width:35%}.sttap.l{left:0}.sttap.r{right:0;width:65%}
-    .stcard{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px;pointer-events:none}
-    .stcard small{opacity:.7;font-size:12px}.stcard h3{font-size:26px;font-weight:900;line-height:1.2}
-    .stcard p{font-size:16px}.stodds{font-size:64px;font-weight:900;color:#A6BE47}
-    .stfoot{position:relative;z-index:2;min-height:48px;display:grid}
-    .stfoot .go{background:#A6BE47;color:#000;font-weight:900;border-radius:12px;min-height:48px}`;
-  document.head.appendChild(storyStyle);
 
   /* ---- Actions ---- */
   const bet = () => ({ p_id: +viewing });
   const money_ = async (fn, args) => { await rpc(fn, args); await refresh(); await reload(); };
   const chatArgs = () => ({ p_sweep: chat.kind === 'sweep' ? +chat.id : null, p_party: chat.kind === 'party' ? +chat.id : null });
   const actions = {
-    story: (name, id) => { if (!theirs(name).length) return openThread(id);
-      story = { name }; layer.hidden = false;
-      const first = theirs(name).findIndex(b => !seen.has(seenKey(b))); showStory(Math.max(0, first)); },
-    newstory: () => openSheet('newbet'),
-    closestory: closeStory,
-    nextstory: () => showStory(story.i + 1),
-    prevstory: () => showStory(story.i - 1),
-    storycopy: (v, id) => { actions.copy(v, id); showStory(story.i); },
     sport: v => {
       off.has(v) ? off.delete(v) : off.add(v);
       try { localStorage.setItem('prpht-sports-off', JSON.stringify([...off])); } catch {}
@@ -430,6 +361,9 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   }
 
   const running = new Set();                         // a double tap must not send twice
+  const stories = useStories({ actions, friends: () => friends(), fixtures: () => fixtures, friendBets: () => friendBets,
+    parties: () => parties, views: () => views, uid: () => uid, openSweep, openParty });
+  storiesHTML = stories.html;
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-grp]'); if (!t || t.disabled) return;
     const name = t.dataset.grp; if (running.has(name)) return;
