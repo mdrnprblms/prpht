@@ -9,10 +9,12 @@ function useServerSocial(rpc, refresh){
   const title = m => GAMES[m.game].title;
   const open = m => m.status === 'invited' || m.status === 'active';
   const myMove = m => (m.status === 'invited' && !m.challenger) || (m.status === 'active' && m.my_turn);
-  // length: points (Farkle) or hands won (Blackjack), and the stake each in pence; 0 is a single round
-  const LENGTHS = { farkle: [[0, 'One turn', 50], [2000, 'To 2,000', 100], [3000, 'To 3,000', 200], [5000, 'To 5,000', 500]],
-    blackjack: [[0, 'One hand', 50], [2, 'First to 2', 100], [3, 'First to 3', 200], [5, 'First to 5', 500]] };
-  const length = m => LENGTHS[m.game].find(l => l[0] === m.target)?.[1] || '';
+  // length: points (Farkle) or hands won (Blackjack), 0 being a single round. Stake is chosen separately.
+  const TARGETS = { farkle: [0, ...Array.from({ length: 19 }, (_, i) => 1000 + i * 500)], blackjack: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+  const lengthName = (game, t) => t ? `${game === 'farkle' ? 'To' : 'First to'} ${t.toLocaleString('en-GB')}` : game === 'farkle' ? 'One turn' : 'One hand';
+  const length = m => lengthName(m.game, m.target);
+  const fill = (v, min, max) => `--v:${(v - min) / (max - min) * 100}%`;   // the coloured part of a slider
+  const pot = stake => `${money(stake / 100)} each · winner takes ${money(stake * 2 / 100)}`;
   const count = n => n.toLocaleString('en-GB');
   function lastText(m){
     const l = m.last; if (!l) return '';
@@ -111,16 +113,25 @@ function useServerSocial(rpc, refresh){
   H2H.friends = () => box.friends;
   H2H.pick = function(game){
     if (!box.friends.length){ toast('Add a friend first.'); return goPage(3); }
-    this.picker = { game: game || 'farkle', target: 0 }; renderOverlays();
+    this.picker = { game: game || 'farkle', target: 0, stake: 50 }; renderOverlays();
   };
-  H2H.with = function(v){ const [only, game] = v.split('|'); this.picker = { game, target: 0, only }; renderOverlays(); };
+  H2H.with = function(v){ const [only, game] = v.split('|'); this.picker = { game, target: 0, stake: 50, only }; renderOverlays(); };
   H2H.choose = function(game){ Object.assign(this.picker, { game, target: 0 }); renderOverlays(); };
-  H2H.length = function(v){ this.picker.target = +v; renderOverlays(); };
+  // sliders update the words beside them without redrawing, so a drag is never interrupted
+  document.addEventListener('input', e => {
+    const el = e.target.closest('[data-pick]'), p = H2H.picker;
+    if (!el || !p) return;
+    el.style.cssText = fill(+el.value, +el.min, +el.max);
+    if (el.dataset.pick === 'stake'){ p.stake = +el.value; $('[data-out="stake"]').textContent = pot(p.stake); }
+    else { p.target = TARGETS[p.game][+el.value]; $('[data-out="target"]').textContent = lengthName(p.game, p.target); }
+  });
   H2H.challenge = async function(id, what){
-    const [game, target = 0] = what.split(':');
+    // a rematch names its terms; otherwise they are whatever the sliders show
+    let [game, target, stake] = what.split(':');
+    target ??= this.picker?.target ?? 0; stake ??= this.picker?.stake ?? 50;
     this.picker = null; renderOverlays();
     try {
-      await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID(), p_target: +target });
+      await rpc('challenge', { p_user: id, p_game: game, p_key: crypto.randomUUID(), p_target: +target, p_stake: +stake });
       toast(`${GAMES[game].title} challenge sent to ${friend(id).name}`);
       await update(); await loadThread();
     } catch (e){ /insufficient/.test(e.message) ? toast('Not enough balance for that stake') : say(e); }
@@ -198,7 +209,7 @@ function useServerSocial(rpc, refresh){
     const mine = long ? count(m.total) : H2H.scoreText(m, m.score);
     const theirs = long ? count(m.their_total) : over ? (m.their_score == null ? '—' : H2H.scoreText(m, m.their_score)) : m.their_done ? 'Played' : '—';
     const actions = m.status === 'invited' && !m.challenger ? small('yes', m.id, `Accept · ${money(m.stake / 100)}`) + small('no', m.id, 'Decline')
-      : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}">Rematch</button>` : '';
+      : m.status === 'invited' ? small('cancel', m.id, 'Cancel challenge') : over && friend(m.with) ? `<button class="gb" data-act="challenge" data-who="${m.with}" data-v="${m.game}:${m.target}:${m.stake}">Rematch</button>` : '';
     return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${title(m)} against ${esc(m.with_name)}">
       <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${title(m)}</b><span>${length(m)} · ${money(m.stake / 100)} each · pot ${money(m.stake * 2 / 100)}</span></div></div>
       <div class="board2">${side('You', mine, '<span class="av me-av">Y</span>', m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, face(m.with_name, 30), m.result === 'lost')}</div>
@@ -210,15 +221,14 @@ function useServerSocial(rpc, refresh){
   };
   pickerHTML = function(){
     if (!H2H.picker) return '';
-    const g = H2H.picker.game, only = H2H.picker.only;
-    const stake = LENGTHS[g].find(l => l[0] === H2H.picker.target)[2];
+    const { game: g, only, target, stake } = H2H.picker;
     return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
       <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
         <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
         <div class="gpick">${['blackjack', 'farkle'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-        <div class="gpick">${LENGTHS[g].map(([t, label]) => `<button data-act="g" data-g="h2h" data-a="length" data-v="${t}" aria-pressed="${H2H.picker.target === t}">${label}</button>`).join('')}</div>
-        <p>${money(stake / 100)} each · winner takes ${money(stake * 2 / 100)}</p><hr>
-        <div class="flist">${box.friends.filter(f => !only || f.id === only).map(f => `<button data-act="challenge" data-who="${f.id}" data-v="${g}:${H2H.picker.target}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`).join('')}</div></div></div>`;
+        <label class="slide"><span data-out="target">${lengthName(g, target)}</span><input type="range" data-pick="target" min="0" max="${TARGETS[g].length - 1}" step="1" value="${TARGETS[g].indexOf(target)}" style="${fill(TARGETS[g].indexOf(target), 0, TARGETS[g].length - 1)}" aria-label="Game length"></label>
+        <label class="slide"><span data-out="stake">${pot(stake)}</span><input type="range" data-pick="stake" min="50" max="500" step="50" value="${stake}" style="${fill(stake, 50, 500)}" aria-label="Stake"></label><hr>
+        <div class="flist">${box.friends.filter(f => !only || f.id === only).map(f => `<button data-act="challenge" data-who="${f.id}" data-v="${g}">${face(f.name, 36)}<b>${esc(f.name)}</b><span>Challenge</span></button>`).join('')}</div></div></div>`;
   };
 
   /* ---- Keeping up to date ---- */

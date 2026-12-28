@@ -757,3 +757,4 @@ canvas.curve{position:absolute;left:0;right:0;top:40px;width:100%;height:calc(10
 .unread{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--on-accent)!important;font-size:11px;font-weight:900;display:grid;place-items:center;flex:none}
 .tab.has-news span::after{content:'';display:inline-block;width:7px;height:7px;margin-left:4px;border-radius:50%;background:#E5484D;vertical-align:top}
 .bb .gb{color:#000}
+.slide{display:block;margin-top:12px;text-align:center;font-size:13px;font-weight:700}.slide input{display:block;width:100%;margin-top:6px;accent-color:var(--accent)}
