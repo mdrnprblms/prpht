@@ -196,7 +196,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=348c1ffb`;
+            s.src = `../app/${name}.js?v=d40474bb`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -232,7 +232,7 @@
     const draw = url => {
       preview.innerHTML = url
         ? `<img class="av" src="${url}" width="132" height="132" alt="Your photo">`
-        : `<span class="av ini" style="width:132px;height:132px;font-size:52px">${me.display_name[0].replace(/[<&]/, '')}</span>`;
+        : `<span class="preview-face av ini">${me.display_name[0].replace(/[<&]/, '')}</span>`;
       preview.className = form.elements.frame.checked ? 'framed' : '';
       preview.style.cssText = 'width:144px;height:144px;display:inline-grid;place-items:center';
     };
@@ -566,7 +566,7 @@
   function accountSheet() {
     const rows = me.history
       .map(
-        h => `<div class="rw hist"><div class="grow"><b>${esc(KINDS[h.kind] || h.kind)}</b><span style="display:block">${esc(h.memo || new Date(h.created_at).toLocaleDateString('en-GB'))}</span></div>
+        h => `<div class="rw hist"><div class="grow"><b>${esc(KINDS[h.kind] || h.kind)}</b><span class="block">${esc(h.memo || new Date(h.created_at).toLocaleDateString('en-GB'))}</span></div>
       <div class="r"><b class="${h.amount > 0 ? 'good' : 'bad'}">${h.amount > 0 ? '+' : '-'}${pounds(Math.abs(h.amount))}</b></div></div>`,
       )
       .join('');
@@ -578,16 +578,16 @@
     const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-beta="${act}">${label}</button>`;
     const betRows = bets
       .map(
-        b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span style="display:block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
+        b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span class="block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + pounds(b.payout) : pounds(b.stake)}</b><span>${cap(b.status)}</span></div></div>`,
       )
       .join('');
-    return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${avatar('You', 60)}<div><b style="font-size:1rem">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
+    return `<div class="mt16 group"><div class="p14-16 rw">${avatar('You', 60)}<div><b class="t17">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
       ${
         faceList.length
           ? formSec(
               'Profile picture',
-              `<label class="rw pick"><span style="color:var(--brand-text)">${mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>` +
+              `<label class="rw pick"><span class="c-brand">${mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>` +
                 (mine().photo ? btn('nophoto', 'Remove photo', 'destr') : '') +
                 `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-beta="frame" aria-label="Founding tester frame"></button></div>`,
             )
@@ -595,12 +595,12 @@
       }
       ${formSec(
         'Balance',
-        `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div></div>` +
+        `<div class="block rw"><div class="big js-bal">${money(S.balance)}</div></div>` +
           (me.balance < 100 ? btn('refill', 'Top up to £10') : ''),
         'Demo only. £ here is pretend money: nothing can be paid in or taken out. Bets, games, head to head and group bets are saved to your account. Messages are not end-to-end encrypted, and reported ones are read by an admin.',
       )}
       ${recordSection()}
-      ${formSec('Your bets', betRows || '<div class="rw ter" style="font-size:.7647rem">No bets yet</div>')}
+      ${formSec('Your bets', betRows || '<div class="t13 rw ter">No bets yet</div>')}
       ${formSec('Balance history', rows)}
       ${window.Install?.section() || ''}
       ${

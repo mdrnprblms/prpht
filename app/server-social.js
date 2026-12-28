@@ -81,9 +81,9 @@ function useServerSocial(rpc, refresh) {
       ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
-      <div class="vscroll" data-key="list" style="flex:1"><div style="padding-bottom:var(--bar-h)">
+      <div class="fill vscroll" data-key="list"><div class="above-bar">
         ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
-        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div style="padding:4px 14px" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div class="p4-14" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${
           Social.box.friends.length
@@ -93,7 +93,7 @@ function useServerSocial(rpc, refresh) {
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`,
                 )
                 .join('')
-            : `<p class="sec" style="padding:8px 14px;font-size:.7647rem">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
+            : `<p class="p8-14 t13 sec">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
         }
         ${Social.box.outgoing.length ? head('SENT') + Social.box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
         ${Social.box.blocked.length ? head('BLOCKED') + Social.box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
@@ -138,7 +138,7 @@ function useServerSocial(rpc, refresh) {
           ? matchCard(m)
           : (m.sweep_id || m.party_id) && groupCard
             ? groupCard(m)
-            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.mine ? 'style="background:var(--accent-bubble)"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
+            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
       )
       .join('');
     const fresh = !$('.thread-v', host),
@@ -149,8 +149,8 @@ function useServerSocial(rpc, refresh) {
       host,
       `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
       <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle', 'liars'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
-        <div class="chips-row"><small>RECORD</small><span class="sec" style="flex:1;font-size:.7059rem">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
-      <div class="sheet-body" data-key="msgs" data-th data-n="${size}" style="flex:1;padding:0"><div class="thread">${list}${going}</div></div>
+        <div class="chips-row"><small>RECORD</small><span class="fill t12 sec">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
+      <div class="fill p0 sheet-body" data-key="msgs" data-th data-n="${size}"><div class="thread">${list}${going}</div></div>
       <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`,
     );
     if (draft) $('#msg-in').value = draft;

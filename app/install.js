@@ -72,7 +72,7 @@ window.Install = (() => {
           'Home screen',
           offer
             ? '<button class="rw" data-install>Add prpht to your home screen</button>'
-            : `<div class="rw" style="font-size:.7647rem;line-height:1.4">${HOW}</div>`,
+            : `<div class="t13 lh14 rw">${HOW}</div>`,
           'Notifications on iPhone only work from the home screen.',
         );
   return { section };

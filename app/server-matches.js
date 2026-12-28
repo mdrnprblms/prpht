@@ -201,7 +201,7 @@ function useServerMatches(rpc, refresh) {
   const blankThrow = m =>
     !m.last.dice
       ? ''
-      : `<div class="dice" role="img" aria-label="The throw that farkled: ${m.last.dice.join(', ')}. Nothing scored." style="margin:0 0 10px">${m.last.dice
+      : `<div class="mb10 dice" role="img" aria-label="The throw that farkled: ${m.last.dice.join(', ')}. Nothing scored.">${m.last.dice
           .map(n => `<span class="die dimmed">${dieSVG(n)}</span>`)
           .join('')}</div>`;
   matchHTML = function () {
@@ -237,15 +237,15 @@ function useServerMatches(rpc, refresh) {
       <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${Social.title(m)}</b><span>${Social.length(m)} · ${pounds(m.stake)} each · pot ${pounds(m.stake * 2)}</span></div></div>
       <div class="board2">${side('You', mine, Social.face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, Social.face(m.with_name, 30), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(Social.state(m))}</b></div>
-      ${long && m.last ? `<p class="sec" style="text-align:center;font-size:.7647rem">${esc(Social.lastText(m))}</p>${blankThrow(m)}` : ''}
-      ${actions ? `<div style="display:flex;justify-content:center;gap:8px;padding-bottom:8px">${actions}</div>` : ''}<hr>
+      ${long && m.last ? `<p class="centred t13 sec">${esc(Social.lastText(m))}</p>${blankThrow(m)}` : ''}
+      ${actions ? `<div class="match-acts">${actions}</div>` : ''}<hr>
       <div class="mgame vscroll">${
         m.status === 'invited'
-          ? '<p class="sec" style="text-align:center">Stakes are taken when the challenge is accepted. ' +
+          ? '<p class="centred sec">Stakes are taken when the challenge is accepted. ' +
             (m.game === 'liars' ? 'Each bid then has 24 hours.' : 'Each of you then has 24 hours to play.') +
             '</p>'
           : waiting
-            ? '<p class="sec" style="text-align:center">You get a turn once they have played. Whoever keeps the other waiting 24 hours forfeits.</p>'
+            ? '<p class="centred sec">You get a turn once they have played. Whoever keeps the other waiting 24 hours forfeits.</p>'
             : `<div data-game="h2h-${m.game}" data-own></div>`
       }</div></div>`;
   };

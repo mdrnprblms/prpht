@@ -207,7 +207,7 @@ function useStories(ctx) {
   const mySweeps = () => ctx.views().filter(v => v.joined && !v.closed && v.status === 'open');
   const picker = (label, name, value, options) =>
     `<label class="rw pick"><span>${label}</span><span class="grow"></span><span class="val">${esc(options.find(o => String(o[0]) === String(value))?.[1] || '')}</span>${I.updown}<select data-story="${name}" aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const none = text => `<div class="rw ter" style="font-size:.7647rem">${text}</div>`;
+  const none = text => `<div class="t13 rw ter">${text}</div>`;
 
   function compose(start = {}) {
     if (story) close();
@@ -220,8 +220,8 @@ function useStories(ctx) {
     let what = '';
     if (d.kind === 'photo')
       what = d.preview
-        ? `<img src="${d.preview}" alt="The photo you chose" style="display:block;width:100%;max-height:260px;object-fit:contain;background:#000"><button class="rw" data-grp="storynophoto"><span style="color:var(--brand-text)">Choose another</span></button>`
-        : `<label class="rw pick"><span style="color:var(--brand-text)">Choose a photo</span><input type="file" accept="image/*" data-story="file" aria-label="Choose a photo"></label>`;
+        ? `<img class="clip tall" src="${d.preview}" alt="The photo you chose"><button class="rw" data-grp="storynophoto"><span class="c-brand">Choose another</span></button>`
+        : `<label class="rw pick"><span class="c-brand">Choose a photo</span><input type="file" accept="image/*" data-story="file" aria-label="Choose a photo"></label>`;
     if (d.kind === 'bet') {
       const list = ctx.fixtures().filter(f => Object.keys(f.prices).length);
       if (!list.some(f => f.id === d.event)) d.event = list[0]?.id;

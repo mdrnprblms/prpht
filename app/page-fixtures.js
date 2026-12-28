@@ -76,10 +76,10 @@ function mapExpanded(rows) {
         .map(b => {
           const on = isPlaced(b.matchId, b.selection);
           return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)} · ${esc(b.selection)}</b><span>${esc(b.line)}</span></div>
-      <b class="good" style="font-size:.6471rem">${frac(b.odds)}</b><button class="mini ${on ? 'done' : ''}" data-act="copy" data-i="${b.idx}">${on ? 'Copied' : 'Copy'}</button></div>`;
+      <b class="t11 good">${frac(b.odds)}</b><button class="mini ${on ? 'done' : ''}" data-act="copy" data-i="${b.idx}">${on ? 'Copied' : 'Copy'}</button></div>`;
         })
         .join('')}</div>`
-    : `<p class="sec" style="font-size:.7059rem">No bets from your friends yet</p>`;
+    : `<p class="t12 sec">No bets from your friends yet</p>`;
   return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
     <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${partyHTML}${bets}
     <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
@@ -107,7 +107,7 @@ function pageFixtures() {
     d += ` C ${pv.x} ${pv.y - k}, ${pt.x} ${pt.y + k}, ${pt.x} ${pt.y}`;
   });
   const open = mapExpanded(rows);
-  return `<div class="vscroll" id="fixscroll" style="flex:1" ${open ? 'inert' : ''}><div class="map" style="height:${mapH}px">
+  return `<div class="fill vscroll" id="fixscroll" ${open ? 'inert' : ''}><div class="map" style="height:${mapH}px">
       <svg viewBox="0 0 100 ${mapH}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="t1"/><path d="${d}" class="t2"/></svg>
       ${mapRules(pts, mapH)}${pts.map(mapNode).join('')}</div>
       <button class="hint" data-act="custombet">${I.pluscirc}Add a custom bet to create a private event</button></div>${open}`;

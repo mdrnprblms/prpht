@@ -34,7 +34,7 @@
   const oddsHTML = r => {
     const picks = Object.entries(r.info.prices || {});
     if (!picks.length) return '';
-    return `<div class="odds ${picks.length <= 3 ? 'row' : 'grid'}" style="margin:10px 0">${picks
+    return `<div class="my10 odds ${picks.length <= 3 ? 'row' : 'grid'}">${picks
       .map(
         ([name, price]) =>
           `<button class="odd squish" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
@@ -43,13 +43,13 @@
       <button class="outline wide" data-grp="sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
   };
   const betsHTML = r => {
-    if (!r.bets.length) return `<p class="sec" style="font-size:.7059rem">No bets from your friends yet</p>`;
+    if (!r.bets.length) return `<p class="t12 sec">No bets from your friends yet</p>`;
     return `<div class="mxbets">${r.bets
       .map(b => {
         const now = r.info.prices?.[b.selection],
           on = isPlaced(r.id, b.selection);
         return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
-        <b class="good" style="font-size:.6471rem">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
+        <b class="t11 good">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
       })
       .join('')}</div>`;
   };
@@ -74,7 +74,7 @@
     `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
     (clusters().length
       ? demoFixtures().replace(/<button class="hint" data-act="custombet">[\s\S]*?<\/button>/, () => addEvent)
-      : `<div class="vscroll" data-key="nofix" style="flex:1"><p class="sec" style="padding:24px 16px;text-align:center;font-size:.7647rem">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
+      : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
   // behind an open card nothing else on the page can be reached
   pageFixtures = () => {
     const card = Groups.guide && !S.expanded,
@@ -112,7 +112,7 @@
       <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
   };
   const photoRow = (preview, target) =>
-    `<label class="rw pick">${preview ? `<img class="evpic" src="${esc(preview)}" alt="">` : ''}<span style="color:var(--brand-text)">${preview ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-eventphoto="${target}" aria-label="Event photo"></label>`;
+    `<label class="rw pick">${preview ? `<img class="evpic" src="${esc(preview)}" alt="">` : ''}<span class="c-brand">${preview ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-eventphoto="${target}" aria-label="Event photo"></label>`;
   function partyBody() {
     const f = Groups.partyForm;
     const field = (key, type, hint, label, max) =>
@@ -130,7 +130,7 @@
             Groups.friends()
               .map(
                 p =>
-                  `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span style="font-size:1.2941rem;color:${f.invited.has(p.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`,
+                  `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span class="tick ${f.invited.has(p.id) ? 'on' : ''}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`,
               )
               .join(''),
           )
@@ -237,7 +237,7 @@
         ) +
         formSec(
           '',
-          `<button class="rw" data-act="calendar" data-id="${esc(p.event)}"><span style="color:var(--brand-text)">Add to calendar</span></button>` +
+          `<button class="rw" data-act="calendar" data-id="${esc(p.event)}"><span class="c-brand">Add to calendar</span></button>` +
             (p.hosting ? Groups.action('storyparty', 'Add to your story', p.id) : '') +
             (p.hosting
               ? Groups.action('unparty', p.own ? 'Cancel the event' : 'Cancel the watch party', '', 'destr')

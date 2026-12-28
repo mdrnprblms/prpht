@@ -60,7 +60,7 @@ let setInviteCode, offerSweep;
 
   function section(s, phones = []) {
     if (s.status === 'drawn' || s.noShare) return '';
-    const words = `<div class="rw"><textarea data-wager="${esc(s.id)}" rows="2" style="field-sizing:content" maxlength="200" aria-label="Message headline">${esc(line(s))}</textarea></div>`;
+    const words = `<div class="rw"><textarea class="grows" data-wager="${esc(s.id)}" rows="2" maxlength="200" aria-label="Message headline">${esc(line(s))}</textarea></div>`;
     const pick = `<div class="rw"><div class="seg" role="radiogroup" aria-label="Message template">${[
       ['question', 'The question'],
       ['wager', 'Your wager'],

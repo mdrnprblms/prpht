@@ -13,7 +13,7 @@ function renderFriends() {
   morph(
     $('#fr-msgs'),
     `<div class="msg-h"><small>MESSAGES</small><span><button class="gb" data-act="friendgame" data-v="">+ Game</button><button class="gb" data-act="newbet">+ Group bet</button></span></div>
-    <div class="vscroll" style="flex:1"><div style="padding-bottom:var(--bar-h)">${S.convos
+    <div class="fill vscroll"><div class="above-bar">${S.convos
       .map(c => {
         const last = c.msgs[c.msgs.length - 1];
         return `<button class="convo" data-key="${esc(c.id)}" data-act="thread" data-id="${esc(c.id)}">${convoAvatar(c)}<div class="m"><b>${esc(c.who)}${c.group ? `<em> · ${(c.members || []).length}</em>` : ''}</b><span>${lastLine(c)}</span></div>
@@ -113,7 +113,7 @@ function renderThread() {
   morph(
     host,
     `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${convoAvatar(c, 28)}${esc(c.who)}</h2><span></span></div>
-    ${games}<div class="sheet-body" data-key="msgs" data-th data-n="${count}" style="flex:1;padding:0"><div class="thread">${msgs}</div></div>
+    ${games}<div class="fill p0 sheet-body" data-key="msgs" data-th data-n="${count}"><div class="thread">${msgs}</div></div>
     <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`,
   );
   const body = $('[data-th]', host);

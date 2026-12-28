@@ -1,22 +1,22 @@
 /* Everything that slides up from the bottom. */
 /* ===== Sheets ===== */
 const formSec = (h, body, f) =>
-  `${h ? `<div class="sec-h">${h}</div>` : '<div style="height:16px"></div>'}<div class="group">${body}</div>${f ? `<div class="sec-f">${f}</div>` : ''}`;
+  `${h ? `<div class="sec-h">${h}</div>` : '<div class="h16"></div>'}<div class="group">${body}</div>${f ? `<div class="sec-f">${f}</div>` : ''}`;
 const kv = (k, v) =>
   `<div class="rw"><span>${k}</span><span class="grow"></span><span class="val">${esc(v)}</span></div>`;
 function sheetAccount() {
   const hist = S.history
     .slice(0, 30)
     .map(
-      h => `<div class="rw hist"><div class="grow"><b>${esc(h.label)}</b><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.type)} · ${esc(h.match)}</span></div>
+      h => `<div class="rw hist"><div class="grow"><b>${esc(h.label)}</b><span class="cut block">${esc(h.type)} · ${esc(h.match)}</span></div>
     <div class="r"><b class="${h.won ? 'good' : 'bad'}">${h.won ? '+' + money(h.returns) : '-' + money(h.stake)}</b><span>${frac(h.odds)}</span></div></div>`,
     )
     .join('');
   const sw = S.sweeps
     .map(s => {
       const me = s.entrants.find(e => e.who === 'You');
-      return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:.8235rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><b style="font-size:.7647rem;color:var(--brand-text)">${money(sweepPot(s))}</b></div>
-    <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${me ? `<small class="good" style="font-weight:700;display:flex;gap:4px;align-items:center">${I.seal}You're in${me.pick ? ' — ' + esc(me.pick) : ''}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`;
+      return `<button class="rw" data-act="sweep" data-id="${s.id}"><div class="grow"><div class="ends"><b class="cut t14">${esc(s.name)}</b><b class="t13 c-brand">${money(sweepPot(s))}</b></div>
+    <small>${esc(s.event)} · hosted by ${esc(s.host)} · ${s.entrants.length} entrants</small>${me ? `<small class="youre-in good">${I.seal}You're in${me.pick ? ' — ' + esc(me.pick) : ''}</small>` : ''}</div><span class="ter chev2">${I.chevR}</span></button>`;
     })
     .join('');
   const prof = pl(),
@@ -24,12 +24,12 @@ function sheetAccount() {
   const seg = ['system', 'light', 'dark']
     .map(v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`)
     .join('');
-  return `<div class="group" style="margin-top:16px"><div class="rw" style="padding:14px 16px">${disc('LP', BRAND.accent, 54)}<div><b style="font-size:1rem">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
-    ${formSec('Balance', `<div class="rw" style="display:block"><div class="big js-bal">${money(S.balance)}</div><div style="font-size:.7059rem;font-weight:700;margin-top:4px" class="${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
+  return `<div class="mt16 group"><div class="p14-16 rw">${disc('LP', BRAND.accent, 54)}<div><b class="t17">Luke P</b><small>@mdrnprblms · Member since Jul 2026</small></div></div></div>
+    ${formSec('Balance', `<div class="block rw"><div class="big js-bal">${money(S.balance)}</div><div class="t12 bold mt4 ${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
     ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round((won / S.history.length) * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
     ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
     ${formSec('Group bets', sw)}
-    ${formSec('Bet history', (S.history.length ? '' : `<div class="rw ter" style="font-size:.7647rem">No bets yet</div>`) + hist + `<button class="rw destr" data-act="reset" style="font-size:1rem">Reset demo</button>`)}`;
+    ${formSec('Bet history', (S.history.length ? '' : `<div class="t13 rw ter">No bets yet</div>`) + hist + `<button class="t17 rw destr" data-act="reset">Reset demo</button>`)}`;
 }
 function sheetSweep(id) {
   const s = S.sweeps.find(x => x.id === id);
@@ -37,21 +37,21 @@ function sheetSweep(id) {
   const me = s.entrants.find(e => e.who === 'You'),
     drawn = s.status === 'drawn';
   const runners = drawn
-    ? `<div class="rw" style="font-size:.7647rem;font-weight:700"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
+    ? `<div class="t13 bold rw"><span class="${s.winner === 'You' ? 'good' : ''}">${s.winner === 'You' ? 'You won ' + money(sweepPot(s)) + '!' : esc(s.winner) + ' won ' + money(sweepPot(s))}</span></div>`
     : me
-      ? `<div class="rw good" style="font-size:.7647rem;font-weight:700">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span style="color:var(--brand-text)">Draw it</span></button>`
+      ? `<div class="t13 bold rw good">${me.pick ? 'Your pick: ' + esc(me.pick) : "You're in — runners are drawn at random"}</div><button class="rw" data-act="draw" data-id="${id}"><span class="c-brand">Draw it</span></button>`
       : s.runners
           .map(
             r =>
               `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
           )
           .join('') +
-        `<button class="rw" data-act="join" data-id="${id}"><span style="color:var(--brand-text)">Join · £1, draw at random</span></button>`;
+        `<button class="rw" data-act="join" data-id="${id}"><span class="c-brand">Join · £1, draw at random</span></button>`;
   return `${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', cap(s.status)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
-    ${s.video ? formSec('Clip', `<video src="${s.video}" controls playsinline style="display:block;width:100%;height:190px;background:#000"></video>`) : ''}
+    ${s.video ? formSec('Clip', `<video class="clip" src="${s.video}" controls playsinline></video>`) : ''}
     ${formSec('Runners', runners, s.custom ? 'Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.' : '')}
-    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="val" style="font-size:.7647rem">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
-    ${formSec('', `<button class="rw" data-act="sweepchat" data-id="${id}"><span style="color:var(--brand-text)">Group chat</span></button>`)}`;
+    ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="t13 val">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
+    ${formSec('', `<button class="rw" data-act="sweepchat" data-id="${id}"><span class="c-brand">Group chat</span></button>`)}`;
 }
 function sheetNewBet() {
   const n = S.newBet,
@@ -60,12 +60,12 @@ function sheetNewBet() {
     ? `<div class="rw"><input type="text" data-in="question" placeholder="Your question" value="${esc(n.question)}" autocomplete="off"></div>
        <div class="rw"><input type="text" data-in="draftResp" placeholder="Answer option" value="${esc(n.draftResp)}" autocomplete="off"><button class="lnk" data-act="addresp">Add</button></div>
        ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}
-       <div class="rw" style="font-size:.6471rem;color:var(--label2)">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
+       <div class="t11 c-quiet rw">Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.</div>`
     : `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.event)}</span>${I.updown}<select data-in="event" aria-label="Event">${D.sweepEvents.map((e, i) => `<option value="${i}" ${i === n.event ? 'selected' : ''}>${esc(e.event)}</option>`).join('')}</select></label>
-       <div class="rw" style="font-size:.6471rem;color:var(--label2)">Runners: ${esc(ev.runners.join(' · '))}</div>`;
+       <div class="t11 c-quiet rw">Runners: ${esc(ev.runners.join(' · '))}</div>`;
   const clip = n.video
-    ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:.8235rem">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:1.1765rem" aria-label="Remove video">${I.xfill}</button></div>`
-    : `<label class="rw pick"><span style="color:var(--brand-text);font-size:1.1765rem">${I.video}</span><span>Attach video</span><input type="file" accept="video/*" data-video aria-label="Attach video"></label>`;
+    ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b class="t14">Video attached</b><small>${esc(n.video.name)}</small></div><button class="t20 ter" data-act="rmvideo" aria-label="Remove video">${I.xfill}</button></div>`
+    : `<label class="rw pick"><span class="c-brand t20">${I.video}</span><span>Attach video</span><input type="file" accept="video/*" data-video aria-label="Attach video"></label>`;
   return `${formSec('Name', `<div class="rw"><input type="text" data-in="name" placeholder="e.g. Office sweep" value="${esc(n.name)}" autocomplete="off"></div>`)}
     ${formSec('Question', `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}`)}
     ${formSec('Clip', clip, 'Attach a video — the shout, the celebration, the reason you think this is a lock.')}
@@ -74,15 +74,15 @@ function sheetNewBet() {
       D.allFriends
         .map(
           f =>
-            `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span style="font-size:1.2941rem;color:${n.invited.has(f) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`,
+            `<button class="rw" data-act="invite" data-who="${f}" aria-pressed="${n.invited.has(f)}">${avatar(f, 30)}<span class="grow">${f}</span><span class="tick ${n.invited.has(f) ? 'on' : ''}">${n.invited.has(f) ? I.chkfill : I.circle}</span></button>`,
         )
         .join('') +
         `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>` +
-        (n.phoneErr ? `<div class="rw bad" style="font-size:.7059rem" role="alert">${esc(n.phoneErr)}</div>` : '') +
+        (n.phoneErr ? `<div class="t12 rw bad" role="alert">${esc(n.phoneErr)}</div>` : '') +
         n.phones
           .map(
             (p, i) =>
-              `<div class="rw" style="font-size:.7647rem">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:1.1765rem" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`,
+              `<div class="t13 rw">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="t20 ter" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`,
           )
           .join(''),
       'Invited by text · not in the pot until they join.',

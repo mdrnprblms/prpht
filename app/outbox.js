@@ -47,7 +47,7 @@ const Outbox = (() => {
             seen.add(twin.id);
             return '';
           }
-          return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb" style="background:var(--accent-bubble)">${esc(o.text)}</div>${
+          return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb">${esc(o.text)}</div>${
             o.failed
               ? `<small class="ts unsent" role="alert">Not sent <button data-out="again" data-key="${o.key}">Try again</button><button data-out="drop" data-key="${o.key}">Delete</button></small>`
               : '<small class="ts">Sending…</small>'

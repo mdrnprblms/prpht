@@ -139,7 +139,7 @@ function fixtureCard(fx) {
 function gameCard(game) {
   const g = GAMES[game];
   return `<article class="card game">
-    <div class="meta"><span class="badge" style="color:var(--brand-text);background:var(--accent-soft)">${GI[game]}Mini Game</span>
+    <div class="meta"><span class="c-brand b-soft badge">${GI[game]}Mini Game</span>
       ${g.friend ? `<button class="friend" data-act="friendgame" data-v="${game}">${GI.friends}Play a friend</button>` : '<span class="mk">Instant</span>'}</div>
     <h2 class="gtitle">${g.title}</h2><p class="pitch">${g.pitch}</p>
     <div class="gbody" data-game="${game}" data-own></div></article>`;

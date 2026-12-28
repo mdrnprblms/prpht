@@ -51,9 +51,8 @@
 
   /* ---- The group bet page ---- */
   const action = (grp, label, value = '', cls = '') =>
-    `<button class="rw ${cls}" data-grp="${grp}" data-v="${esc(value)}"><span ${cls ? '' : 'style="color:var(--brand-text)"'}>${label}</span></button>`;
-  const note = (text, cls = '') =>
-    `<div class="rw ${cls}" style="font-size:.7647rem;font-weight:700">${esc(text)}</div>`;
+    `<button class="rw ${cls}" data-grp="${grp}" data-v="${esc(value)}"><span class="${cls ? '' : 'c-brand'}">${label}</span></button>`;
+  const note = (text, cls = '') => `<div class="t13 bold rw ${cls}">${esc(text)}</div>`;
 
   sheetSweep = id => {
     const v = Groups.view(id);
@@ -114,7 +113,7 @@
           askable
             .map(
               f =>
-                `<button class="rw" data-grp="ask" data-v="${f.id}">${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span style="color:var(--brand-text)">Invite</span></button>`,
+                `<button class="rw" data-grp="ask" data-v="${f.id}">${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="c-brand">Invite</span></button>`,
             )
             .join(''),
         )
@@ -133,7 +132,7 @@
       (clip
         ? formSec(
             'Clip',
-            `<video src="${esc(clip)}" controls playsinline preload="metadata" style="display:block;width:100%;height:190px;background:#000"></video>`,
+            `<video class="clip" src="${esc(clip)}" controls playsinline preload="metadata"></video>`,
             'Seen only by people in this bet. Deleted after 30 days.',
           )
         : '') +
@@ -144,7 +143,7 @@
         v.entrants
           .map(
             e =>
-              `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === Groups.uid ? 'You' : e.name)}</span><span class="val" style="font-size:.7647rem">${esc(e.pick)}${e.won ? ' · ' + pounds(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
+              `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === Groups.uid ? 'You' : e.name)}</span><span class="t13 val">${esc(e.pick)}${e.won ? ' · ' + pounds(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
           )
           .join(''),
       ) +
@@ -174,12 +173,12 @@
     const list = chatMessages()
       .map(
         m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
-      <div class="tb" ${m.mine ? 'style="background:var(--accent-bubble)"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
+      <div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
       )
       .join('');
-    return `<div class="gchat"><div style="padding:8px 16px"><button class="lnk" data-grp="${Groups.chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${Groups.chat.id}">Back</button></div>
-      <div style="flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 8px">${list + going || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
-      <div class="composer" data-key="gcomposer" style="position:sticky;bottom:calc(-24px - var(--safe-bot))"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(Groups.draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div></div>`;
+    return `<div class="gchat"><div class="p8-16"><button class="lnk" data-grp="${Groups.chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${Groups.chat.id}">Back</button></div>
+      <div class="chat-list">${list + going || '<p class="t13 sec">No messages yet</p>'}</div>
+      <div class="stuck composer" data-key="gcomposer"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(Groups.draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div></div>`;
   }
   SHEETS.chat = { title: 'Group chat', right: 'Done', label: 'Group chat', body: chatBody };
 
@@ -197,27 +196,27 @@
          ${n.responses.length ? `<div class="chips">${n.responses.map((r, i) => `<span class="ch"><span>${esc(r)}</span><button data-act="rmresp" data-i="${i}" aria-label="Remove ${esc(r)}">${I.x}</button></span>`).join('')}</div>` : ''}`
       : ev
         ? `<label class="rw pick"><span>Event</span><span class="grow"></span><span class="val">${esc(ev.match)}</span>${I.updown}<select data-in="eventId" aria-label="Event">${Groups.fixtures.map(f => `<option value="${esc(f.id)}" ${f.id === n.eventId ? 'selected' : ''}>${esc(f.match)} · ${esc(KICK.label(f.time))}</option>`).join('')}</select></label>`
-        : `<div class="rw ter" style="font-size:.7647rem">No upcoming fixtures. Ask your own question.</div>`;
+        : `<div class="t13 rw ter">No upcoming fixtures. Ask your own question.</div>`;
     const mine = answers.includes(n.pick) ? n.pick : '';
     const pick = answers.length
       ? `<label class="rw pick"><span>Your pick</span><span class="grow"></span><span class="val">${esc(mine || 'Draw it for me')}</span>${I.updown}<select data-in="pick" aria-label="Your pick"><option value="">Draw it for me</option>${answers.map(a => `<option ${a === mine ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`
       : '';
     const video = n.video
-      ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b style="font-size:.8235rem">Video attached</b><small>${esc(n.video.name)}</small></div><button class="ter" data-act="rmvideo" style="font-size:1.1765rem" aria-label="Remove video">${I.xfill}</button></div>`
-      : `<label class="rw pick"><span style="color:var(--brand-text);font-size:1.1765rem">${I.video}</span><span>Attach video</span><input type="file" accept="video/mp4,video/quicktime,video/webm" data-video aria-label="Attach video"></label>`;
+      ? `<div class="rw"><video class="thumb" src="${n.video.url}#t=0.1" muted preload="metadata"></video><div class="grow"><b class="t14">Video attached</b><small>${esc(n.video.name)}</small></div><button class="t20 ter" data-act="rmvideo" aria-label="Remove video">${I.xfill}</button></div>`
+      : `<label class="rw pick"><span class="c-brand t20">${I.video}</span><span>Attach video</span><input type="file" accept="video/mp4,video/quicktime,video/webm" data-video aria-label="Attach video"></label>`;
     const invite =
       Groups.friends()
         .map(
           f =>
-            `<button class="rw" data-act="invite" data-who="${f.id}" aria-pressed="${n.invited.has(f.id)}">${avatar(f.name, 30)}<span class="grow">${esc(f.name)}</span><span style="font-size:1.2941rem;color:${n.invited.has(f.id) ? 'var(--accent)' : 'rgba(var(--p),.25)'}">${n.invited.has(f.id) ? I.chkfill : I.circle}</span></button>`,
+            `<button class="rw" data-act="invite" data-who="${f.id}" aria-pressed="${n.invited.has(f.id)}">${avatar(f.name, 30)}<span class="grow">${esc(f.name)}</span><span class="tick ${n.invited.has(f.id) ? 'on' : ''}">${n.invited.has(f.id) ? I.chkfill : I.circle}</span></button>`,
         )
         .join('') +
       `<div class="rw"><input type="tel" data-in="draftPhone" placeholder="+44 phone number" value="${esc(n.draftPhone)}" inputmode="tel" autocomplete="off"><button class="lnk" data-act="addphone">Add</button></div>` +
-      (n.phoneErr ? `<div class="rw bad" style="font-size:.7059rem" role="alert">${esc(n.phoneErr)}</div>` : '') +
+      (n.phoneErr ? `<div class="t12 rw bad" role="alert">${esc(n.phoneErr)}</div>` : '') +
       n.phones
         .map(
           (p, i) =>
-            `<div class="rw" style="font-size:.7647rem">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="ter" style="font-size:1.1765rem" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`,
+            `<div class="t13 rw">${I.phone}<span class="grow">${esc(p.display)}</span><button data-act="rmphone" data-i="${i}" class="t20 ter" aria-label="Remove ${esc(p.display)}">${I.xfill}</button></div>`,
         )
         .join('');
     return (

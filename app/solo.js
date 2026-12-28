@@ -43,7 +43,7 @@ function useSolo({ rpc, refresh, duels, quick, table }) {
       [title, pitch] = MINE[key],
       alone = !FRIENDS_ONLY.includes(key);
     return `<article class="card game">
-      <div class="meta"><span class="badge" style="color:var(--brand-text);background:var(--accent-soft)">Mini Game</span><span class="mk">${alone ? 'Computer or a friend' : 'Against a friend'}</span></div>
+      <div class="meta"><span class="c-brand b-soft badge">Mini Game</span><span class="mk">${alone ? 'Computer or a friend' : 'Against a friend'}</span></div>
       <div class="grow"></div><h2 class="gtitle">${title}</h2><p class="pitch">${esc(pitch)}</p><div class="grow"></div>
       <div class="ls-card">${alone ? `<button class="gbtn primary" data-promo="solo" data-v="${key}">Play the computer</button>` : ''}
         <button class="gbtn ${alone ? 'secondary' : 'primary'}" data-promo="friend" data-v="${key}">Challenge a friend</button></div></article>`;

@@ -3,7 +3,7 @@
 /* ===== The prompt to add the app to the home screen (install.js) ===== */
 .install {
   position: fixed;
-  z-index: 200;
+  z-index: var(--z-install);
   left: 12px;
   right: 12px;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
@@ -25,11 +25,11 @@
 }
 .install b {
   display: block;
-  font-size: 0.8824rem;
+  font-size: var(--t15);
 }
 .install span {
   display: block;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   line-height: 1.4;
   color: var(--label2);
   margin-top: 4px;
@@ -38,7 +38,7 @@
   min-height: 44px;
   padding: 0 16px;
   border-radius: 99px;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
   font-weight: 700;
   color: var(--brand-text);
 }
@@ -101,7 +101,7 @@
   flex-direction: column;
 }
 .guide {
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   line-height: 1.5;
   margin: 8px 0;
 }
@@ -113,7 +113,7 @@
   flex: none;
 }
 .fchip {
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   font-weight: 700;
   position: relative;
   min-height: 36px;
@@ -147,7 +147,7 @@
   flex: none;
 }
 .stb small {
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   max-width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -191,7 +191,7 @@
   border-radius: 50%;
   background: var(--accent-fixed);
   color: #000;
-  font-size: 1.2941rem;
+  font-size: var(--t22);
 }
 .stadd {
   position: absolute;
@@ -205,7 +205,7 @@
   background: var(--accent-fixed);
   color: #000;
   border: 2px solid var(--sys-bg);
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 .stkinds {
   display: flex;
@@ -225,7 +225,7 @@
 .story {
   position: absolute;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-story);
   display: flex;
   flex-direction: column;
   background: #16180f;
@@ -287,7 +287,7 @@
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  font-size: 1.1765rem;
+  font-size: var(--t20);
   color: #fff;
 }
 .sttap {
@@ -316,10 +316,10 @@
 }
 .stcard small {
   opacity: 0.7;
-  font-size: 0.7059rem;
+  font-size: var(--t12);
 }
 .stcard h3 {
-  font-size: 1.5294rem;
+  font-size: var(--t26);
   font-weight: 900;
   line-height: 1.2;
 }
@@ -327,7 +327,7 @@
   font-size: min(1.7647rem, 41px);
 }
 .stcard p {
-  font-size: 0.9412rem;
+  font-size: var(--t16);
 }
 .stodds {
   font-size: min(3.7647rem, 86px);
@@ -381,7 +381,7 @@
   outline: 0;
   resize: none;
   font: inherit;
-  font-size: 0.9412rem;
+  font-size: var(--t16);
   color: inherit;
   padding: 0;
 }
@@ -408,14 +408,14 @@ a.rw.inv {
 .ld-k,
 .ld-last small {
   color: var(--label2);
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 700;
 }
 .ld-bid {
-  font-size: 1rem;
+  font-size: var(--t17);
 }
 .ld-bid b {
-  font-size: 1.2941rem;
+  font-size: var(--t22);
   color: var(--brand-text);
 }
 .ld-q {
@@ -463,11 +463,11 @@ a.rw.inv {
   padding: 10px;
   border-radius: 14px;
   background: var(--cell);
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 .ld-rule {
   color: var(--label2);
-  font-size: 0.6471rem;
+  font-size: var(--t11);
 }
 .gpick {
   flex-wrap: wrap;
@@ -479,7 +479,7 @@ a.rw.inv {
   align-items: center;
   gap: 12px;
   margin-bottom: 10px;
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   flex: none;
 }
 .fywho .faces {
@@ -534,7 +534,7 @@ a.rw.inv {
 .qb {
   position: absolute;
   inset: 0;
-  z-index: 55;
+  z-index: var(--z-quick);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -562,16 +562,16 @@ a.rw.inv {
   text-align: center;
 }
 .qbcard small {
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   color: var(--label2);
 }
 .qbcard h3 {
-  font-size: 1.2941rem;
+  font-size: var(--t22);
   font-weight: 900;
   margin: 6px 0 2px;
 }
 .qbcard p {
-  font-size: 0.8235rem;
+  font-size: var(--t14);
   margin-bottom: 16px;
 }
 
@@ -587,7 +587,7 @@ a.rw.inv {
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 700;
   color: var(--label2);
   pointer-events: none;
@@ -621,7 +621,7 @@ a.rw.inv {
   min-height: 1.3em;
   text-align: center;
   font-weight: 700;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
 }
 .rt-grid {
   flex: 1 0 434px;
@@ -648,7 +648,7 @@ a.rw.inv {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
   color: #141b02;
   font-weight: 900;
-  font-size: 0.7059rem;
+  font-size: var(--t12);
 }
 .rt-spot:active:not(:disabled) {
   background: #bcd363;
@@ -724,7 +724,7 @@ a.rw.inv {
 .rt-note {
   flex: none;
   margin: 8px 2px 0;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   color: var(--label2);
   text-align: center;
 }
@@ -735,7 +735,7 @@ a.rw.inv {
 .rt-total {
   margin: 0 0 5px;
   text-align: center;
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   color: var(--label2);
 }
 .rt-foot div {
@@ -746,7 +746,7 @@ a.rw.inv {
 .rt-foot .gbtn {
   min-height: 40px;
   padding: 8px;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 
 /* ===== Mini Games menu (minis.js) ===== */
@@ -789,10 +789,10 @@ a.rw.inv {
   color: var(--brand-text);
 }
 .mm b {
-  font-size: 0.9412rem;
+  font-size: var(--t16);
 }
 .mm small {
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   color: var(--label2);
 }
 .mm .mm-all {
@@ -816,7 +816,7 @@ a.rw.inv {
   background: var(--cell);
   color: var(--brand-text);
   font-weight: 700;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 .mm-in .card.game .meta {
   margin-top: 42px;
@@ -839,7 +839,7 @@ a.rw.inv {
 .du-tiles h3 {
   grid-column: 1/-1;
   margin: 6px 2px -2px;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   color: var(--label2);
 }
 .mm .du-tiles button {
@@ -848,7 +848,7 @@ a.rw.inv {
   padding: 18px 4px 10px;
 }
 .mm .du-tiles b {
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 .du-tiles i {
   position: absolute;
@@ -864,7 +864,7 @@ a.rw.inv {
   color: var(--on-accent);
   font-style: normal;
   font-weight: 900;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
 }
 .du-tiles i[hidden] {
   display: none;
@@ -878,7 +878,7 @@ a.rw.inv {
   min-height: 1.4em;
   text-align: center;
   font-weight: 700;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
 }
 .du-body {
   flex: 1;
@@ -892,7 +892,7 @@ a.rw.inv {
 }
 .du-body h3 {
   margin: 18px 0 10px;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -900,7 +900,7 @@ a.rw.inv {
 }
 .du-rules {
   margin: 0 2px;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   line-height: 1.5;
   color: var(--label2);
 }
@@ -928,10 +928,10 @@ a.rw.inv {
 }
 .du-body ul li b {
   display: block;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
 }
 .du-body ul li small {
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   color: var(--label2);
 }
 .du-body ul .gbtn {
@@ -939,7 +939,7 @@ a.rw.inv {
   width: auto;
   min-height: 40px;
   padding: 6px 12px;
-  font-size: 0.7059rem;
+  font-size: var(--t12);
 }
 .du-btns {
   display: flex;
@@ -950,7 +950,7 @@ a.rw.inv {
   margin: 8px 0 10px;
   text-align: center;
   font-weight: 900;
-  font-size: 1.0588rem;
+  font-size: var(--t18);
 }
 .du-acts {
   display: flex;
@@ -964,7 +964,7 @@ a.rw.inv {
   display: flex;
   justify-content: space-between;
   margin: 8px 4px 0;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
 }
 .du-line.center {
   justify-content: center;
@@ -1022,7 +1022,7 @@ a.rw.inv {
 }
 .du-kicks span {
   flex: 1;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   color: var(--label2);
 }
 .du-kicks i {
@@ -1034,7 +1034,7 @@ a.rw.inv {
   background: var(--cell);
   font-style: normal;
   font-weight: 900;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
 }
 .du-kicks i.goal {
   background: var(--accent);
@@ -1121,7 +1121,7 @@ a.rw.inv {
 .mm .qg-label {
   grid-column: 1/-1;
   margin: 6px 2px -2px;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   font-weight: 700;
   color: var(--label2);
 }
@@ -1148,7 +1148,7 @@ a.rw.inv {
   background: var(--accent);
   color: var(--on-accent);
   font-style: normal;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 900;
   display: grid;
   place-items: center;
@@ -1171,18 +1171,18 @@ a.rw.inv {
   margin: 0;
 }
 .qg-rules {
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   line-height: 1.45;
   text-align: center;
 }
 .qg-sub {
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   color: var(--label2);
   text-align: center;
 }
 .qg-h {
   margin-top: 8px;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -1220,18 +1220,18 @@ a.rw.inv {
 .qg-line b {
   flex: 1;
   min-width: 0;
-  font-size: 0.8235rem;
+  font-size: var(--t14);
 }
 .qg-line small {
   display: block;
   font-weight: 400;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   color: var(--label2);
 }
 .qg-line em {
   font-style: normal;
   font-weight: 900;
-  font-size: 0.7647rem;
+  font-size: var(--t13);
   color: var(--brand-text);
 }
 .qg-line.due {
@@ -1255,13 +1255,13 @@ a.rw.inv {
 }
 .qg-score small {
   display: block;
-  font-size: 0.6471rem;
+  font-size: var(--t11);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 .qg-score b {
-  font-size: 0.9412rem;
+  font-size: var(--t16);
 }
 .qg-score > span {
   color: var(--label2);
@@ -1270,7 +1270,7 @@ a.rw.inv {
 .qg-verdict {
   text-align: center;
   font-weight: 900;
-  font-size: 0.9412rem;
+  font-size: var(--t16);
 }
 .qg-row {
   display: flex;
@@ -1293,7 +1293,7 @@ a.rw.inv {
   background: #fff;
   color: #1b1b1b;
   border: 2px solid #d8d8cc;
-  font-size: 1.2941rem;
+  font-size: var(--t22);
   line-height: 1.1;
 }
 .qg-card.red {
@@ -1344,7 +1344,7 @@ a.rw.inv {
 }
 .qg-tile.safe {
   background: #e8f0c4;
-  color: #3e5210;
+  color: var(--brand-fixed);
 }
 .qg-tile.bomb {
   background: #2b2b2b;
@@ -1360,7 +1360,7 @@ a.rw.inv {
 .qg-q {
   text-align: center;
   font-weight: 900;
-  font-size: 1.1765rem;
+  font-size: var(--t20);
   line-height: 1.35;
 }
 .qg-guess {
@@ -1377,7 +1377,7 @@ a.rw.inv {
   background: var(--cell);
   color: var(--label);
   font: inherit;
-  font-size: 1.0588rem;
+  font-size: var(--t18);
   text-align: center;
 }
 .qg-guess .gbtn {
@@ -1394,7 +1394,7 @@ a.rw.inv {
   border: 3px solid var(--accent);
   color: var(--label);
   font-weight: 900;
-  font-size: 1.2941rem;
+  font-size: var(--t22);
   text-align: center;
   touch-action: none;
   user-select: none;
@@ -1414,7 +1414,7 @@ a.rw.inv {
   padding: 6px 10px;
   border-radius: 99px;
   background: rgba(var(--p), 0.06);
-  font-size: 0.7059rem;
+  font-size: var(--t12);
   font-weight: 700;
 }
 
