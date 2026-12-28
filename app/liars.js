@@ -98,9 +98,9 @@ function useLiarsDice({ rpc }) {
     .ld-q button{width:44px;height:44px;border-radius:22px;background:var(--cell);font-size:1.2rem;font-weight:700}
     .ld-q button:disabled,.ld-go button:disabled{opacity:.4}
     .ld-go{display:flex;justify-content:center;gap:10px}.ld-go button{min-height:44px;padding:0 22px}
-    .ld-go .ld-main{background:var(--accent);color:#fff}.ld-go .ld-call{background:#c8402f;color:#fff}
+    .ld-go .ld-main{background:var(--accent);color:var(--on-accent)}.ld-go .ld-call{background:#c8402f;color:#fff}
     .ld-last{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--cell);font-size:.7647rem}
     .ld-rule{color:var(--label2);font-size:.6471rem}
-    .gpick{flex-wrap:wrap}.gpick button{min-width:30%}`;
+    .gpick{flex-wrap:wrap}`;
   document.head.appendChild(style);
 }

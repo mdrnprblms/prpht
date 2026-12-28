@@ -42,6 +42,8 @@ for (const file of [
   'beta/manifest.webmanifest',
   'beta/index.html',
   'beta/admin.html',
+  'beta/terms.html',
+  'beta/privacy.html',
   'app/index.html',
   'join/index.html',
 ])

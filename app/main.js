@@ -1216,7 +1216,7 @@ const avatar = (who, size) => {
   return `<span class="framed" style="width:${size}px;height:${size}px" title="Founding tester">${face}${size >= 54 ? '<i aria-hidden="true">£</i>' : ''}</span>`;
 };
 const initial = (name, size) =>
-  `<span class="av ini" style="width:${size}px;height:${size}px;font-size:${size * 0.42}px" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`;
+  `<span class="av ini" style="width:${size}px;height:${size}px;font-size:${Math.max(11, size * 0.42)}px" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`;
 const disc = (letter, color, size) =>
   `<span class="av" style="width:${size}px;height:${size}px;background:${color};font-size:${size * 0.42}px" aria-hidden="true">${esc(letter)}</span>`;
 const balance = () =>
@@ -1476,7 +1476,7 @@ function accaRow() {
   if (!hasAcca()) return '';
   const stake = accaStake();
   return `<div class="acca" data-key="acca"><div class="t"><div><b>${S.bets.length}-fold Accumulator</b><span>All ${S.bets.length} must win</span></div>
-    <div class="r"><b class="o">${accaOdds().toFixed(2)}</b><span>${stake ? `Returns ${money(accaOdds() * stake)}` : 'Not placed'}</span></div></div>${S.settled ? '' : stakeSlider('acca', stake, 0, 'Accumulator stake')}</div>`;
+    <div class="r"><b class="o">${frac(accaOdds())}</b><span>${stake ? `Returns ${money(accaOdds() * stake)}` : 'Not placed'}</span></div></div>${S.settled ? '' : stakeSlider('acca', stake, 0, 'Accumulator stake')}</div>`;
 }
 function slipRow(b) {
   const right = b.outcome

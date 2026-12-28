@@ -5,7 +5,7 @@ function useRouletteTable({ rpc }) {
     MOST = 100; // pence: one chip, and the most on one spin
   const RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
   const colour = n => (n === 0 ? 'green' : RED.includes(n) ? 'red' : 'black');
-  const pounds = p => (p < 100 ? p + 'p' : money(p / 100));
+  const pounds = p => money(p / 100);
   const NAMES = {
     red: 'Red',
     black: 'Black',
@@ -65,7 +65,7 @@ function useRouletteTable({ rpc }) {
       const on = chips[b.dataset.spot] || 0,
         chip = b.querySelector('i');
       chip.hidden = !on;
-      chip.textContent = on ? (on < MOST ? on + 'p' : '£1') : '';
+      chip.textContent = on ? (on < MOST ? on : '£1') : '';
       b.setAttribute('aria-label', b.dataset.label + (on ? `, ${pounds(on)} on it` : ''));
       b.disabled = busy;
     }
@@ -221,7 +221,7 @@ function useRouletteTable({ rpc }) {
   const style = document.createElement('style');
   style.textContent = `
     .wheel-stage{position:relative}.wheel-stage .wheel{cursor:pointer}
-    .wheel-stage:not(.sum)::after{content:'Tap wheel for full table';position:absolute;left:0;top:0;font-size:.6471rem;font-weight:700;color:var(--label2);pointer-events:none;max-width:62px;line-height:1.3}
+    .wheel-stage:not(.sum):not(:has(.rstrip))::after{content:'Tap wheel for full table';position:absolute;left:0;top:0;font-size:.6471rem;font-weight:700;color:var(--label2);pointer-events:none;right:0;top:4px;text-align:center}
     .rt{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
     .rt-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
     .rt-head button{justify-self:start;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
@@ -238,10 +238,12 @@ function useRouletteTable({ rpc }) {
     .rt-spot em.rt-diamond{width:18px;height:18px;border-radius:2px;transform:rotate(45deg);border:1px solid #fff}
     .rt-zero{border-radius:14px 14px 0 0}
     .rt-side span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.5px}
-    .rt-spot i{position:absolute;right:1px;bottom:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#111;border:2px dashed #5d6e1f;box-shadow:0 1px 3px rgba(0,0,0,.5);font-style:normal;font-size:.5294rem;pointer-events:none}
+    .rt-spot:has(i:not([hidden])) span{translate:-12px}
+    .rt-spot:has(.rt-diamond):has(i:not([hidden])) span{translate:0 -13px}.rt-spot:has(.rt-diamond) i{top:auto;bottom:3px;right:calc(50% - 12px)}
+    .rt-spot i{position:absolute;right:2px;top:50%;margin-top:-12px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#111;border:2px dashed #5d6e1f;box-shadow:0 1px 3px rgba(0,0,0,.5);font-style:normal;font-size:11px;letter-spacing:-.4px;pointer-events:none}
     .rt-spot i[hidden]{display:none}
     .rt-spot.rt-won{background:#fff;box-shadow:0 0 0 3px #141b02;z-index:1}
-    .rt-note{flex:none;margin:8px 2px 0;font-size:.5882rem;color:var(--label2);text-align:center}
+    .rt-note{flex:none;margin:8px 2px 0;font-size:.6471rem;color:var(--label2);text-align:center}
     .rt-foot{padding:6px 16px 8px;border-top:1px solid var(--sep)}
     .rt-total{margin:0 0 5px;text-align:center;font-size:.7059rem;color:var(--label2)}
     .rt-foot div{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}

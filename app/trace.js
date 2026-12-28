@@ -98,7 +98,7 @@ const useTrace = (() => {
       box.textContent = "This has been logged and recorded in Prophet's leak record.";
       box.style.cssText =
         'position:fixed;left:16px;right:16px;top:40%;margin:auto;max-width:340px;padding:18px;border-radius:14px;' +
-        'background:#111;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;z-index:2147483647';
+        'background:#111;color:#fff;font:600 16px/1.4 "Zalando Sans Expanded",system-ui,sans-serif;text-align:center;z-index:2147483647';
       document.body.appendChild(box);
       setTimeout(() => box.remove(), 6000);
     };

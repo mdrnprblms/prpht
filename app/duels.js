@@ -115,7 +115,7 @@ function useDuels({ rpc, refresh }) {
           : 'Your turn'
         : d.status === 'settled'
           ? d.result === 'won'
-            ? 'You won £2'
+            ? 'You won £2.00'
             : d.result === 'lost'
               ? 'You lost'
               : 'Tie, stakes returned'
@@ -128,7 +128,7 @@ function useDuels({ rpc, refresh }) {
       d.status === 'invited'
         ? d.challenger
           ? btn('cancel', 'Cancel')
-          : btn('decline', 'Decline') + btn('accept', 'Accept', 'primary')
+          : btn('accept', 'Accept', 'primary') + btn('decline', 'Decline')
         : d.status === 'active'
           ? d.done
             ? ''
@@ -136,7 +136,7 @@ function useDuels({ rpc, refresh }) {
           : d.status === 'settled'
             ? btn('play', 'Result')
             : '';
-    return `<li>${avatar(d.with_name, 34)}<div><b>${esc(d.with_name)}</b><small>${status(d)}${open_(d) ? ' · ' + timeLeft(d) : ''}</small></div>${acts}</li>`;
+    return `<li>${avatar(d.with_name, 34)}<div><b>${esc(d.with_name)}</b><small>${status(d)}${open_(d) ? ' · ' + timeLeft(d) : ''}</small></div>${acts && `<span class="du-btns">${acts}</span>`}</li>`;
   };
 
   function lobby() {
@@ -145,14 +145,14 @@ function useDuels({ rpc, refresh }) {
       over = here.filter(d => d.status === 'settled').slice(0, 6);
     return `<p class="du-rules">${RULES[game]}</p>
       ${live.length ? `<h3>Under way</h3><ul>${live.map(row).join('')}</ul>` : ''}
-      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1</button></div>'}
+      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1.00</button></div>'}
       <h3>Challenge a friend · £1</h3>
       ${
         friends.length
           ? `<ul>${friends
               .map(
                 f => `<li>${avatar(f.name, 34)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
-          <button class="gbtn secondary" data-du="new" data-id="${f.id}">Challenge</button></li>`,
+          <button class="gb" data-du="new" data-id="${f.id}">Challenge · £1.00</button></li>`,
               )
               .join('')}</ul>`
           : '<p class="du-rules">Add a friend on the Friends page first.</p>'
@@ -685,9 +685,9 @@ function useDuels({ rpc, refresh }) {
   style.textContent = `
     .du-tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
     .du-tiles h3{grid-column:1/-1;margin:6px 2px -2px;font-size:.7647rem;color:var(--label2)}
-    .mm .du-tiles button{position:relative;min-height:104px;padding:10px 4px}
+    .mm .du-tiles button{position:relative;min-height:104px;padding:18px 4px 10px}
     .mm .du-tiles b{font-size:.7647rem}
-    .du-tiles i{position:absolute;right:8px;top:8px;display:grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-style:normal;font-weight:900;font-size:.6471rem}
+    .du-tiles i{position:absolute;right:8px;top:8px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-weight:900;font-size:.6471rem}
     .du-tiles i[hidden]{display:none}
     .du{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
     .du.busy .du-body{opacity:.75}
@@ -697,14 +697,14 @@ function useDuels({ rpc, refresh }) {
     .du-head span{justify-self:end;font-weight:900}
     .du-say{margin:0;padding:0 16px;min-height:1.4em;text-align:center;font-weight:700;font-size:.8235rem}
     .du-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 20px;width:100%;max-width:440px;margin:0 auto}
-    .du-body h3{margin:16px 2px 6px;font-size:.7647rem;color:var(--label2)}
+    .du-body h3{margin:18px 0 10px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}
     .du-rules{margin:0 2px;font-size:.7647rem;line-height:1.5;color:var(--label2)}
-    .du-body ul{margin:0;padding:0;list-style:none;border-radius:16px;background:var(--cell)}
-    .du-body ul li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--sep)}
-    .du-body ul li:first-child{border-top:0}
-    .du-body ul li div{flex:1;min-width:0}
+    .du-body ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+    .du-body ul li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px;padding:8px 12px;border-radius:14px;background:rgba(var(--p),.06)}
+    .du-body ul li div{flex:1;min-width:3.5em}
     .du-body ul li b{display:block;font-size:.8235rem}.du-body ul li small{font-size:.6471rem;color:var(--label2)}
     .du-body ul .gbtn{flex:none;width:auto;min-height:40px;padding:6px 12px;font-size:.7059rem}
+    .du-btns{display:flex;gap:8px;margin-left:auto}
     .du-big{margin:8px 0 10px;text-align:center;font-weight:900;font-size:1.0588rem}
     .du-acts{display:flex;gap:8px;margin:14px 0}.du-acts .gbtn{flex:1}
     .du-line{display:flex;justify-content:space-between;margin:8px 4px 0;font-size:.8235rem}.du-line.center{justify-content:center;color:var(--label2);margin:0 0 6px}

@@ -318,9 +318,9 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
       <div class="tb" ${m.mine ? 'style="background:#A6BE47d9"' : ''} ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
       )
       .join('');
-    return `<div style="padding:8px 16px"><button class="lnk" data-grp="${chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${chat.id}">Back</button></div>
-      <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px;min-height:520px">${list + going || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
-      <div class="composer" data-key="gcomposer" style="position:sticky;bottom:0"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div>`;
+    return `<div class="gchat"><div style="padding:8px 16px"><button class="lnk" data-grp="${chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${chat.id}">Back</button></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 8px">${list + going || '<p class="sec" style="font-size:.7647rem">No messages yet</p>'}</div>
+      <div class="composer" data-key="gcomposer" style="position:sticky;bottom:calc(-24px - var(--safe-bot))"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div></div>`;
   }
   SHEETS.chat = { title: 'Group chat', right: 'Done', label: 'Group chat', body: chatBody };
 
@@ -516,7 +516,10 @@ let useServerGroups, groupsHTML, groupCard, storiesHTML;
   style.textContent = `.fxhead{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;min-height:52px;flex:none}
     .fxhead .logo{position:absolute;left:50%;top:50%;height:20px;transform:translate(-50%,-50%);pointer-events:none}
     .fxhead .right{display:flex;align-items:center;gap:10px}
+    @media (max-width:350px){.fxhead .logo{height:15px;left:calc(50% - 26px)}}
     .fxhelp{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;text-align:center;line-height:1;border-radius:50%;border:1px solid var(--sep);font-weight:900;color:var(--label2)}
+    .convo[data-grp=party] .m span{white-space:normal}
+    .gchat{min-height:calc(100% + 24px + var(--safe-bot));margin-bottom:calc(-24px - var(--safe-bot));display:flex;flex-direction:column}
     .guide{font-size:.7647rem;line-height:1.5;margin:8px 0}
     .fchips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 8px;flex:none}
     .fchip{font-size:.7059rem;font-weight:700;position:relative;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--sep);color:var(--label2)}

@@ -51,7 +51,7 @@ function useQuickGames({ rpc, refresh }) {
     },
   };
   const STAKES = [50, 100, 200, 500];
-  const pounds = p => (p < 100 ? p + 'p' : money(p / 100));
+  const pounds = p => money(p / 100);
   const RANK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const SUIT = ['♠', '♥', '♦', '♣'],
     SUIT_NAME = ['spades', 'hearts', 'diamonds', 'clubs'];
@@ -535,7 +535,7 @@ function useQuickGames({ rpc, refresh }) {
     .mm button[data-quick] i{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:.6471rem;font-weight:900;display:grid;place-items:center}
     .mm button[data-quick] i[hidden]{display:none}
     .qg{z-index:40;display:flex;flex-direction:column;background:var(--sys-bg,var(--bg));color:var(--label);padding-top:var(--safe-top);padding-bottom:var(--safe-bot)}
-    .qg-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
+    .qg-head{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);gap:6px;align-items:center;padding:4px 16px}
     .qg-head button{justify-self:start;min-height:44px;min-width:44px;color:var(--brand-text);font-weight:700}
     .qg-head span{justify-self:end;font-weight:900}
     .qg-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:4px 16px 16px}
@@ -544,7 +544,8 @@ function useQuickGames({ rpc, refresh }) {
     .qg-sub{font-size:.7059rem;color:var(--label2);text-align:center}
     .qg-h{margin-top:8px;font-size:.6471rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--label2)}
     .qg-stakes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .qg-stakes button{min-height:44px;border-radius:12px;background:rgba(var(--p),.06);font-weight:900}
+    .qg-head b{min-width:0;text-align:center;font-size:.8235rem;line-height:1.25}
+    .qg-stakes button{min-height:44px;text-align:center;font-size:min(1rem,4.4vw);border-radius:12px;background:rgba(var(--p),.06);font-weight:900}
     .qg-stakes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
     .qg-line{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;background:rgba(var(--p),.06);text-align:left;color:var(--label)}
     .qg-line b{flex:1;min-width:0;font-size:.8235rem}.qg-line small{display:block;font-weight:400;font-size:.6471rem;color:var(--label2)}

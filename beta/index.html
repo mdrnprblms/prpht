@@ -18,12 +18,14 @@
 <title>prpht beta</title>
 <link rel="icon" href="../circle.svg">
 <link rel="preload" href="../app/fonts/ZalandoSansExpanded-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../app/style.css?v=98c3fcfb">
+<link rel="stylesheet" href="../app/style.css?v=e1c43499">
 <style>
   .login .gate .hint{color:var(--label2)!important;min-height:0}
   .nda{max-height:38dvh;overflow-y:auto;white-space:pre-wrap;font-size:.7647rem;line-height:1.5;padding:14px;border-radius:14px;background:rgba(var(--p),.05)}
   .login .gate .agree{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;line-height:1.4}
-  .login .gate .agree input{width:22px;height:22px;flex:none;margin:0;padding:0}
+  .login .gate button + .hint{margin-top:14px}
+  .login .gate .filepick + .agree{margin-top:8px}
+  .login .gate .agree input{accent-color:var(--accent);width:22px;height:22px;flex:none;margin:0;padding:0}
   .facepick{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:16px}
   .facepick .av{display:grid;place-items:center;border-radius:50%;font-weight:900;object-fit:cover}
   .filepick{position:relative;display:grid;place-items:center;min-height:44px;margin-bottom:12px;cursor:pointer;font-weight:700}
@@ -129,10 +131,10 @@
 
 <script src="../app/api.js?v=04dd30f7"></script>
 <script src="../app/saved.js?v=fc0c1d39"></script>
-<script src="../app/trace.js?v=bdb42b01"></script>
+<script src="../app/trace.js?v=a7f6f016"></script>
 <script src="../app/install.js?v=3eeb46d3"></script>
 <script src="../app/update.js?v=7c18d686"></script>
-<script src="../app/beta.js?v=529438ec"></script>
+<script src="../app/beta.js?v=a9c75bff"></script>
 <script>
 /* A swipe moves only what can scroll that way, never the page itself (menu and all). */
 (() => {

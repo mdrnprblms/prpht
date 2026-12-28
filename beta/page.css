@@ -1,0 +1,22 @@
+/* The plain pages: terms, privacy and admin. Same typeface and link colour as the app. */
+@font-face {
+  font-family: 'Zalando Sans Expanded';
+  src: url(../app/fonts/ZalandoSansExpanded-Regular.ttf) format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zalando Sans Expanded';
+  src: url(../app/fonts/ZalandoSansExpanded-SemiBold.ttf) format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+}
+body {
+  font-family: 'Zalando Sans Expanded', system-ui, sans-serif;
+}
+a {
+  color: light-dark(#3e5210, #8fb026);
+}

@@ -324,9 +324,9 @@ select {
 }
 .tab span {
   position: relative;
-  font-size: min(10px, 2.7vw);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
   padding: 7px 6px;
@@ -508,9 +508,10 @@ select {
   color: var(--brand-text);
 }
 .slip-row .x {
+  align-self: flex-start;
   font-size: 1.1765rem;
   color: var(--label3);
-  margin: -10px -10px -10px 0;
+  margin: -13px -10px -10px 0;
   width: 44px;
   height: 44px;
   display: grid;
@@ -612,6 +613,7 @@ select {
   min-height: 50px;
 }
 .go:disabled {
+  opacity: 0.55;
   cursor: default;
 }
 .note {
@@ -970,6 +972,12 @@ hr {
   font-size: 0.7059rem;
   font-weight: 900;
 }
+.bb .f {
+  gap: 8px;
+}
+.bb .f .gb + .gb {
+  margin-right: auto;
+}
 .pill {
   padding: 6px 10px;
   border-radius: 99px;
@@ -1304,7 +1312,7 @@ hr {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--safe-top) + 8px);
+  top: calc(var(--safe-top) + 58px); /* clear of the header */
   z-index: 80;
   display: flex;
   justify-content: center;
@@ -1418,6 +1426,7 @@ hr {
 }
 .orb .ring {
   inset: 12px;
+  background: var(--bg); /* the route passes behind */
   border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .orb .ring.open {
@@ -1485,7 +1494,13 @@ hr {
 }
 .nl {
   display: block;
-  margin-top: 6px;
+  width: max-content;
+  max-width: min(176px, 46vw);
+  margin: 6px 0 0 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
 }
 .nl i {
   display: block;
@@ -2143,12 +2158,7 @@ canvas.chart {
   background: var(--sage);
   border: 1px solid var(--sage-b);
   color: var(--on-sage);
-  font:
-    600 0.6471rem/1.2 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 600 0.6471rem/1.2 var(--font);
   white-space: nowrap;
 }
 .gstage > .rstrip {
@@ -2192,8 +2202,9 @@ canvas.chart {
   background: var(--accent);
   color: #fff;
 }
-.gbtn.cash {
+.gbtn.primary.cash {
   background: var(--win);
+  color: var(--sys-bg);
 }
 .gbtn.secondary {
   background: var(--sage);
@@ -3047,15 +3058,17 @@ canvas.curve {
   gap: 6px;
 }
 .gpick button {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 6px;
+  white-space: nowrap;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 40px;
   border-radius: 10px;
   background: rgba(var(--p), 0.06);
-  font-size: 0.7059rem;
+  font-size: 0.6471rem;
   font-weight: 900;
 }
 .gpick button[aria-pressed='true'] {
@@ -3084,7 +3097,7 @@ canvas.curve {
   flex: 1;
   font-size: 0.8235rem;
 }
-.flist span:last-child {
+.flist button > span:last-child {
   padding: 6px 12px;
   border-radius: 99px;
   border: 1px solid var(--accent);
@@ -3219,6 +3232,10 @@ canvas.curve {
   color: var(--on-sage);
 }
 .openm i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  flex: none;
   font-style: normal;
   font-size: 1.1765rem;
 }
@@ -3308,7 +3325,7 @@ canvas.curve {
   margin-left: auto;
   font-style: normal;
 }
-.live {
+.mtop .live {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -3319,7 +3336,7 @@ canvas.curve {
   font-size: 0.6471rem;
   font-weight: 900;
 }
-.live i {
+.mtop .live i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -3697,6 +3714,7 @@ button.hint {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   padding: 9px 6px;
   border-radius: 12px;
@@ -4091,7 +4109,7 @@ button.hint {
   width: 18px;
   height: 18px;
   background: #3fae49;
-  color: #fff;
+  color: #12180a;
   font-weight: 900;
   font-size: 0.6471rem;
   line-height: 1;
@@ -4127,7 +4145,7 @@ button.hint {
 }
 .dd-pill {
   font-size: min(0.7059rem, 15px);
-  max-width: min(128px, calc(50vw - 50px));
+  max-width: min(142px, calc(50vw - 42px));
 }
 /* Rows wrap rather than run off the edge when text is large. */
 .card .foot,
@@ -4167,11 +4185,42 @@ button.hint {
 }
 @media (max-width: 350px) {
   #fy-head .logo {
-    height: 15px;
-    left: calc(50% - 5px);
+    height: 14px;
+    left: calc(50% + 2px);
+  }
+}
+/* Small phones: nothing in the menu, header or friend rows is cut off or pushed to its own line. */
+@media (max-width: 379px) {
+  .tab span {
+    padding: 7px 3px;
+    letter-spacing: 0;
   }
 }
 @media (max-width: 350px) {
+  .tab span {
+    text-transform: none;
+  }
+  .dd-pill {
+    gap: 3px;
+    max-width: calc(50vw - 40px);
+    padding-inline: 7px;
+    font-size: 0.6471rem;
+  }
+  .sbh .count {
+    visibility: hidden;
+    width: 0;
+  }
+  .badge,
+  .mk {
+    letter-spacing: 0;
+    padding-inline: 8px;
+  }
+  .convo {
+    gap: 8px;
+  }
+  .convo .m {
+    flex-basis: 4em;
+  }
   .card .rail {
     gap: 3px;
   }
@@ -4509,10 +4558,9 @@ a.rw {
 .rule span {
   font-size: min(0.6471rem, 17px);
 }
-.nl i {
-  display: block;
-  margin: 0 -20px;
-  white-space: nowrap;
+#fixscroll {
+  -webkit-mask-image: linear-gradient(transparent, #000 28px);
+  mask-image: linear-gradient(transparent, #000 28px);
 }
 /* Account page: sections that open and close */
 .acc {
@@ -4535,16 +4583,16 @@ a.rw {
 }
 .acc > summary::after {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   flex: none;
   border: solid var(--label2);
   border-width: 0 2px 2px 0;
-  transform: rotate(-45deg);
+  transform: translateX(-7px) rotate(-45deg); /* in line with the arrows on the rows */
   transition: transform 0.15s;
 }
 .acc[open] > summary::after {
-  transform: rotate(45deg);
+  transform: translate(-5px, -2.5px) rotate(45deg);
 }
 .acc > .group {
   margin: 6px 0 0;
@@ -4556,10 +4604,9 @@ a.rw {
 /* ===== Numbers that change keep their place; headings share their words out ===== */
 .js-bal,
 .stake output,
-.slip-row .r,
 .slip-row .od,
-.acca .r,
-.odd,
+.acca .r b,
+.odd b,
 .stats b,
 .unread {
   font-variant-numeric: tabular-nums;

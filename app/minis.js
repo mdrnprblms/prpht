@@ -68,12 +68,12 @@ function useMiniMenu({ openTable }) {
   const style = document.createElement('style');
   style.textContent = `
     .mm{position:absolute;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;padding:10px 16px 16px}
-    .mm button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:108px;padding:12px 8px;border-radius:18px;background:var(--cell);color:var(--label);text-align:center}
+    .mm button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:108px;padding:18px 8px 12px;border-radius:18px;background:var(--cell);color:var(--label);text-align:center}
     .mm>button:nth-child(odd):has(+.mm-all){grid-column:1/-1}
     .mm button:active{transform:scale(.97)}
     .mm svg{width:30px;height:30px;color:var(--brand-text)}
     .mm b{font-size:.9412rem}.mm small{font-size:.6471rem;color:var(--label2)}
-    .mm .mm-all{grid-column:1/-1;min-height:68px;background:var(--accent);color:#fff}.mm .mm-all small{color:inherit}
+    .mm .mm-all{grid-column:1/-1;min-height:68px;padding:12px 8px;justify-content:center;background:var(--accent);color:var(--on-accent)}.mm .mm-all small{color:inherit}
     .mm-back{position:absolute;left:12px;z-index:5;min-height:34px;padding:0 12px;border-radius:17px;background:var(--cell);color:var(--brand-text);font-weight:700;font-size:.7647rem}
     .mm-in .card.game .meta{margin-top:42px}.mm-in .card.game{overflow-y:auto}
     .mm[hidden],.mm-back[hidden]{display:none}`;
