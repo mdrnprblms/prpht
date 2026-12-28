@@ -183,16 +183,19 @@ function useDuels({ rpc, refresh }){
 
   function plinko(d){
     const balls = d.state?.balls || [], playing = d.status === 'active' && !d.done;
+    const locked = !!d.solo && balls.length > 0;      // against the computer you aim once
+    if (locked) aimX = balls[0].x;
     let pegs = '';
     for (let i = 0; i < 8; i++) for (let k = 0; k < 9 - i % 2; k++) pegs += `<circle cx="${10 + (i % 2) * 10 + 20 * k}" cy="${30 + 16 * i}" r="2"/>`;
     const slots = PRIZES.map((v, i) => `<g data-slot="${i}"><rect x="${i * 20 + 1}" y="160" width="18" height="18" rx="3"/><text x="${i * 20 + 10}" y="172">${v}</text></g>`).join('');
     const walls = [1,2,3,4,5,6,7,8].map(i => `<line x1="${i * 20}" y1="152" x2="${i * 20}" y2="160"/>`).join('');
     const landed = balls.map((b, n) => `<circle class="du-ball old" cx="${b.slot * 20 + 10}" cy="${155 - balls.slice(0, n).filter(x => x.slot === b.slot).length * 7}" r="3.800"/>`).join('');
     const scores = (label, set) => `<p class="du-line"><span>${label}</span><b>${(set || []).map(b => b.points).join(' + ') || '0'} = ${total(set)}</b></p>`;
-    return `<svg class="du-board ${playing ? 'aiming' : ''}" viewBox="0 0 180 180" role="img" aria-label="Plinko board">
+    return `<svg class="du-board ${playing && !locked ? 'aiming' : ''}" viewBox="0 0 180 180" role="img" aria-label="Plinko board">
         <g class="du-pegs">${pegs}</g><g class="du-walls">${walls}</g><g class="du-slots">${slots}</g>${landed}
         ${playing ? `<line class="du-guide" x1="${aimX}" y1="12" x2="${aimX}" y2="26"/><circle class="du-ball live" cx="${aimX}" cy="8" r="3.800"/>` : ''}</svg>
-      ${playing ? `<input class="du-slide" type="range" min="5" max="175" step="1" value="${aimX}" aria-label="Where to drop the ball">
+      ${playing && d.solo ? `<p class="du-rules">${locked ? 'All three balls drop from your first spot. The computer uses it too.' : 'Aim once: all three balls drop from here, yours and the computer’s.'}</p>` : ''}
+      ${playing ? `${locked ? '' : `<input class="du-slide" type="range" min="5" max="175" step="1" value="${aimX}" aria-label="Where to drop the ball">`}
         <div class="du-acts"><button class="gbtn primary" data-du="drop">Drop ball ${balls.length + 1} of 3</button></div>` : ''}
       ${scores('You', balls)}${d.their_state ? scores(esc(d.with_name), d.their_state.balls) : d.done ? `<p class="du-big">Waiting for ${esc(d.with_name)}.</p>` : ''}`;
   }
