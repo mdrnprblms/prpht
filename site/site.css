@@ -216,3 +216,48 @@ footer a {
   height: auto;
   filter: brightness(0) invert(1);
 }
+
+/* ---- Investors ---- */
+.lead {
+  font-size: 20px;
+  font-weight: 600;
+}
+.small {
+  font-size: 13px;
+}
+form {
+  margin: 28px 0;
+}
+label {
+  display: block;
+  margin: 18px 0 6px;
+  font-weight: 600;
+}
+label span {
+  font-weight: 400;
+}
+input,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+button {
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

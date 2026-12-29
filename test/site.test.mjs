@@ -11,6 +11,7 @@ const read = f => readFileSync(join(root, f), 'utf8');
 const PAGES = [
   'index.html',
   'privacy/index.html',
+  'investors/index.html',
   '404.html',
   'app/index.html',
   'join/index.html',

@@ -41,6 +41,7 @@ for (const file of ['app/beta.js', 'app/login.js']) {
 for (const file of [
   'index.html',
   'privacy/index.html',
+  'investors/index.html',
   'beta/manifest.webmanifest',
   'beta/index.html',
   'beta/admin.html',
