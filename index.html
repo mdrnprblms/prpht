@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Hierophant tarot card, with prpht written at the top">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="site/site.css?v=bfc8f404">
+<link rel="stylesheet" href="site/site.css?v=b0bde225">
 </head>
 <body>
 <main class="front">
@@ -48,7 +48,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const blobField = (function () {
     const canvas = document.getElementById('blobs');
     const ctx = canvas.getContext('2d');
-    const W = 64, H = 132;
+    const W = 120, H = 41; // the shape of the logo
+    const ZOOM = 3.4; // higher: smaller blobs, more of them
+    const SPEED = 0.0002;
     canvas.width = W; canvas.height = H;
     const img = ctx.createImageData(W, H);
     const data = img.data;
@@ -101,9 +103,9 @@ const blobField = (function () {
     function isDark() { return document.documentElement.classList.contains('dark'); }
 
     function frame(ts) {
-        const t = ts * 0.00007;
+        const t = ts * SPEED;
         for (let s = 0; s < 2; s++) {
-            const ph = (Math.sin(ts * 0.00003 + s * 2.1) + 1) / 2 * (WASH.length - 1);
+            const ph = (Math.sin(ts * 0.0001 + s * 2.1) + 1) / 2 * (WASH.length - 1);
             const i0 = Math.floor(ph), i1 = Math.min(i0 + 1, WASH.length - 1), k = ph - i0;
             for (let i = 0; i < 3; i++) target[s][i] = WASH[i0][i] + (WASH[i1][i] - WASH[i0][i]) * k;
         }
@@ -114,13 +116,13 @@ const blobField = (function () {
         const want = dark ? BG_DARK : BG_LIGHT;
         for (let i = 0; i < 3; i++) bg[i] += (want[i] - bg[i]) * 0.12;
         const bR = bg[0], bG = bg[1], bB = bg[2];
-        const strength = dark ? 0.62 : 0.52;
+        const strength = dark ? 0.62 : 0.85;
 
         let p = 0;
         for (let y = 0; y < H; y++) {
-            const ny = (y / H) * 3.1;
+            const ny = (y / W) * ZOOM;
             for (let x = 0; x < W; x++, p += 4) {
-                const nx = (x / W) * 1.7;
+                const nx = (x / W) * ZOOM;
                 const wx = fbm(nx * 1.25 + t, ny * 1.25);
                 const wy = fbm(nx * 1.25 + 4.7, ny * 1.25 - t * 0.85);
                 const v = fbm(nx + wx * 1.9 + t * 0.6, ny + wy * 1.9);
