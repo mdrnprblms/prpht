@@ -144,6 +144,20 @@
       renderSheet();
     },
     makeparty: () => Groups.makeParty(),
+    // not waited for, so several friends can be tapped one after another
+    addguest: (friend, id) => {
+      const key = `${id}:${friend}`;
+      if (Groups.asking.has(key)) return;
+      Groups.asking.add(key);
+      renderSheet();
+      Groups.rpc('party_invite', { p_id: +id, p_friend: friend })
+        .then(() => Groups.loadParty(id))
+        .catch(Groups.say)
+        .finally(() => {
+          Groups.asking.delete(key);
+          if (S.sheet?.type === 'party') renderSheet();
+        });
+    },
     going: async (v, id) => {
       const p = Groups.parties.find(x => x.id === +(id || v));
       await Groups.rpc('party_rsvp', { p_id: p.id, p_going: !p.me_going });

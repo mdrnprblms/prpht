@@ -17,6 +17,7 @@ const Groups = {
   draft: '',
   busy: false,
   partyForm: null,
+  asking: new Set(), // invites to an event on their way, as "event:friend"
   sports: [],
   friendBets: [],
   hideBets: false,

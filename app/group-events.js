@@ -214,6 +214,19 @@
     await Groups.openParty(id);
     toast(made);
   }
+  /* The host can ask more friends until it starts. Everyone is listed, so you can see who has been asked. */
+  function inviteMore(p) {
+    if (!p.hosting || !p.guests || new Date(p.starts) <= Date.now() || !Groups.friends().length) return '';
+    return formSec(
+      'Invite friends',
+      Groups.friends()
+        .map(f => {
+          const asked = p.guests.includes(f.id) || Groups.asking.has(`${p.id}:${f.id}`);
+          return `<button class="rw" data-grp="addguest" data-id="${p.id}" data-v="${f.id}" ${asked ? 'disabled' : ''}>${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="${asked ? 'ter' : 'c-brand'}">${asked ? 'Invited' : 'Invite'}</span></button>`;
+        })
+        .join(''),
+    );
+  }
   SHEETS.party = {
     title: 'Event',
     right: 'Done',
@@ -243,6 +256,7 @@
           `Going (${p.going.length} of ${p.invited})`,
           p.going.map(n => `<div class="rw">${avatar(n, 28)}<span class="grow">${esc(n)}</span></div>`).join(''),
         ) +
+        inviteMore(p) +
         formSec(
           '',
           `<button class="rw" data-act="calendar" data-id="${esc(p.event)}"><span class="c-brand">Add to calendar</span></button>` +
