@@ -39,6 +39,8 @@ for (const file of ['app/beta.js', 'app/login.js']) {
 
 // Then the pages, after everything they point at is settled.
 for (const file of [
+  'index.html',
+  'privacy/index.html',
   'beta/manifest.webmanifest',
   'beta/index.html',
   'beta/admin.html',

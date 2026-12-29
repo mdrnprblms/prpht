@@ -1,0 +1,205 @@
+/* The public pages: the front page, privacy and cookies, and page not found. Nothing is fetched from anyone else. */
+@font-face {
+  font-family: 'Zalando Sans Expanded';
+  src: url(../app/fonts/ZalandoSansExpanded-Regular.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zalando Sans Expanded';
+  src: url(../app/fonts/ZalandoSansExpanded-SemiBold.woff2) format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zalando Sans Expanded';
+  src: url(../app/fonts/ZalandoSansExpanded-Black.woff2) format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+:root {
+  --green: #a6be47;
+  --ink: #231a1d; /* the outlines on the card */
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--green);
+  color: var(--ink);
+  font: 400 16px/1.55 'Zalando Sans Expanded', sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ---- Front page ---- */
+.front {
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: grid;
+  gap: 40px;
+  place-items: center;
+  align-content: center;
+}
+.intro {
+  text-align: center;
+}
+.logo {
+  position: relative;
+  margin: 0 auto;
+  width: min(72vw, 420px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-mask: url(../logo.svg) center / contain no-repeat;
+  mask: url(../logo.svg) center / contain no-repeat;
+}
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+/* as big as the window, so the blobs keep their shape instead of being squashed into the logo */
+#blobs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  filter: blur(6px);
+  transform: translate(-50%, -50%) scale(1.15);
+}
+#grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  pointer-events: none;
+}
+.soon {
+  margin: 28px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+.links {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.links a:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.links svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.card {
+  display: block;
+  width: min(76vw, 360px);
+  height: auto;
+  transform: rotate(2deg);
+  filter: drop-shadow(0 18px 28px rgb(35 26 29 / 0.35));
+}
+@media (min-width: 860px) {
+  .front {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 64px;
+  }
+  .logo {
+    width: min(42vw, 520px);
+  }
+  .card {
+    width: auto;
+    max-width: 100%;
+    height: min(76vh, 700px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform 0.4s ease;
+  }
+  .card:hover {
+    transform: rotate(0) scale(1.02);
+  }
+}
+
+/* ---- Foot of every page ---- */
+footer {
+  padding: 20px 24px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  text-align: center;
+}
+footer p {
+  margin: 0;
+}
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---- Pages of words ---- */
+.words {
+  flex: 1;
+  width: 100%;
+  max-width: 688px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+.words h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.words h2 {
+  margin-top: 32px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.home {
+  display: inline-block;
+  padding: 8px 0;
+}
+.home img {
+  display: block;
+  width: 120px;
+  height: auto;
+  filter: brightness(0) invert(1);
+}

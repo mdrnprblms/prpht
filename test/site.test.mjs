@@ -10,6 +10,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
 const PAGES = [
   'index.html',
+  'privacy/index.html',
+  '404.html',
   'app/index.html',
   'join/index.html',
   ...readdirSync(join(root, 'beta'))

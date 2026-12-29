@@ -1,241 +1,176 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>prpht</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@300;600;900&display=swap" rel="stylesheet">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Zalando Sans Expanded', 'sans-serif'] },
-                    colors: { brand: '#A6BE47' }
-                }
-            }
-        }
-    </script>
-    
-    <style>
-        @property --team-color {
-            syntax: '<color>';
-            initial-value: #A6BE47;
-            inherits: true;
-        }
-
-        :root {
-            --team-color: #A6BE47;
-            --bg-blur: 6px;
-            --bg-grain-light: 0.06;
-            --bg-grain-dark: 0.085;
-            --bg-grain-blend: normal;
-        }
-
-        /* Clips the animated canvas and grain strictly to the alpha shape of logo.svg */
-        .logo-mask {
-            -webkit-mask: url('logo.svg') center / contain no-repeat;
-            mask: url('logo.svg') center / contain no-repeat;
-        }
-
-        /* Kept at 100vw x 100vh so the blobs keep their natural proportions
-           rather than squishing vertically into the logo's aspect ratio. */
-        #blob-canvas {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 100vw;
-            height: 100vh;
-            filter: blur(var(--bg-blur));
-            transform: translate(-50%, -50%) scale(1.15);
-        }
-
-        #bg-grain {
-            position: absolute;
-            inset: 0;
-            opacity: var(--bg-grain-light);
-            mix-blend-mode: var(--bg-grain-blend);
-            pointer-events: none;
-        }
-
-        html.dark #bg-grain {
-            opacity: var(--bg-grain-dark);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prpht · Coming soon</title>
+<meta name="description" content="prpht, from Prophet Games Limited. Coming soon.">
+<meta name="theme-color" content="#A6BE47">
+<link rel="canonical" href="https://prpht.net/">
+<link rel="icon" href="circle.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="beta/icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="prpht">
+<meta property="og:title" content="prpht">
+<meta property="og:description" content="Coming soon.">
+<meta property="og:url" content="https://prpht.net/">
+<meta property="og:image" content="https://prpht.net/site/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Hierophant tarot card, with prpht written at the top">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site/site.css?v=c673f890">
 </head>
-<body class="bg-[#A6BE47] dark:bg-[#A6BE47] text-white font-sans h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-300">
+<body>
+<main class="front">
+  <div class="intro">
+    <h1 class="logo">
+      <img src="logo.svg" alt="prpht" width="216" height="73">
+      <canvas id="blobs" aria-hidden="true"></canvas>
+      <span id="grain" aria-hidden="true"></span>
+    </h1>
+    <p class="soon">Coming soon</p>
+    <ul class="links">
+      <li><a href="mailto:info@prpht.net">info@prpht.net</a></li>
+      <li><a href="https://www.linkedin.com/company/prophet-games" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5h4.4V22H2zM4.2 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9.2 8.5h4.2v1.9c.6-1.1 2-2.2 4.2-2.2 4.5 0 5.3 2.9 5.3 6.7V22h-4.4v-6.3c0-1.5 0-3.5-2.1-3.5s-2.8 1.6-2.8 3.4V22H9.2z"/></svg>LinkedIn</a></li>
+    </ul>
+  </div>
+  <img class="card" src="site/hierophant.webp?v=6832a5d6" width="900" height="1427" alt="The Hierophant tarot card: a crowned figure in green robes raises a hand, with prpht written above.">
+</main>
+<footer>
+  <p>© 2026 Prophet Games Limited. Registered in England and Wales, company number 17574770.</p>
+  <a href="privacy/">Privacy</a>
+  <a href="privacy/#cookies">Cookies</a>
+</footer>
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const blobField = (function () {
+    const canvas = document.getElementById('blobs');
+    const ctx = canvas.getContext('2d');
+    const W = 64, H = 132;
+    canvas.width = W; canvas.height = H;
+    const img = ctx.createImageData(W, H);
+    const data = img.data;
 
-    <!-- CENTERED LANDING CONTENT -->
-    <main class="flex flex-col items-center justify-center px-4 text-center z-10">
-        
-        <!-- MASKED LOGO WINDOW -->
-        <div class="logo-mask relative w-[60vw] overflow-hidden select-none">
-            <!-- Invisible image preserves the exact intrinsic height/aspect-ratio of logo.svg -->
-            <img 
-                src="logo.svg" 
-                alt="prpht" 
-                class="w-full h-auto opacity-0 block pointer-events-none"
-            >
-            <canvas id="blob-canvas" aria-hidden="true"></canvas>
-            <div id="bg-grain" aria-hidden="true"></div>
-        </div>
+    const WASH = [
+        [63, 146, 114],    // saturated granite green
+        [122, 134, 204],   // saturated lavender blue
+        [61, 147, 166],    // saturated pacific cyan
+        [138, 164, 224],   // saturated wisteria blue
+    ];
+    const TEAM = [166, 190, 71]; // #A6BE47 default bright stop
+    const target = [WASH[0].slice(), WASH[2].slice(), TEAM.slice()];
+    const current = [WASH[0].slice(), WASH[2].slice(), TEAM.slice()];
 
-        <p class="mt-20 text-sm sm:text-base font-bold tracking-wide text-white">
-            Enquiries: <a href="mailto:info@prpht.net" class="text-white font-black hover:opacity-75 transition-opacity">info@prpht.net</a>
-        </p>
-    </main>
+    // Pure white base so the un-blobbed areas of the logo stay crisp white
+    const BG_LIGHT = [255, 255, 255];
+    const BG_DARK = [4, 4, 3];
+    let bg = BG_LIGHT.slice();
 
-    <script>
-        const blobField = (function () {
-            const canvas = document.getElementById('blob-canvas');
-            const ctx = canvas.getContext('2d');
-            const W = 64, H = 132;
-            canvas.width = W; canvas.height = H;
-            const img = ctx.createImageData(W, H);
-            const data = img.data;
+    function hash(ix, iy) {
+        let n = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1);
+        n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+        n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
+        n ^= n >>> 15;
+        return (n >>> 0) / 4294967296;
+    }
+    function fade(t) { return t * t * (3 - 2 * t); }
+    function noise2(x, y) {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = fade(x - ix), fy = fade(y - iy);
+        const a = hash(ix, iy), b = hash(ix + 1, iy);
+        const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    }
+    function fbm(x, y) {
+        let v = 0, amp = 0.5, f = 1;
+        for (let o = 0; o < 4; o++) { v += amp * noise2(x * f, y * f); f *= 2; amp *= 0.5; }
+        return v / 0.9375;
+    }
+    function smoothstep(e0, e1, x) {
+        const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+    }
 
-            const WASH = [
-                [63, 146, 114],    // saturated granite green
-                [122, 134, 204],   // saturated lavender blue
-                [61, 147, 166],    // saturated pacific cyan
-                [138, 164, 224],   // saturated wisteria blue
-            ];
-            const TEAM = [166, 190, 71]; // #A6BE47 default bright stop
-            const target = [WASH[0].slice(), WASH[2].slice(), TEAM.slice()];
-            const current = [WASH[0].slice(), WASH[2].slice(), TEAM.slice()];
+    function setColor(hex) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+        if (m) for (let i = 0; i < 3; i++) target[2][i] = parseInt(m[i + 1], 16);
+    }
 
-            // Pure white base so the un-blobbed areas of the logo stay crisp white
-            const BG_LIGHT = [255, 255, 255];
-            const BG_DARK = [4, 4, 3];
-            let bg = BG_LIGHT.slice();
+    function isDark() { return document.documentElement.classList.contains('dark'); }
 
-            function hash(ix, iy) {
-                let n = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iy, 0x165667b1);
-                n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
-                n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
-                n ^= n >>> 15;
-                return (n >>> 0) / 4294967296;
-            }
-            function fade(t) { return t * t * (3 - 2 * t); }
-            function noise2(x, y) {
-                const ix = Math.floor(x), iy = Math.floor(y);
-                const fx = fade(x - ix), fy = fade(y - iy);
-                const a = hash(ix, iy), b = hash(ix + 1, iy);
-                const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-                return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-            }
-            function fbm(x, y) {
-                let v = 0, amp = 0.5, f = 1;
-                for (let o = 0; o < 4; o++) { v += amp * noise2(x * f, y * f); f *= 2; amp *= 0.5; }
-                return v / 0.9375;
-            }
-            function smoothstep(e0, e1, x) {
-                const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-                return t * t * (3 - 2 * t);
-            }
+    function frame(ts) {
+        const t = ts * 0.00007;
+        for (let s = 0; s < 2; s++) {
+            const ph = (Math.sin(ts * 0.00003 + s * 2.1) + 1) / 2 * (WASH.length - 1);
+            const i0 = Math.floor(ph), i1 = Math.min(i0 + 1, WASH.length - 1), k = ph - i0;
+            for (let i = 0; i < 3; i++) target[s][i] = WASH[i0][i] + (WASH[i1][i] - WASH[i0][i]) * k;
+        }
+        for (let s = 0; s < 3; s++)
+            for (let i = 0; i < 3; i++) current[s][i] += (target[s][i] - current[s][i]) * 0.05;
 
-            function setColor(hex) {
-                const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
-                if (m) for (let i = 0; i < 3; i++) target[2][i] = parseInt(m[i + 1], 16);
-            }
+        const dark = isDark();
+        const want = dark ? BG_DARK : BG_LIGHT;
+        for (let i = 0; i < 3; i++) bg[i] += (want[i] - bg[i]) * 0.12;
+        const bR = bg[0], bG = bg[1], bB = bg[2];
+        const strength = dark ? 0.62 : 0.52;
 
-            function isDark() { return document.documentElement.classList.contains('dark'); }
+        let p = 0;
+        for (let y = 0; y < H; y++) {
+            const ny = (y / H) * 3.1;
+            for (let x = 0; x < W; x++, p += 4) {
+                const nx = (x / W) * 1.7;
+                const wx = fbm(nx * 1.25 + t, ny * 1.25);
+                const wy = fbm(nx * 1.25 + 4.7, ny * 1.25 - t * 0.85);
+                const v = fbm(nx + wx * 1.9 + t * 0.6, ny + wy * 1.9);
 
-            function frame(ts) {
-                const t = ts * 0.00007;
-                for (let s = 0; s < 2; s++) {
-                    const ph = (Math.sin(ts * 0.00003 + s * 2.1) + 1) / 2 * (WASH.length - 1);
-                    const i0 = Math.floor(ph), i1 = Math.min(i0 + 1, WASH.length - 1), k = ph - i0;
-                    for (let i = 0; i < 3; i++) target[s][i] = WASH[i0][i] + (WASH[i1][i] - WASH[i0][i]) * k;
-                }
-                for (let s = 0; s < 3; s++)
-                    for (let i = 0; i < 3; i++) current[s][i] += (target[s][i] - current[s][i]) * 0.05;
-
-                const dark = isDark();
-                const want = dark ? BG_DARK : BG_LIGHT;
-                for (let i = 0; i < 3; i++) bg[i] += (want[i] - bg[i]) * 0.12;
-                const bR = bg[0], bG = bg[1], bB = bg[2];
-                const strength = dark ? 0.62 : 0.52;
-
-                let p = 0;
-                for (let y = 0; y < H; y++) {
-                    const ny = (y / H) * 3.1;
-                    for (let x = 0; x < W; x++, p += 4) {
-                        const nx = (x / W) * 1.7;
-                        const wx = fbm(nx * 1.25 + t, ny * 1.25);
-                        const wy = fbm(nx * 1.25 + 4.7, ny * 1.25 - t * 0.85);
-                        const v = fbm(nx + wx * 1.9 + t * 0.6, ny + wy * 1.9);
-
-                        const a = smoothstep(0.50, 0.74, v) * strength;
-                        if (a > 0) {
-                            const tt = smoothstep(0.50, 0.86, v);
-                            let r, g, b;
-                            if (tt < 0.5) {
-                                const k = tt * 2;
-                                r = current[0][0] + (current[1][0] - current[0][0]) * k;
-                                g = current[0][1] + (current[1][1] - current[0][1]) * k;
-                                b = current[0][2] + (current[1][2] - current[0][2]) * k;
-                            } else {
-                                const k = (tt - 0.5) * 2;
-                                r = current[1][0] + (current[2][0] - current[1][0]) * k;
-                                g = current[1][1] + (current[2][1] - current[1][1]) * k;
-                                b = current[1][2] + (current[2][2] - current[1][2]) * k;
-                            }
-                            const core = smoothstep(0.78, 0.90, v) * (dark ? 0.35 : 0.28);
-                            r += (255 - r) * core;
-                            g += (255 - g) * core;
-                            b += (255 - b) * core;
-                            data[p]     = bR + (r - bR) * a;
-                            data[p + 1] = bG + (g - bG) * a;
-                            data[p + 2] = bB + (b - bB) * a;
-                        } else {
-                            data[p] = bR; data[p + 1] = bG; data[p + 2] = bB;
-                        }
-                        data[p + 3] = 255;
+                const a = smoothstep(0.50, 0.74, v) * strength;
+                if (a > 0) {
+                    const tt = smoothstep(0.50, 0.86, v);
+                    let r, g, b;
+                    if (tt < 0.5) {
+                        const k = tt * 2;
+                        r = current[0][0] + (current[1][0] - current[0][0]) * k;
+                        g = current[0][1] + (current[1][1] - current[0][1]) * k;
+                        b = current[0][2] + (current[1][2] - current[0][2]) * k;
+                    } else {
+                        const k = (tt - 0.5) * 2;
+                        r = current[1][0] + (current[2][0] - current[1][0]) * k;
+                        g = current[1][1] + (current[2][1] - current[1][1]) * k;
+                        b = current[1][2] + (current[2][2] - current[1][2]) * k;
                     }
+                    const core = smoothstep(0.78, 0.90, v) * (dark ? 0.35 : 0.28);
+                    r += (255 - r) * core;
+                    g += (255 - g) * core;
+                    b += (255 - b) * core;
+                    data[p]     = bR + (r - bR) * a;
+                    data[p + 1] = bG + (g - bG) * a;
+                    data[p + 2] = bB + (b - bB) * a;
+                } else {
+                    data[p] = bR; data[p + 1] = bG; data[p + 2] = bB;
                 }
-                ctx.putImageData(img, 0, 0);
-                requestAnimationFrame(frame);
+                data[p + 3] = 255;
             }
-
-            return {
-                start: function () {
-                    bg = (isDark() ? BG_DARK : BG_LIGHT).slice();
-                    requestAnimationFrame(frame);
-                },
-                setColor: setColor
-            };
-        })();
-
-        // Lowered grainLight from 0.18 to 0.06 so the noise doesn't grey out the white logo
-        const BG_STYLE = { blur: 6, grain: 0.085, grainLight: 0.06, grainSize: 1.2, grainBlend: 'normal' };
-
-        function grainDataUrl(freq) {
-            const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>" +
-                        "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='" + freq +
-                        "' numOctaves='3' stitchTiles='stitch'/></filter>" +
-                        "<rect width='100%' height='100%' filter='url(#n)'/></svg>";
-            return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
         }
+        ctx.putImageData(img, 0, 0);
+        if (!still.matches) requestAnimationFrame(frame);
+    }
+    // someone who asks for less motion sees the blobs, but not moving
+    still.addEventListener('change', () => still.matches || requestAnimationFrame(frame));
 
-        function bgStyle(patch) {
-            Object.assign(BG_STYLE, patch || {});
-            const root = document.documentElement.style;
-            root.setProperty('--bg-blur', BG_STYLE.blur + 'px');
-            root.setProperty('--bg-grain-dark', BG_STYLE.grain);
-            root.setProperty('--bg-grain-light', BG_STYLE.grainLight);
-            root.setProperty('--bg-grain-blend', BG_STYLE.grainBlend);
-            document.getElementById('bg-grain').style.backgroundImage = grainDataUrl(BG_STYLE.grainSize);
-            return BG_STYLE;
-        }
+    return {
+        start: function () {
+            bg = (isDark() ? BG_DARK : BG_LIGHT).slice();
+            requestAnimationFrame(frame);
+        },
+        setColor: setColor
+    };
+})();
 
-        bgStyle();
-        blobField.start();
-    </script>
+const grain =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
+document.getElementById('grain').style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(grain) + '")';
+blobField.start();
+</script>
 </body>
 </html>
