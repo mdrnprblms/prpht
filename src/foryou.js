@@ -53,14 +53,30 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     // where each sits in the feed, how many legs it takes, and what it takes from a match
     {
       id: 'upset',
-      at: 1,
+      at: 3,
       legs: 4,
       title: 'Underdog uprising',
       line: 'Four outsiders, one glorious day',
       take: 'outsider',
     },
-    { id: 'draws', at: 5, legs: 4, title: 'Nobody wants it', line: 'Four draws in a row', take: 'draw' },
-    { id: 'wild', at: 9, legs: 6, title: 'Tell your grandchildren', line: 'Six outsiders. Yes, six', take: 'outsider' },
+    { id: 'draws', at: 6, legs: 4, title: 'Nobody wants it', line: 'Four draws in a row', take: 'draw' },
+    {
+      id: 'wild',
+      at: 10,
+      legs: 6,
+      title: 'Tell your grandchildren',
+      line: 'Six outsiders. Yes, six',
+      take: 'outsider',
+    },
+    // built last so the others get first pick of the matches, but it leads the feed
+    {
+      id: 'wealth',
+      at: 0,
+      legs: 10,
+      title: 'Generational wealth',
+      line: 'Ten of the longest shots going',
+      take: 'longest',
+    },
   ];
   const OUTSIDER = [2.5, 9]; // decimal odds: unlikely, but not hopeless
   function longShots(all) {
@@ -74,7 +90,9 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
           shot.take === 'draw'
             ? f.picks.find(p => p.name === 'Draw')
             : f.picks
-                .filter(p => p.name !== 'Draw' && p.odds >= OUTSIDER[0] && p.odds <= OUTSIDER[1])
+                .filter(
+                  p => shot.take === 'longest' || (p.name !== 'Draw' && p.odds >= OUTSIDER[0] && p.odds <= OUTSIDER[1]),
+                )
                 .sort((a, b) => b.odds - a.odds)[0];
         if (pick) legs.push({ event: f.id, match: f.match, selection: pick.name, price: pick.odds });
         if (legs.length === shot.legs) break;
@@ -106,7 +124,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     /** @type {FeedCard[]} */
     const out = order.map(k => ({ fx: byKey.get(k) }));
     const shots = S.sport === 'For You' ? longShots(all) : [];
-    for (const acca of shots) out.splice(Math.min(acca.at, out.length), 0, { acca });
+    for (const acca of shots.sort((a, b) => a.at - b.at)) out.splice(Math.min(acca.at, out.length), 0, { acca });
     if (S.sport === 'For You' && out.length)
       PLACEMENTS.forEach(([game, at], dealt) => out.splice(Math.min(at + dealt, out.length), 0, { game }));
     return out;
@@ -124,9 +142,9 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   const held = (f, name) =>
     bets().some(b => b.status === 'open' && b.legs.some(l => l.selection === name && l.match === f.match));
   HOOKS.fixtureCard = f => {
-    const favourite = [...f.picks].sort((a, b) => a.odds - b.odds)[0];
+    const longest = [...f.picks].sort((a, b) => b.odds - a.odds)[0];
     const named = name => f.picks.find(p => p.name === name);
-    const main = named(chosen.get(f.key)) || named(f.selection) || favourite;
+    const main = named(chosen.get(f.key)) || named(f.selection) || longest;
     const headline =
       f.market === 'Winner'
         ? `${f.match}: ${main.name}`
@@ -171,13 +189,14 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   const big = n => (n < 100 ? money(n) : `£${Math.round(n).toLocaleString('en-GB')}`);
   HOOKS.accaCard = a => {
     const on = bets().some(b => b.status === 'open' && sameLegs(b, a.legs)),
-      figure = big(a.odds);
+      figure = big(a.odds),
+      many = a.legs.length > 6; // no room for the match under each
     return `<article class="card longshot">
       <div class="meta"><span class="badge">${I.pound}Long shot</span><span class="mk">${a.legs.length}-fold</span></div>
       <div class="grow"></div>
       <h2 class="headline">${esc(a.title)}</h2>
       <p class="accaline">${esc(a.line)}</p>
-      <ul class="legs">${a.legs.map(l => `<li><span><b>${esc(l.selection)}</b><small>${esc(l.match)}</small></span><em>${frac(l.price)}</em></li>`).join('')}</ul>
+      <ul class="legs${many ? ' many' : ''}">${a.legs.map(l => `<li><span><b>${esc(many && l.selection === 'Draw' ? `Draw: ${l.match}` : l.selection)}</b><small>${esc(l.match)}</small></span><em>${frac(l.price)}</em></li>`).join('')}</ul>
       <div class="grow"></div>
       <div class="hero" role="img" aria-label="£1 returns ${figure} if all ${a.legs.length} come in"><div><span>£1 returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="grow"></div>

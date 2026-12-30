@@ -1487,3 +1487,17 @@ a.rw.inv {
 .slot.tight .legs li {
   padding: 3px 10px;
 }
+.legs.many {
+  gap: 3px;
+}
+.legs.many li {
+  padding: 3px 12px;
+}
+.legs.many small {
+  display: none;
+}
+.legs.many b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
