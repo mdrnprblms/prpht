@@ -5,11 +5,11 @@
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",
-    "format": "prettier --write app beta join src tools test *.js",
+    "format": "prettier --write app beta join site/*.js src tools test *.js",
     "test": "node --test test/*.test.mjs",
     "lint": "eslint .",
     "types": "tsc",
-    "check": "prettier --check app beta join src tools test *.js && eslint . && tsc && node tools/build.mjs --check && npm test"
+    "check": "prettier --check app beta join site/*.js src tools test *.js && eslint . && tsc && node tools/build.mjs --check && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

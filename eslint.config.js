@@ -10,7 +10,7 @@ export default [
   js.configs.recommended,
   { files: ['src/*.js'], languageOptions: { globals: { ...globals.browser, DEMO_VERSION: 'readonly' } }, rules },
   {
-    files: ['beta/*.js', 'join/*.js'],
+    files: ['beta/*.js', 'join/*.js', 'site/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...globals.serviceworker } },
     rules,
   },

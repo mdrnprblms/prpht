@@ -2,6 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Investors · prpht</title>
 <meta name="description" content="prpht is a UK consumer gambling startup, pre-seed and in closed beta. Who we are, and how to talk to us.">
@@ -49,18 +50,6 @@
   <a href="../privacy/">Privacy</a>
   <a href="../privacy/#cookies">Cookies</a>
 </footer>
-<script>
-// Writes the email; the visitor sends it from their own address, so nothing is sent or kept by this page.
-document.getElementById('ask').addEventListener('submit', event => {
-  event.preventDefault();
-  const said = name => event.target.elements[name].value.trim();
-  const from = said('name') + (said('firm') ? ', ' + said('firm') : '');
-  const body = ['Hello,', 'I would like to discuss your cost model.', said('note'), from].filter(Boolean).join('\r\n\r\n');
-  const address = ['info', 'prpht.net'].join('@');
-  document.getElementById('after').textContent =
-    'Your email app should now be open. If it is not, write to ' + address + ' and we will get back to you.';
-  location.href = 'mailto:' + address + '?subject=' + encodeURIComponent('Investor enquiry: ' + from) + '&body=' + encodeURIComponent(body);
-});
-</script>
+<script src="../site/ask.js?v=b17d9dcd"></script>
 </body>
 </html>
