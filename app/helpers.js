@@ -198,9 +198,41 @@ const sportIcon = s =>
       : S.markets.includes(s)
         ? I.trend
         : '';
+/* Opens a chosen photo. Some iPhones refuse the quick way for photos they can still show
+   (Live Photos, HEIC, older versions of iOS), so a refusal is tried again as an ordinary picture. */
+const UNREADABLE = 'That photo could not be read. Try another one, or a screenshot of it.';
+async function openPhoto(file) {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    const image = new Image(),
+      url = URL.createObjectURL(file);
+    try {
+      await new Promise((ok, no) => {
+        image.onload = ok;
+        image.onerror = no;
+        image.src = url;
+      });
+      if (!image.width || !image.height) throw new Error('empty');
+      return image;
+    } catch {
+      throw new Error(UNREADABLE);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+const photoBlob = canvas =>
+  new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error(UNREADABLE))), 'image/jpeg', 0.85));
+/* The file from a photo picker. Emptied each time, or choosing the same photo again would do nothing. */
+function takeFile(input) {
+  const file = input.files[0];
+  input.value = '';
+  return file;
+}
 /* A square cut from the middle, small. Redrawing it also drops where it was taken. */
 async function squarePhoto(file) {
-  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const image = await openPhoto(file);
   const side = Math.min(image.width, image.height),
     canvas = document.createElement('canvas');
   canvas.width = canvas.height = Math.min(512, side);
@@ -217,7 +249,5 @@ async function squarePhoto(file) {
       canvas.width,
       canvas.height,
     );
-  return new Promise((ok, no) =>
-    canvas.toBlob(b => (b ? ok(b) : no(new Error('That photo could not be read'))), 'image/jpeg', 0.85),
-  );
+  return photoBlob(canvas);
 }

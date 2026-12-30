@@ -229,12 +229,11 @@
   });
   document.addEventListener('change', async e => {
     const target = e.target.dataset.eventphoto,
-      file = target && e.target.files[0];
+      file = target && takeFile(e.target);
     if (!file) return;
+    S.fault = '';
     try {
-      const blob = await squarePhoto(file).catch(() => {
-        throw new Error('That photo could not be read');
-      });
+      const blob = await squarePhoto(file);
       if (target === 'new') {
         Object.assign(Groups.partyForm, { blob, path: null, preview: URL.createObjectURL(blob) });
         renderSheet();

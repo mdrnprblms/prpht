@@ -196,7 +196,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=cf54f32d`;
+            s.src = `../app/${name}.js?v=dec5db75`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -219,6 +219,7 @@
     return url;
   }
   const mine = () => faceList.find(f => f.mine) || {};
+  let savingPhoto = false;
   async function savePhoto(blob) {
     const path = `${await API.userId()}/${crypto.randomUUID()}.jpg`;
     await API.upload(path, blob, 'avatars');
@@ -239,13 +240,15 @@
     let url = null;
     draw();
     form.elements.file.onchange = async e => {
+      const file = takeFile(e.target);
+      if (!file) return;
       error.textContent = '';
       try {
-        blob = await squarePhoto(e.target.files[0]);
+        blob = await squarePhoto(file);
         url = URL.createObjectURL(blob);
         draw(url);
-      } catch {
-        fail(new Error('That photo could not be read'));
+      } catch (err) {
+        fail(err);
       }
     };
     form.elements.frame.onchange = () => draw(url);
@@ -585,7 +588,7 @@
         faceList.length
           ? formSec(
               'Profile picture',
-              `<label class="rw pick"><span class="c-brand">${mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>` +
+              `<label class="rw pick"><span class="c-brand">${savingPhoto ? 'Saving photo…' : mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo ${savingPhoto ? 'disabled' : ''} aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>` +
                 (mine().photo ? btn('nophoto', 'Remove photo', 'destr') : '') +
                 `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-beta="frame" aria-label="Founding tester frame"></button></div>`,
             )
@@ -701,15 +704,22 @@
     },
   };
   document.addEventListener('change', async e => {
-    if (!e.target.matches?.('[data-beta-photo]') || !e.target.files[0]) return;
+    const file = e.target.matches?.('[data-beta-photo]') && takeFile(e.target);
+    if (!file) return;
+    S.fault = ''; // an old message left up would hide what happened this time
+    savingPhoto = true;
+    renderAll();
+    let wrong = '';
     try {
-      await savePhoto(await squarePhoto(e.target.files[0]));
+      await savePhoto(await squarePhoto(file));
       await applyFaces();
-      renderAll();
-      toast('Photo saved');
     } catch (err) {
-      fault(cap(err.message));
+      wrong = cap(API.why(err));
     }
+    savingPhoto = false;
+    renderAll();
+    if (wrong) fault(wrong);
+    else toast('Photo saved');
   });
   // Fresh balance and results whenever the account page is opened or the app is returned to
   document.addEventListener('visibilitychange', () => {
