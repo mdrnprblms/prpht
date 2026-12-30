@@ -10,7 +10,7 @@ import { SLIDES, fault, offSlip, slideHTML, toast } from './dialogs.js';
 import { PLACEMENTS, avatar, feedPager, returnFigure } from './page-foryou.js';
 import { morph } from './pager.js';
 import { GAMES } from './games.js';
-import { LIKES, accaKey, likes, loadLikes, toggleLike } from './likes.js';
+import { LIKES, accaKey, likes, loadLikes, syncLikes, toggleLike } from './likes.js';
 import { scaleNow } from './main.js';
 
 export function useForYou({ rpc, events, bets, friendBets, placed }) {
@@ -143,6 +143,14 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
 
   /* ---- The Likes list, in place of the feed ---- */
   loadLikes();
+  const freshLikes = () => {
+    if (!document.hidden)
+      syncLikes()
+        .then(() => HOOKS.renderForYou())
+        .catch(() => {});
+  };
+  freshLikes();
+  document.addEventListener('visibilitychange', freshLikes);
   const list = document.createElement('div');
   list.className = 'likes';
   list.hidden = true;
