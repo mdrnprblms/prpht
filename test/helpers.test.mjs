@@ -1,19 +1,11 @@
 // The shared helpers: retrying a lost reply, the wording of a failure, pence, and where the roulette ball stops.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-
-const read = f => readFileSync(new URL(`../app/${f}.js`, import.meta.url), 'utf8');
-const box = { TypeError, setTimeout: f => f(), localStorage: { getItem: () => null }, Date, console };
-vm.runInNewContext(read('brand') + read('api') + ';globalThis.API = API', box);
-const { API } = box;
-const rules = { module: { exports: {} }, crypto, TextEncoder, setTimeout };
-vm.runInNewContext(
-  read('rules') + read('challenges') + ';globalThis.T = { Challenge, WHEEL, wheelSpin, pounds, shuffle }',
-  rules,
-);
-const { Challenge, WHEEL, wheelSpin, pounds, shuffle } = rules.T;
+import './browser.mjs';
+import { API } from '../src/api.js';
+import { Challenge } from '../src/challenges.js';
+import { Pager } from '../src/pager.js';
+import { WHEEL, pounds, shuffle, wheelSpin } from '../src/rules.js';
 
 test('a lost reply is asked for once more with the same details', async () => {
   const calls = [];
@@ -86,9 +78,8 @@ test('the feed drops cards left over when its list gets shorter', () => {
       host.children.length = 0;
     },
   };
-  const feed = { document: { createElement: () => ({}) } };
-  vm.runInNewContext(read('pager') + ';morph = () => {};globalThis.Pager = Pager', feed);
-  const pager = Object.assign(Object.create(feed.Pager.prototype), {
+  document.createElement = () => ({ content: { childNodes: [] } });
+  const pager = Object.assign(Object.create(Pager.prototype), {
     host,
     slots: [],
     key: null,

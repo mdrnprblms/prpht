@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import vm from 'node:vm';
+import { build } from 'esbuild';
+import { listening } from './browser.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
@@ -49,8 +50,8 @@ test('the sport icons and demo photos exist', () => {
   const list = (file, name) => read(file).match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
   const values = s => [...s.matchAll(/:\s*'([^']+)'/g)].map(m => m[1]);
   const files = [
-    ...values(list('app/helpers.js', 'SPORT_ASSET')).map(s => `icon-${s}.svg`),
-    ...values(list('app/demo-groups.js', 'DEMO_PHOTOS')).map(s => `dp-${s}.jpg`),
+    ...values(list('src/helpers.js', 'SPORT_ASSET')).map(s => `icon-${s}.svg`),
+    ...values(list('src/demo-groups.js', 'DEMO_PHOTOS')).map(s => `dp-${s}.jpg`),
   ];
   assert.ok(files.length > 6);
   assert.deepEqual(
@@ -59,39 +60,53 @@ test('the sport icons and demo photos exist', () => {
   );
 });
 
-test('scripts loaded after sign-in exist', () => {
-  for (const file of ['app/beta.js', 'app/login.js']) {
-    const names = [
-      ...read(file)
-        .match(/\[\s*'(?:data|rules)',[^\]]*\]/)[0]
-        .matchAll(/'([\w-]+)'/g),
-    ].map(m => m[1]);
-    assert.ok(names.length > 3);
-    assert.deepEqual(
-      names.filter(n => !existsSync(join(root, 'app', n + '.js'))),
-      [],
-      file,
-    );
-  }
+const ENTRIES = ['beta', 'admin', 'demo', 'login']; // the ones that start a page
+const SOURCES = readdirSync(join(root, 'src'))
+  .filter(f => f.endsWith('.js'))
+  .map(f => f.slice(0, -3));
+/* Every file that ends up in what a page loads. */
+async function reached(...entries) {
+  const { metafile } = await build({
+    absWorkingDir: root,
+    entryPoints: entries.map(e => `src/${e}.js`),
+    bundle: true,
+    write: false,
+    metafile: true,
+    outdir: 'app',
+    logLevel: 'error',
+  });
+  return Object.keys(metafile.inputs).map(f => f.slice('src/'.length, -3));
+}
+
+test('every file in src/ is used by a page', async () => {
+  const used = await reached(...ENTRIES);
+  assert.deepEqual(
+    SOURCES.filter(f => !used.includes(f)),
+    [],
+  );
 });
 
-test('every script can be read', () => {
-  for (const f of [...readdirSync(join(root, 'app')).map(f => `app/${f}`), 'beta/sw.js', 'join/join.js'].filter(f =>
-    f.endsWith('.js'),
-  ))
-    assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
+test('no file imports one that starts a page', () => {
+  const starts = new RegExp(`from './(${ENTRIES.join('|')})\\.js'`);
+  assert.deepEqual(
+    SOURCES.filter(f => starts.test(read(`src/${f}.js`))),
+    [],
+  );
 });
 
-test('every script in app/ is loaded by something', () => {
-  const lists = read('app/beta.js') + read('app/login.js'); // each names the files it loads, without the .js
-  const pages = PAGES.map(read).join('');
-  const lost = readdirSync(join(root, 'app'))
-    .filter(f => f.endsWith('.js'))
-    .filter(f => !lists.includes(`'${f.slice(0, -3)}'`) && !pages.includes(`${f}?`) && !pages.includes(`${f}"`));
-  assert.deepEqual(lost, []);
+test('the beta loads nothing made for the demo', async () => {
+  assert.deepEqual(
+    (await reached('beta', 'admin')).filter(f => /^(data|demo.*)$/.test(f)),
+    [],
+  );
 });
 
-test('the beta loads nothing made for the demo', () => {
-  const list = read('app/beta.js').match(/\[\s*'rules',[^\]]*\]/)[0];
-  assert.doesNotMatch(list, /'(data|demo[\w-]*)'/);
+test('importing a file starts nothing: only the files that start a page do that', async () => {
+  // these two are needed before sign-in, and the demo's parts are only ever loaded by the demo
+  const early = ['install', 'saved'];
+  for (const f of early) await import(`../src/${f}.js`);
+  listening.length = 0;
+  for (const f of SOURCES.filter(f => !ENTRIES.includes(f) && !early.includes(f) && !f.startsWith('demo-')))
+    await import(`../src/${f}.js`);
+  assert.deepEqual(listening, []);
 });

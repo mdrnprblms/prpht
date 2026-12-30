@@ -1,18 +1,23 @@
 {
   "name": "prpht-web",
   "private": true,
+  "type": "module",
   "scripts": {
-    "format": "prettier --write app beta join tools test *.js",
-    "stamp": "node tools/stamp.mjs",
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "format": "prettier --write app beta join src tools test *.js",
     "test": "node --test test/*.test.mjs",
     "lint": "eslint .",
-    "check": "prettier --check app beta join tools test *.js && eslint . && node tools/stamp.mjs --check && npm test"
+    "types": "tsc",
+    "check": "prettier --check app beta join src tools test *.js && eslint . && tsc && node tools/build.mjs --check && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "espree": "11.2.0",
     "globals": "17.15.1",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }

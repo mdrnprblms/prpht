@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Built from src/: not worth reading in a comparison
+app/*.js -diff linguist-generated

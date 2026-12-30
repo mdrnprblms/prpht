@@ -1,0 +1,382 @@
+/* Beta only: real friends and chat in place of the demo's made-up ones. It reuses the demo's screens, replacing the
+   functions that fed them. Head to head is in server-matches.js and notifications in server-push.js. */
+import { BRAND } from './brand.js';
+import { pounds } from './rules.js';
+import { API } from './api.js';
+import { HOOKS, addActions } from './hooks.js';
+import { S } from './state.js';
+import { $, I, esc } from './helpers.js';
+import { REPORT, ask, fault, messageMenu, toast } from './dialogs.js';
+import { morph } from './pager.js';
+import { acctBtn, avatar, balance } from './page-foryou.js';
+import { renderAll, renderBalances, renderOverlays } from './pages.js';
+import { closeSheet } from './sheets.js';
+import { GAMES, GI, H2H, cap } from './games.js';
+import { Challenge } from './challenges.js';
+import { Outbox } from './outbox.js';
+import { useServerMatches } from './server-matches.js';
+import { useServerPush } from './server-push.js';
+import { groupCard, groupsHTML } from './group-bets.js';
+import { storiesHTML } from './group-actions.js';
+
+/* What those files share. */
+export const Social = {
+  box: { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] },
+  painted: '',
+  subscription: null,
+};
+export function useServerSocial(rpc, refresh) {
+  let chat = { id: null, msgs: [] },
+    seen = null;
+  const say = e => fault(API.why(e, 'Not enough balance for that stake'));
+  let addError = '';
+  const friend = id => Social.box.friends.find(f => f.id === id);
+  const match = id => Social.box.matches.find(m => m.id === id);
+  const title = m => GAMES[m.game].title;
+  const { open, waitingOnMe: myMove, timeLeft } = Challenge;
+  // length: points (Farkle) or hands won (Blackjack), 0 being a single round. Stake is chosen separately.
+  const TARGETS = {
+    farkle: [0, ...Array.from({ length: 19 }, (_, i) => 1000 + i * 500)],
+    blackjack: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    liars: [0, 1],
+  };
+  const lengthName = (game, t) =>
+    game === 'liars'
+      ? t
+        ? 'Lose all five'
+        : 'One round'
+      : t
+        ? `${game === 'farkle' ? 'To' : 'First to'} ${t.toLocaleString('en-GB')}`
+        : game === 'farkle'
+          ? 'One turn'
+          : 'One hand';
+  const length = m => lengthName(m.game, m.target);
+  const fill = (v, min, max) => `--v:${((v - min) / (max - min)) * 100}%`; // the coloured part of a slider
+  const pot = stake => `${pounds(stake)} each · winner takes ${pounds(stake * 2)}`;
+  const count = n => n.toLocaleString('en-GB');
+  function lastText(m) {
+    const l = m.last;
+    if (!l) return '';
+    if (m.game === 'farkle')
+      return `${l.mine ? 'You' : m.with_name} ${l.points ? `banked ${count(l.points)}` : 'farkled'}`;
+    const n = h => h.score || 'bust';
+    return `Last hand: you ${n(l.mine)}, ${m.with_name} ${n(l.theirs)}. ${l.result === 'won' ? 'Yours' : l.result === 'lost' ? 'Theirs' : 'Tie'}`;
+  }
+  const face = (name, size) => avatar(name, size);
+  const clock = iso =>
+    new Date(iso).toLocaleString(
+      'en-GB',
+      new Date(iso).toDateString() === new Date().toDateString()
+        ? { hour: '2-digit', minute: '2-digit' }
+        : { day: 'numeric', month: 'short' },
+    );
+  const state = m => Challenge.status(m) + (Challenge.myTurn(m) ? ` · ${timeLeft(m)}` : '');
+
+  $('#fr-feed').style.display = 'none';
+  Object.assign($('#fr-msgs').style, { flex: '1', height: 'auto', minHeight: '0' });
+  $('#p3').style.paddingTop = 'var(--safe-top)';
+
+  /* ---- Friends page ---- */
+  const small = (act, id, label, cls = '') =>
+    `<button class="gb ${cls}" data-act="friends.${act}" data-id="${id}">${label}</button>`;
+  const person = (p, buttons) =>
+    `<div class="convo" data-key="p${p.id}">${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>${buttons}</div>`;
+  const head = t => `<div class="msg-h"><small>${t}</small></div>`;
+  const lastLine_ = f =>
+    f.last_at == null
+      ? 'Say hello'
+      : f.match_id
+        ? 'Head to head challenge'
+        : f.deleted
+          ? 'Message deleted'
+          : (f.mine ? 'You: ' : '') + f.body;
+  HOOKS.renderFriends = function () {
+    const waiting = Social.box.matches.filter(m => open(m) && myMove(m));
+    morph(
+      $('#fr-msgs'),
+      `<div class="fxhead" data-key="head"><button class="gb" data-act="friends.pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
+      ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
+      ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
+      <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
+      <div class="fill vscroll" data-key="list"><div class="above-bar">
+        ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
+        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div class="p4-14" data-key="w${m.id}"><button class="openm" data-act="friends.match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
+        ${
+          Social.box.friends.length
+            ? Social.box.friends
+                .map(
+                  f => `<button class="convo" data-key="${f.id}" data-act="friends.thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
+          ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`,
+                )
+                .join('')
+            : `<p class="p8-14 t13 sec">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
+        }
+        ${Social.box.outgoing.length ? head('SENT') + Social.box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
+        ${Social.box.blocked.length ? head('BLOCKED') + Social.box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
+      </div></div>`,
+    );
+  };
+  const bar = HOOKS.renderBar;
+  HOOKS.renderBar = function () {
+    bar();
+    const n =
+      Social.box.incoming.length +
+      Social.box.friends.reduce((t, f) => t + f.unread, 0) +
+      Social.box.matches.filter(m => open(m) && myMove(m)).length;
+    $('#bar [data-i="3"]')?.classList.toggle('has-news', n > 0);
+  };
+
+  /* ---- Chat ---- */
+  function matchCard(msg) {
+    const m = match(msg.match_id);
+    if (!m) return `<div class="sysmsg"><span>An older challenge</span></div>`;
+    const actions =
+      m.status === 'invited' && !m.challenger
+        ? small('yes', m.id, `Accept · ${pounds(m.stake)}`) + small('no', m.id, 'Decline')
+        : m.status === 'invited'
+          ? small('cancel', m.id, 'Cancel')
+          : small('match', m.id, m.status === 'active' && m.my_turn ? 'Play' : 'View');
+    return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${pounds(m.stake)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
+  }
+  HOOKS.renderThread = function () {
+    const host = $('#thread-host'),
+      f = S.thread && friend(S.thread);
+    if (!f) {
+      host.textContent = '';
+      return;
+    }
+    const msgs = chat.id === f.id ? chat.msgs : [],
+      going = Outbox.html(f.id, msgs),
+      size = msgs.length + going.split('data-key="o').length - 1;
+    const list = msgs
+      .map(m =>
+        m.match_id
+          ? matchCard(m)
+          : (m.sweep_id || m.party_id) && groupCard
+            ? groupCard(m)
+            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
+      )
+      .join('');
+    const fresh = !$('.thread-v', host),
+      old = $('[data-th]', host),
+      grew = old && +old.dataset.n !== size;
+    const draft = $('#msg-in')?.value;
+    morph(
+      host,
+      `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
+      <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle', 'liars'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
+        <div class="chips-row"><small>RECORD</small><span class="fill t12 sec">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
+      <div class="fill p0 sheet-body" data-key="msgs" data-th data-n="${size}"><div class="thread">${list}${going}</div></div>
+      <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`,
+    );
+    if (draft) $('#msg-in').value = draft;
+    const body = $('[data-th]', host);
+    if (fresh || grew) body.scrollTop = body.scrollHeight;
+  };
+  async function loadThread() {
+    const id = S.thread;
+    if (!id || !friend(id)) return;
+    const msgs = await rpc('thread', { p_with: id });
+    if (S.thread !== id) return;
+    chat = { id, msgs };
+    HOOKS.renderThread();
+  }
+  HOOKS.openThread = function (id) {
+    if (!friend(id)) return;
+    if (S.sheet) closeSheet();
+    S.thread = id;
+    chat = { id, msgs: [] };
+    HOOKS.renderThread();
+    loadThread().then(update).catch(say);
+  };
+  HOOKS.sendMessage = async function () {
+    const input = $('#msg-in'),
+      text = input?.value.trim(),
+      to = S.thread;
+    if (!text || !to) return;
+    input.value = '';
+    Outbox.add(to, text, chat.id === to ? chat.msgs : [], {
+      send: key => rpc('send_message', { p_to: to, p_body: text, p_key: key }),
+      reload: loadThread,
+      draw: () => {
+        if (S.thread === to) HOOKS.renderThread();
+      },
+      oops: say,
+    });
+    input.focus();
+  };
+
+  Object.assign(Social, {
+    say,
+    friend,
+    match,
+    title,
+    TARGETS,
+    lengthName,
+    length,
+    fill,
+    pot,
+    count,
+    lastText,
+    face,
+    state,
+    small,
+    loadThread,
+    update,
+  });
+
+  useServerMatches(rpc, refresh);
+
+  /* ---- Keeping up to date ---- */
+  function announce(next) {
+    const unread = next.friends.reduce((t, f) => t + f.unread, 0),
+      requests = next.incoming.length;
+    const turns = next.matches.filter(m => open(m) && myMove(m)).map(m => m.id);
+    if (seen) {
+      const from = next.friends.find(f => f.unread && f.id !== S.thread);
+      if (turns.some(id => !seen.turns.includes(id))) toast('A head to head is waiting on you.');
+      else if (requests > seen.requests) toast('You have a friend request.');
+      else if (unread > seen.unread && from) toast(`New message from ${from.name}`);
+    }
+    seen = { unread, requests, turns };
+  }
+  async function update() {
+    const next = await rpc('inbox');
+    next.username = Social.box.username;
+    announce(next);
+    Social.box = next;
+    H2H.matches = next.matches;
+    const now = JSON.stringify(next) + Math.floor(Date.now() / 60000);
+    if (now === Social.painted) return; // nothing changed, leave the screen alone
+    Social.painted = now;
+    if (S.thread && !friend(S.thread)) S.thread = null;
+    if (H2H.open) Social.deal(H2H.open);
+    HOOKS.renderFriends();
+    HOOKS.renderBar();
+    HOOKS.renderThread();
+    if (H2H.open || H2H.picker) renderOverlays();
+  }
+  let ticks = 0;
+  setInterval(() => {
+    if (
+      document.hidden ||
+      (H2H.open?.status === 'active' && H2H.open.score == null && (H2H.open.game !== 'liars' || H2H.open.my_turn))
+    )
+      return;
+    ticks++;
+    if (S.thread)
+      loadThread()
+        .then(update)
+        .catch(() => {});
+    else if (H2H.open || ticks % 2 === 0) update().catch(() => {});
+  }, 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) update().catch(() => {});
+  });
+
+  useServerPush(rpc);
+
+  /* ---- Actions ---- */
+  const reason = () => ask(REPORT);
+  const actions = {
+    thread: id => HOOKS.openThread(id),
+    match: id => H2H.play(id),
+    pick: () => H2H.pick(),
+    accept: id => rpc('friend_respond', { p_user: id, p_accept: true }),
+    decline: id => rpc('friend_respond', { p_user: id, p_accept: false }),
+    unblock: id => rpc('unblock_player', { p_user: id }),
+    yes: id => rpc('match_respond', { p_id: +id, p_accept: true }).then(refresh),
+    no: id => rpc('match_respond', { p_id: +id, p_accept: false }),
+    cancel: id => rpc('match_cancel', { p_id: +id }),
+    block: async id =>
+      (await ask({
+        title: `Block ${friend(id).name}?`,
+        text: 'You stop being friends and any unfinished game is cancelled.',
+        action: 'Block',
+        destructive: true,
+      })) && rpc('block_player', { p_user: id }),
+    report: async id => {
+      const why = await reason();
+      if (why) {
+        await rpc('report_player', { p_user: id, p_message: null, p_reason: why });
+        toast('Reported');
+      }
+    },
+    reportmsg: async id => {
+      const why = await reason();
+      if (why) {
+        await rpc('report_player', { p_user: S.thread, p_message: +id, p_reason: why });
+        toast('Reported');
+      }
+    },
+    unsay: async id => {
+      if (
+        await ask({
+          title: 'Delete this message?',
+          text: 'It goes for both of you.',
+          action: 'Delete',
+          destructive: true,
+        })
+      ) {
+        await rpc('delete_message', { p_id: +id });
+        await loadThread();
+      }
+    },
+    more: async id => {
+      const m = chat.msgs.find(x => String(x.id) === id);
+      if (m && (await messageMenu(m.body, m.mine))) await actions[m.mine ? 'unsay' : 'reportmsg'](id);
+    },
+    notify: async () => {
+      if ((await Notification.requestPermission()) !== 'granted')
+        return fault('Notifications are blocked in this browser.');
+      await Social.subscribe();
+      toast('Notifications on');
+    },
+  };
+  addActions('friends', actions, async (name, { id }) => {
+    try {
+      await actions[name](id);
+      if (!['thread', 'match', 'pick'].includes(name)) {
+        Social.painted = '';
+        await update();
+        renderBalances();
+      }
+    } catch (err) {
+      say(err);
+    }
+  });
+  document.addEventListener('submit', async e => {
+    if (e.target.dataset.socForm !== 'add') return;
+    e.preventDefault();
+    const input = e.target.elements.username,
+      name = input.value.trim();
+    if (!name) return;
+    try {
+      toast((await rpc('friend_request', { p_username: name })) === 'friends' ? 'You are now friends' : 'Request sent');
+      input.value = '';
+      addError = '';
+      await update();
+      HOOKS.renderFriends();
+    } catch (err) {
+      addError = err instanceof TypeError ? 'No connection. Try again.' : cap(err.message);
+      HOOKS.renderFriends();
+    }
+  });
+
+  return {
+    start: async username => {
+      Social.box.username = username;
+      renderAll();
+      await update();
+      renderAll();
+    },
+    catchUp: () => update(),
+    async signOut() {
+      if (Social.subscription) {
+        await rpc('push_unsubscribe', { p_endpoint: Social.subscription.endpoint });
+        await Social.subscription.unsubscribe();
+      }
+    },
+  };
+}

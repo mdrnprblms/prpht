@@ -1,12 +1,8 @@
 // The rules of the games and the bookmaker's board: no browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import * as R from '../src/rules.js';
 
-const box = { module: { exports: {} }, crypto, TextEncoder, setTimeout };
-vm.runInNewContext(readFileSync(new URL('../app/rules.js', import.meta.url), 'utf8'), box);
-const R = box.module.exports;
 const hand = (...ranks) => ranks.map(rank => ({ rank, suit: 'spades' }));
 
 test('Farkle scoring', () => {

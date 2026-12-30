@@ -6,9 +6,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'espree';
 
-const app = join(dirname(fileURLToPath(import.meta.url)), '..', 'app');
-const files = readdirSync(app).filter(f => f.endsWith('.js'));
-const source = Object.fromEntries(files.map(f => [f, readFileSync(join(app, f), 'utf8')]));
+const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const files = readdirSync(src).filter(f => f.endsWith('.js'));
+const source = Object.fromEntries(files.map(f => [f, readFileSync(join(src, f), 'utf8')]));
 
 function* nodes(node) {
   if (!node || typeof node !== 'object') return;
@@ -20,13 +20,16 @@ const isActions = n => n.type === 'Identifier' && n.name === 'ACTIONS';
 
 /* What each file registers: ACTIONS.name = , Object.assign(ACTIONS, {}) and addActions('group', {} or actions). */
 function registered(file) {
-  const all = [...nodes(parse(source[file], { ecmaVersion: 'latest' }))],
+  const all = [...nodes(parse(source[file], { ecmaVersion: 'latest', sourceType: 'module' }))],
     out = [];
   const listed = all.find(
     n => n.type === 'VariableDeclarator' && n.id.name === 'actions' && n.init?.type === 'ObjectExpression',
   )?.init;
   // stories.js adds its own to the group's
-  const lent = file === 'group-actions.js' ? [...nodes(parse(source['stories.js'], { ecmaVersion: 'latest' }))] : [];
+  const lent =
+    file === 'group-actions.js'
+      ? [...nodes(parse(source['stories.js'], { ecmaVersion: 'latest', sourceType: 'module' }))]
+      : [];
   for (const n of all) {
     if (
       n.type === 'AssignmentExpression' &&

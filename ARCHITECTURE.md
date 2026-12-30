@@ -1,13 +1,31 @@
 # How the web app fits together
 
-Plain JavaScript and CSS. Files are classic scripts that share one global scope, so **the order they load in matters**.
+Plain JavaScript modules in `src/` and CSS in `app/`. No framework.
+
+## Working on it
+
+`npm ci` once, then:
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Serves the site on this computer, with the scripts built afresh on every reload |
+| `npm run format` | Tidies the layout of the code |
+| `npm run build` | Makes the files the pages load, and sets every `?v=`. Run it after any change, and commit what it makes |
+| `npm run check` | Formatting, lint, types, that the built files are up to date, and the tests. GitHub runs the same |
+
+**`app/*.js` is built. Never edit it: change `src/` and build.** GitHub Pages publishes the `main` branch as it is, which is why
+the built files are committed. If a merge conflicts in one, keep either side and build again.
 
 ## Loading
 
-`app/index.html` loads `login.js`, which loads the demo after its password screen.
+Four files start a page, and each is built, with everything it imports, into one file of the same name in `app/`:
+`beta.js` for `beta/index.html`, `admin.js` for `beta/admin.html`, `login.js` for `app/index.html`, and `demo.js`, which `login.js`
+loads after its password.
 
-`beta/index.html` loads `api`, `saved`, `trace`, `install`, `update`, then `beta`. After sign-in `beta.js` loads the rest,
-in the order of the list in its `load()` function: first the shared files, then its own.
+**Importing any other file starts nothing.** It may fill in its own places in `HOOKS` and `ACTIONS`, but anything that listens, repeats or
+draws is in a function that one of the four calls: `startApp()` for the shared parts, then `useGroups()`, `useDuels()` and so on.
+A test holds this. The exceptions are `install.js` and `saved.js`, needed before sign-in. So files may import each other freely, in either
+direction, as long as nothing imported is used until something is called.
 
 ## Shared by the demo and the beta
 
@@ -16,7 +34,8 @@ in the order of the list in its `load()` function: first the shared files, then 
 | `brand.js` | Name, address, server and keys: what changes between brands |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
-| `hooks.js` | What the two versions do differently: blanks that each one fills in, and `ACTIONS`, what each tap does |
+| `hooks.js` | `HOOKS`, what the two versions do differently: blanks that each one fills in. And `ACTIONS`, what each tap does |
+| `types.d.ts` | The shapes of the main things, for the type check |
 | `helpers.js` | Shared by every file: finding elements, escaping text, prices, icons. |
 | `state.js` | What the app knows (`S`) and the sums made from it. |
 | `dialogs.js` | Messages that slide in, questions, slide to confirm, message options, and which layer can be used. |
@@ -27,13 +46,13 @@ in the order of the list in its `load()` function: first the shared files, then 
 | `page-fixtures.js` | The Fixtures page: the run-in map. |
 | `pages.js` | The bottom menu, moving between pages and drawing whichever is on show. |
 | `sheets.js` | Everything that slides up from the bottom. |
-| `main.js` | What a tap, a form or a key does, then start. Loaded last of the shared files. |
+| `main.js` | What a tap, a form or a key does, and `startApp()`. |
 | `background.js` | The moving colour behind every page (WebGL 2) |
 | `invites.js` | WhatsApp and text invites |
 
 ## The demo
 
-Loaded by `login.js` and never by the beta.
+Built into `app/demo.js`, and never part of the beta.
 
 | File | Job |
 |---|---|
@@ -42,12 +61,12 @@ Loaded by `login.js` and never by the beta.
 | `demo-slip.js` | A bet slip that settles itself, and the account page |
 | `demo-groups.js` | Group bets, watch parties and friends' bets |
 | `demo-friends.js` | Friends, messages, sharing and head to head |
-| `demo.js` | Fills in the shared state, sheets and taps from the four above |
+| `demo.js` | Fills in the shared state, sheets and taps from the four above, then starts |
 
 ## The beta
 
-These fill in what `hooks.js` leaves blank, such as `renderFriends` and `feedSlots`, and wrap a few shared functions, such as
-`placeBet`. Some wrap the version before them, so moving a file in the list changes behaviour.
+These fill in what `HOOKS` leaves blank, such as `HOOKS.renderFriends`, and wrap a few of its shared functions, such as `HOOKS.placeBet`.
+Some wrap the version before them, so the order `load()` and `start()` in `beta.js` call them in matters.
 
 | File | Job |
 |---|---|
@@ -76,6 +95,9 @@ These fill in what `hooks.js` leaves blank, such as `renderFriends` and `feedSlo
 
 ## Patterns to know
 
+- **What each version changes.** An imported function cannot be replaced, so anything the demo or the beta supplies or wraps is in `HOOKS`,
+  and is always called as `HOOKS.name()`. To wrap one: `const before = HOOKS.goPage; HOOKS.goPage = i => { ...; before(i); }`.
+- **Types.** Checked from the code and its `/** @type */` notes; the files stay JavaScript. Add a note where the check cannot tell.
 - **Drawing.** Pages are template strings. `morph(element, html)` changes only what differs, so typing and animations survive.
   Put `data-key` on repeated items. `renderAll()` redraws the page on show and everything over it;
   `goPage()` draws the others as they arrive. Pass anything a person typed through `esc()`.

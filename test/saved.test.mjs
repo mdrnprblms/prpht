@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = f => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
+const read = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
 /* The app is not live until refresh() finishes, and a call that is in neither list waits until it is.
    One such call inside refresh() therefore waits on itself, and nothing can be saved again. */

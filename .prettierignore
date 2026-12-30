@@ -1,5 +1,6 @@
-# Generated data, and pages whose layout matters
-app/data.js
+# Built from src/, generated data, and pages whose layout matters
+app/*.js
+src/data.js
 *.html
 *.md
 package-lock.json
