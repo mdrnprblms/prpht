@@ -35,6 +35,25 @@ for (const page of PAGES)
     assert.deepEqual(missing(page, paths), []);
   });
 
+for (const page of PAGES)
+  test(`${page} runs only the site's own scripts, from files`, () => {
+    const html = read(page);
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1] ?? '';
+    // the policy covers only what comes after it
+    assert.ok(
+      policy && html.indexOf('Content-Security-Policy') < html.search(/<(script|style|link)\b/),
+      'has a policy, first',
+    );
+    assert.match(policy, /^default-src 'self';/);
+    assert.match(policy, /object-src 'none'; base-uri 'none'; form-action 'self'$/);
+    assert.doesNotMatch(policy, /script-src|unsafe-eval/, 'scripts come from this site only');
+    assert.doesNotMatch(
+      html,
+      /<script(?![^>]*\ssrc=)[^>]*>|\son[a-z]+="|javascript:/,
+      'the policy would block this script',
+    );
+  });
+
 test('the stylesheet points only at files that exist', () => {
   const paths = [...read('app/style.css').matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m => m[1]);
   assert.deepEqual(missing('app/style.css', paths), []);
