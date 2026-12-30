@@ -1588,3 +1588,158 @@ a.rw.inv {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* The story editor, over everything like a story being watched. */
+.ed {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-story);
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #fff;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ed[hidden],
+.ed [hidden] {
+  display: none;
+}
+.edtop,
+.edfoot,
+.edtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.edtop > button,
+.edtop > label,
+.edtools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+}
+.edtools button[aria-pressed='true'] {
+  background: #fff;
+  color: #111;
+}
+.edtop svg,
+.edbin svg {
+  width: 22px;
+  height: 22px;
+}
+.edtop label {
+  position: relative;
+}
+.edtop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+}
+.edswatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.edstage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+.edstage canvas {
+  width: min(100cqw, 56.25cqh);
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  touch-action: none;
+}
+.edhint {
+  position: absolute;
+  pointer-events: none;
+  margin: 0 24px;
+  text-align: center;
+  opacity: 0.75;
+}
+.edbin {
+  position: absolute;
+  bottom: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.edbin.over {
+  background: #e5484d;
+  transform: scale(1.15);
+}
+.edfoot {
+  justify-content: space-between;
+}
+.edfoot button {
+  min-height: 48px;
+}
+.edfoot .go:disabled {
+  opacity: 0.4;
+}
+.edtype {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: env(safe-area-inset-top) 0 0;
+  background: rgba(0, 0, 0, 0.93);
+}
+.edtype textarea {
+  margin: 8vh 24px 0;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.edtype input[type='range'] {
+  --v: 0%;
+  flex: none;
+  height: 32px;
+  min-height: 0;
+  margin: 0 32px;
+  accent-color: #fff;
+}
+.edcolours {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.edcolours button {
+  width: 36px;
+  height: 36px;
+  margin: 4px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+.edcolours button[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #000 inset;
+}

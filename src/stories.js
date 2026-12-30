@@ -2,12 +2,13 @@
    A friend's open bets show in their story too. */
 import { API } from './api.js';
 import { HOOKS } from './hooks.js';
-import { S, isPlaced } from './state.js';
-import { $, I, KICK, esc, frac, openPhoto, photoBlob, svg, takeFile } from './helpers.js';
+import { isPlaced } from './state.js';
+import { $, I, KICK, esc, frac, svg } from './helpers.js';
 import { REPORT, ask, fault, toast } from './dialogs.js';
 import { avatar } from './page-foryou.js';
 import { SHEETS, closeSheet, formSec, openSheet, renderSheet } from './sheets.js';
 import { cap } from './games.js';
+import { useEditor } from './editor.js';
 
 export function useStories(ctx) {
   let rpc,
@@ -108,7 +109,7 @@ export function useStories(ctx) {
     if (s.kind === 'acca')
       return `${kicker(`${s.legs.length}-fold`)}<h3>${esc(s.title)}</h3>${legList(s.legs)}${words}`;
     if (s.kind === 'photo')
-      return `${urls.get(s.photo) ? `<img class="stphoto" src="${esc(urls.get(s.photo))}" alt="${esc(s.body || `Photo from ${s.name}`)}">` : '<div class="stphoto stwait" role="img" aria-label="Loading photo"></div>'}${words}`;
+      return `${urls.get(s.photo) ? `<img class="stphoto" src="${esc(urls.get(s.photo))}" alt="${esc(s.body || `Photo from ${s.name}`)}">` : '<div class="stphoto stwait" role="img" aria-label="Loading photo"></div>'}${s.photo?.includes('/made-') ? '' : words}`;
     if (s.kind === 'bet')
       return `${kicker(`${f?.league ? f.league + ' · ' : ''}${KICK.label(when(s))}`)}<h3>${esc(match)}</h3><p>backs <b>${esc(s.selection)}</b></p><span class="stodds">${frac(Number(s.price))}</span>${words}`;
     if (s.kind === 'party')
@@ -223,8 +224,6 @@ export function useStories(ctx) {
 
   /* ---- Posting ---- */
   const KINDS = [
-    ['text', 'Text'],
-    ['photo', 'Photo'],
     ['bet', 'Bet'],
     ['party', 'Party'],
     ['sweep', 'Group bet'],
@@ -235,19 +234,17 @@ export function useStories(ctx) {
     `<label class="rw pick"><span>${label}</span><span class="grow"></span><span class="val">${esc(options.find(o => String(o[0]) === String(value))?.[1] || '')}</span>${I.updown}<select data-story="${name}" aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const none = text => `<div class="t13 rw ter">${text}</div>`;
 
-  function compose(start = {}) {
+  /* Your own story is made in the editor; a bet, party or group bet is picked in the sheet. */
+  function compose(start = null) {
     if (story) close();
-    draft = { kind: 'text', body: '', key: crypto.randomUUID(), ...start };
+    if (!start) return editor.open();
+    draft = { body: '', key: crypto.randomUUID(), ...start };
     openSheet('story');
   }
   function sheetBody() {
     const d = draft;
     if (!d) return '';
     let what = '';
-    if (d.kind === 'photo')
-      what = d.preview
-        ? `<img class="clip tall" src="${d.preview}" alt="The photo you chose"><button class="rw" data-act="group.storynophoto"><span class="c-brand">Choose another</span></button>`
-        : `<label class="rw pick"><span class="c-brand">Choose a photo</span><input type="file" accept="image/*" data-story="file" aria-label="Choose a photo"></label>`;
     if (d.kind === 'bet') {
       const list = ctx.fixtures().filter(f => Object.keys(f.prices).length);
       if (!list.some(f => f.id === d.event)) d.event = list[0]?.id;
@@ -294,11 +291,11 @@ export function useStories(ctx) {
         : none('Join or start a group bet first.');
     }
     return (
-      `<div class="stkinds" role="group" aria-label="Kind of story">${[...KINDS, ...(d.legs ? [['acca', 'Long shot']] : [])].map(([k, label]) => `<button class="fchip" data-act="group.storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}</div>` +
+      `<div class="stkinds" role="group" aria-label="Kind of story">${[...KINDS, ...(d.legs ? [['acca', 'Long shot']] : [])].map(([k, label]) => `<button class="fchip" data-act="group.storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}<button class="fchip" data-act="group.storymake">Photo or words</button></div>` +
       (what ? formSec('', what) : '') +
       formSec(
-        d.kind === 'text' ? 'Say something' : 'Caption',
-        `<div class="rw"><textarea data-story="body" maxlength="300" rows="3" placeholder="${d.kind === 'text' ? 'What is happening?' : 'Optional'}" aria-label="Words">${esc(d.body)}</textarea></div>`,
+        'Caption',
+        `<div class="rw"><textarea data-story="body" maxlength="300" rows="3" placeholder="Optional" aria-label="Words">${esc(d.body)}</textarea></div>`,
         'Your friends see it for 24 hours.',
       ) +
       formSec(
@@ -313,35 +310,47 @@ export function useStories(ctx) {
     label: 'Add to story',
     body: sheetBody,
     discard: 'Discard this story?',
-    dirty: () => !!draft && !!(draft.body.trim() || draft.blob),
+    dirty: () => !!draft && !!draft.body.trim(),
   };
 
-  /* Redrawing a photo makes it small enough to send and drops where it was taken. */
-  async function shrink(file) {
-    const image = await openPhoto(file);
-    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    return photoBlob(canvas);
+  async function posted_() {
+    await load(rpc);
+    HOOKS.renderFriends();
+    toast('Added to your story');
   }
+  /* A picture from the editor: an ordinary photo story. Its words go with it, for reports and screen readers, and
+     the "made-" in its name says they are already in the picture. */
+  let sent = null; // uploaded, so that trying again does not upload it twice
+  const editor = useEditor({
+    other: () => compose({ kind: 'bet' }),
+    async post(picture, words, key) {
+      if (sent?.key !== key || sent.size !== picture.size) {
+        const path = `${ctx.uid()}/made-${crypto.randomUUID()}.jpg`;
+        await API.upload(path, picture, 'stories');
+        sent = { key, size: picture.size, path };
+      }
+      await rpc('story_post', {
+        p_kind: 'photo',
+        p_body: words,
+        p_photo: sent.path,
+        p_event: null,
+        p_selection: null,
+        p_party: null,
+        p_sweep: null,
+        p_key: key,
+      });
+      await posted_();
+    },
+  });
 
   async function post() {
     const d = draft;
     if (!d || busy) return;
-    if (d.kind === 'text' && !d.body.trim()) return fault('Write something first');
-    if (d.kind === 'photo' && !d.blob) return fault('Choose a photo');
     if ((d.kind === 'bet' && !d.event) || (d.kind === 'party' && !d.party) || (d.kind === 'sweep' && !d.sweep))
       return fault('Nothing to share yet');
     busy = true;
     renderSheet();
     try {
-      if (d.kind === 'photo' && !d.path) {
-        const path = `${ctx.uid()}/${crypto.randomUUID()}.jpg`;
-        await API.upload(path, d.blob, 'stories');
-        d.path = path;
-      }
       if (d.kind === 'acca')
         await rpc('story_post_acca', {
           p_title: d.title,
@@ -353,7 +362,7 @@ export function useStories(ctx) {
         await rpc('story_post', {
           p_kind: d.kind,
           p_body: d.body,
-          p_photo: d.kind === 'photo' ? d.path : null,
+          p_photo: null,
           p_event: d.kind === 'bet' ? d.event : null,
           p_selection: d.kind === 'bet' ? d.selection : null,
           p_party: d.kind === 'party' ? +d.party : null,
@@ -361,10 +370,8 @@ export function useStories(ctx) {
           p_key: d.key,
         });
       draft = null;
-      await load(rpc);
       closeSheet();
-      HOOKS.renderFriends();
-      toast('Added to your story');
+      await posted_();
     } catch (e) {
       busy = false;
       return fault(cap(e.message));
@@ -374,25 +381,13 @@ export function useStories(ctx) {
 
   document.addEventListener('input', e => {
     const k = e.target.dataset.story;
-    if (!k || !draft || k === 'file') return;
+    if (!k || !draft) return;
     draft[k] = e.target.value;
     if (k !== 'body') {
       draft.key = crypto.randomUUID();
       renderSheet();
     }
   });
-  document.addEventListener('change', async e => {
-    if (e.target.dataset.story !== 'file' || !draft || !e.target.files[0]) return;
-    S.fault = '';
-    try {
-      const blob = await shrink(takeFile(e.target));
-      Object.assign(draft, { blob, path: null, preview: URL.createObjectURL(blob) });
-      renderSheet();
-    } catch (err) {
-      fault(err.message);
-    }
-  });
-
   // "Send" on a bet card adds it to your story, ready to post
   HOOKS.shareBet = data => {
     if (data.acca) return compose({ kind: 'acca', ...data.acca });
@@ -417,9 +412,9 @@ export function useStories(ctx) {
       Object.assign(draft, { kind: v, key: crypto.randomUUID() });
       renderSheet();
     },
-    storynophoto: () => {
-      Object.assign(draft, { blob: null, path: null, preview: null });
-      renderSheet();
+    storymake: () => {
+      closeSheet();
+      editor.open();
     },
     storypost: post,
     closestory: close,
