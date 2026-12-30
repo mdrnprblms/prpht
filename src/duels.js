@@ -127,7 +127,7 @@ export function useDuels({ rpc, refresh }) {
       over = here.filter(d => d.status === 'settled').slice(0, 6);
     return `<p class="du-rules">${RULES[game]}</p>
       ${live.length ? `<h3>Under way</h3><ul>${live.map(row).join('')}</ul>` : ''}
-      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · ${money(STAKE)}</button></div>'}
+      ${game === 'darts' ? '' : `<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · ${money(STAKE)}</button></div>`}
       <h3>Challenge a friend · ${FLAT}</h3>
       ${
         friends.length

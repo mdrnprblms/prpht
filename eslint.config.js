@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 const rules = {
+  'no-template-curly-in-string': 'error',
   'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
   'no-empty': ['error', { allowEmptyCatch: true }],
 };
