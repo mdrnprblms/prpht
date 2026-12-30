@@ -1743,3 +1743,60 @@ a.rw.inv {
   border-color: #fff;
   box-shadow: 0 0 0 3px #000 inset;
 }
+.edpen {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+}
+.edpen button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+}
+.edbrush {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+.edbrush input[type='range'] {
+  --v: 0%;
+  flex: none;
+  height: 32px;
+  margin: 0 32px;
+}
+.edpreview {
+  margin: 0 24px;
+  min-height: 1.4em;
+  max-height: 4.2em;
+  overflow: hidden;
+  text-align: center;
+  font-size: var(--t17);
+  overflow-wrap: anywhere;
+}
+.edstyles {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 12px;
+}
+.edstyles button {
+  flex: none;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  white-space: nowrap;
+}
+.edstyles button[aria-pressed='true'] {
+  background: #fff;
+  color: #111;
+}
+.edstyles {
+  scrollbar-width: none;
+}
