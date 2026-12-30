@@ -70,25 +70,22 @@ function useDuels({ rpc, refresh }) {
     Object.keys(TITLES)
       .map(
         id =>
-          `<button data-duel="${id}">${ICONS[id]}<b>${TITLES[id]}</b><small>${LINES[id]}</small><i hidden></i></button>`,
+          `<button data-act="duels.open" data-v="${id}">${ICONS[id]}<b>${TITLES[id]}</b><small>${LINES[id]}</small><i hidden></i></button>`,
       )
       .join('');
   menu.appendChild(tiles);
-  tiles.addEventListener('click', e => {
-    const id = e.target.closest('[data-duel]')?.dataset.duel;
-    if (id) open(id);
-  });
+  addActions('duels', { open: d => open(d.v) });
   new MutationObserver(() => {
     if (!menu.hidden && Date.now() - fetched > 20000) load().catch(() => {});
   }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 
   function badges() {
-    for (const b of tiles.querySelectorAll('[data-duel]')) {
-      const n = list.filter(d => d.game === b.dataset.duel && mine(d)).length,
+    for (const b of tiles.querySelectorAll('button')) {
+      const n = list.filter(d => d.game === b.dataset.v && mine(d)).length,
         i = b.querySelector('i');
       i.hidden = !n;
       i.textContent = n;
-      b.setAttribute('aria-label', `${TITLES[b.dataset.duel]}${n ? `, ${n} waiting for you` : ''}`);
+      b.setAttribute('aria-label', `${TITLES[b.dataset.v]}${n ? `, ${n} waiting for you` : ''}`);
     }
   }
 

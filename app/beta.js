@@ -196,7 +196,7 @@
         name =>
           new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = `../app/${name}.js?v=907089c9`;
+            s.src = `../app/${name}.js?v=aaf8e4b8`;
             s.onload = ok;
             s.onerror = () => no(new Error('Could not load the app. Reload to try again.'));
             s.async = false;
@@ -322,13 +322,6 @@
     },
     true,
   );
-  document.addEventListener(
-    'click',
-    e => {
-      if (e.target.closest?.('[data-act="account"]')) openSecs.clear();
-    },
-    true,
-  );
 
   async function enter() {
     const saved = await Saved.begin(API.signedInAs());
@@ -375,6 +368,7 @@
   };
   async function start(saved) {
     await load();
+    useAccount();
     S.me = me.display_name;
     useRealBoard();
     const resume = useServerGames(rpc);
@@ -576,7 +570,7 @@
         v => `<button role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`,
       )
       .join('');
-    const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-beta="${act}">${label}</button>`;
+    const btn = (act, label, cls = '') => `<button class="rw ${cls}" data-act="account.${act}">${label}</button>`;
     const betRows = bets
       .map(
         b => `<div class="rw hist"><div class="grow"><b>${esc(b.legs.map(l => l.selection).join(' / '))}</b><span class="block">${esc(b.legs.map(l => l.match).join(' / '))}</span></div>
@@ -590,7 +584,7 @@
               'Profile picture',
               `<label class="rw pick"><span class="c-brand">${savingPhoto ? 'Saving photo…' : mine().photo ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-beta-photo ${savingPhoto ? 'disabled' : ''} aria-label="${mine().photo ? 'Change photo' : 'Add a photo'}"></label>` +
                 (mine().photo ? btn('nophoto', 'Remove photo', 'destr') : '') +
-                `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-beta="frame" aria-label="Founding tester frame"></button></div>`,
+                `<div class="rw"><div class="grow">Founding tester frame<small>For everyone testing the beta</small></div><button class="switch" role="switch" aria-checked="${!!mine().frame}" data-act="account.frame" aria-label="Founding tester frame"></button></div>`,
             )
           : ''
       }
@@ -609,7 +603,7 @@
           ? ''
           : formSec(
               'Privacy',
-              `<div class="rw"><div class="grow">Hide message text<small>Notifications say only who it is from</small></div><button class="switch" role="switch" aria-checked="${hideText}" data-beta="hidetext" aria-label="Hide message text"></button></div>`,
+              `<div class="rw"><div class="grow">Hide message text<small>Notifications say only who it is from</small></div><button class="switch" role="switch" aria-checked="${hideText}" data-act="account.hidetext" aria-label="Hide message text"></button></div>`,
             )
       }
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
@@ -729,14 +723,18 @@
         .then(loadBoard)
         .catch(() => {});
   });
-  document.addEventListener('click', e => {
-    if (me && gate.hidden && e.target.closest('[data-act="account"]'))
+  /* Called once the shared files are in, as ACTIONS is theirs. */
+  function useAccount() {
+    addActions('account', actions, name => actions[name]().catch(err => fault(cap(err.message))));
+    const openAccount = ACTIONS.account;
+    ACTIONS.account = () => {
+      openSecs.clear();
+      openAccount();
       refresh()
         .then(renderAll)
         .catch(() => {});
-    const b = e.target.closest('[data-beta]');
-    if (b) actions[b.dataset.beta]().catch(err => fault(cap(err.message)));
-  });
+    };
+  }
 
   (async () => {
     if (!window.isSecureContext) {

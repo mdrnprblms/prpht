@@ -21,7 +21,7 @@ function useSaferPlay(rpc) {
       : [1, 7, 30]
           .map(
             d =>
-              `<button class="rw" data-pause="${d}">Pause betting for ${d === 1 ? '24 hours' : d + ' days'}</button>`,
+              `<button class="rw" data-act="safer.pause" data-v="${d}">Pause betting for ${d === 1 ? '24 hours' : d + ' days'}</button>`,
           )
           .join('');
     // daily stake limits are switched off for now (migration 0020), so no limit is offered
@@ -84,26 +84,28 @@ function useSaferPlay(rpc) {
     return res;
   };
 
-  document.addEventListener('click', async e => {
-    if (
-      e.target.closest('[data-lift]') &&
-      (await ask({ title: 'Turn off the daily stake limit?', action: 'Turn off' }))
-    )
-      rpc('lift_limit').then(redraw).catch(say);
-    if (e.target.closest('[data-act="account"]')) redraw().catch(() => {});
-    const b = e.target.closest('[data-pause]');
-    if (!b) return;
-    const days = +b.dataset.pause;
-    if (
-      !(await ask({
-        title: `Pause betting for ${days === 1 ? '24 hours' : days + ' days'}?`,
-        text: 'You cannot cancel it early.',
-        action: 'Pause betting',
-      }))
-    )
-      return;
-    rpc('pause_me', { p_days: days }).then(redraw).catch(say);
+  addActions('safer', {
+    async lift() {
+      if (await ask({ title: 'Turn off the daily stake limit?', action: 'Turn off' }))
+        rpc('lift_limit').then(redraw).catch(say);
+    },
+    async pause(d) {
+      const days = +d.v;
+      if (
+        await ask({
+          title: `Pause betting for ${days === 1 ? '24 hours' : days + ' days'}?`,
+          text: 'You cannot cancel it early.',
+          action: 'Pause betting',
+        })
+      )
+        rpc('pause_me', { p_days: days }).then(redraw).catch(say);
+    },
   });
+  const openAccount = ACTIONS.account;
+  ACTIONS.account = () => {
+    openAccount();
+    redraw().catch(() => {});
+  };
   document.addEventListener('change', e => {
     const el = e.target.closest('[data-safer="limit"]');
     if (el && el.value)

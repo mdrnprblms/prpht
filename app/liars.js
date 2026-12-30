@@ -50,10 +50,10 @@ function useLiarsDice({ rpc }) {
     if (m.my_turn) {
       const s = choice(m, most),
         ok = above(s.q, s.f, b);
-      controls = `<div class="ld-q"><button data-liar="less" aria-label="Fewer" ${s.q <= Math.max(1, b?.q ?? 1) ? 'disabled' : ''}>−</button><b>${s.q} dice</b><button data-liar="more" aria-label="More" ${s.q >= most ? 'disabled' : ''}>+</button></div>
-        <div class="dice">${[2, 3, 4, 5, 6].map(n => `<button class="die" data-liar="face" data-n="${n}" aria-label="${n}s" aria-pressed="${s.f === n}">${dieSVG(n)}</button>`).join('')}</div>
-        <div class="ld-go"><button class="gb ld-main" data-liar="bid" ${ok && !busy ? '' : 'disabled'}>Bid ${many(s.q, s.f)}</button>
-          ${b ? `<button class="gb ld-call" data-liar="call" ${busy ? 'disabled' : ''}>Liar!</button>` : ''}</div>`;
+      controls = `<div class="ld-q"><button data-act="liar.less" aria-label="Fewer" ${s.q <= Math.max(1, b?.q ?? 1) ? 'disabled' : ''}>−</button><b>${s.q} dice</b><button data-act="liar.more" aria-label="More" ${s.q >= most ? 'disabled' : ''}>+</button></div>
+        <div class="dice">${[2, 3, 4, 5, 6].map(n => `<button class="die" data-act="liar.face" data-n="${n}" aria-label="${n}s" aria-pressed="${s.f === n}">${dieSVG(n)}</button>`).join('')}</div>
+        <div class="ld-go"><button class="gb ld-main" data-act="liar.bid" ${ok && !busy ? '' : 'disabled'}>Bid ${many(s.q, s.f)}</button>
+          ${b ? `<button class="gb ld-call" data-act="liar.call" ${busy ? 'disabled' : ''}>Liar!</button>` : ''}</div>`;
     }
     return `${b ? '' : reveal}<small class="ld-k">${who}</small>${hidden(m.their_total)}${bid}
       <small class="ld-k">Your dice</small>${row(m.dice)}${controls}
@@ -76,15 +76,16 @@ function useLiarsDice({ rpc }) {
     busy = false;
     gamesChanged();
   }
-  document.addEventListener('click', e => {
-    const t = e.target.closest('[data-liar]'),
-      m = H2H.open;
-    if (!t || t.disabled || !m) return;
-    const act = t.dataset.liar;
-    if (act === 'call') return play(null, null);
-    if (act === 'bid') return play(sel.q, sel.f);
-    if (act === 'face') sel.f = +t.dataset.n;
-    else sel.q += act === 'more' ? 1 : -1;
+  const change = (key, value) => {
+    if (!H2H.open) return;
+    sel[key] = value;
     gamesChanged();
+  };
+  addActions('liar', {
+    call: () => play(null, null),
+    bid: () => play(sel.q, sel.f),
+    face: d => change('f', +d.n),
+    more: () => change('q', sel.q + 1),
+    less: () => change('q', sel.q - 1),
   });
 }

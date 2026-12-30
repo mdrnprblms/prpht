@@ -19,15 +19,18 @@ const Outbox = (() => {
       }) // no connection: the message itself says so
       .then(() => o.draw());
   }
-  document.addEventListener('click', e => {
-    const b = e.target.closest?.('[data-out]'),
-      o = b && list.find(x => x.key === b.dataset.key);
-    if (!o) return;
-    if (b.dataset.out === 'again') go(o);
-    else {
+  const find = d => list.find(x => x.key === d.key);
+  addActions('outbox', {
+    again(d) {
+      const o = find(d);
+      if (o) go(o);
+    },
+    drop(d) {
+      const o = find(d);
+      if (!o) return;
       list = list.filter(x => x !== o);
       o.draw();
-    }
+    },
   });
   return {
     waiting: () => list.length > 0,
@@ -49,7 +52,7 @@ const Outbox = (() => {
           }
           return `<div class="bub me ${o.failed ? '' : 'going'}" data-key="o${o.key}"><div class="tcol"><div class="tb">${esc(o.text)}</div>${
             o.failed
-              ? `<small class="ts unsent" role="alert">Not sent <button data-out="again" data-key="${o.key}">Try again</button><button data-out="drop" data-key="${o.key}">Delete</button></small>`
+              ? `<small class="ts unsent" role="alert">Not sent <button data-act="outbox.again" data-key="${o.key}">Try again</button><button data-act="outbox.drop" data-key="${o.key}">Delete</button></small>`
               : '<small class="ts">Sending…</small>'
           }</div></div>`;
         })

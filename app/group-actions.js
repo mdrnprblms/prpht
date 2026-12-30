@@ -202,14 +202,11 @@
     openParty: Groups.openParty,
   });
   storiesHTML = stories.html;
-  document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-grp]');
-    if (!t || t.disabled) return;
-    const name = t.dataset.grp;
+  addActions('group', actions, async (name, { v, id }) => {
     if (running.has(name)) return;
     running.add(name);
     try {
-      await actions[name](t.dataset.v, t.dataset.id);
+      await actions[name](v, id);
     } catch (err) {
       Groups.say(err);
     }
@@ -224,7 +221,7 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches?.('[data-gin=chat]')) {
       e.preventDefault();
-      $('[data-grp=say]')?.click();
+      $('[data-act="group.say"]')?.click();
     }
   });
   document.addEventListener('change', async e => {
@@ -309,7 +306,7 @@
         ACCOUNT.push(() =>
           formSec(
             'Friends',
-            `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!Groups.hideBets}" data-grp="hide" aria-label="Show friends my bets"></button></div>`,
+            `<div class="rw"><div class="grow">Show friends my bets<small>On their fixtures page, without the stake</small></div><button class="switch" role="switch" aria-checked="${!Groups.hideBets}" data-act="group.hide" aria-label="Show friends my bets"></button></div>`,
           ),
         );
         await Groups.loadFixtures();

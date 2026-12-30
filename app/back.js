@@ -30,8 +30,8 @@ function useBack() {
     const sheets = $('#sheets');
     add(S.sheet && !sheets.dataset.closing, quick => now(quick && $('.sheet', sheets), dismissSheet));
     add(S.sheet?.nav?.length && !$('.sheet-pushed.out', sheets), () => $('[data-act="subback"]', sheets)?.click());
-    add($('.qb:not([hidden]) .qbcard', device), () => $('.qb button[data-fy="cancel"]', device).click());
-    add($('.story:not([hidden])', device), () => $('[data-grp="closestory"]', device)?.click());
+    add($('.qb:not([hidden]) .qbcard', device), () => $('.qb button[data-act="foryou.cancel"]', device).click());
+    add($('.story:not([hidden])', device), () => $('[data-act="group.closestory"]', device)?.click());
     add(asking, () => asking.done(false));
     return list;
   }

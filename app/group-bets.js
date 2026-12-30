@@ -18,7 +18,7 @@
               ? 'You are in'
               : 'You are invited';
   const row = (act, id, title, sub, right, pic) =>
-    `<button class="convo" data-key="g${act}${id}" data-grp="${act}" data-id="${id}">${pic ? `<img class="evpic" src="${esc(pic)}" alt="">` : initial(title, 44)}<div class="m"><b>${esc(title)}</b><span>${esc(sub)}</span></div><small class="ter">${right}</small>${I.chevR}</button>`;
+    `<button class="convo" data-key="g${act}${id}" data-act="group.${act}" data-id="${id}">${pic ? `<img class="evpic" src="${esc(pic)}" alt="">` : initial(title, 44)}<div class="m"><b>${esc(title)}</b><span>${esc(sub)}</span></div><small class="ter">${right}</small>${I.chevR}</button>`;
   groupsHTML = () => {
     const open = v => v.status === 'open' || v.status === 'proposed';
     const list = [...Groups.views].sort((a, b) => open(b) - open(a) || b.id - a.id).slice(0, 12);
@@ -47,11 +47,11 @@
   };
   groupCard =
     m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="bb"><div class="h">${m.sweep_id ? I.trophy + 'Group bet' : I.cal + (m.body.startsWith('Event:') ? 'Event' : 'Watch party')}</div><p>${esc(m.body)}</p><div class="f">
-    <button class="gb" data-grp="${m.sweep_id ? 'open' : 'party'}" data-id="${m.sweep_id || m.party_id}">See</button></div></div></div>`;
+    <button class="gb" data-act="group.${m.sweep_id ? 'open' : 'party'}" data-id="${m.sweep_id || m.party_id}">See</button></div></div></div>`;
 
   /* ---- The group bet page ---- */
   const action = (grp, label, value = '', cls = '') =>
-    `<button class="rw ${cls}" data-grp="${grp}" data-v="${esc(value)}"><span class="${cls ? '' : 'c-brand'}">${label}</span></button>`;
+    `<button class="rw ${cls}" data-act="group.${grp}" data-v="${esc(value)}"><span class="${cls ? '' : 'c-brand'}">${label}</span></button>`;
   const note = (text, cls = '') => `<div class="t13 bold rw ${cls}">${esc(text)}</div>`;
 
   sheetSweep = id => {
@@ -74,7 +74,7 @@
         v.answers
           .map(
             a =>
-              `<button class="rw" data-grp="join" data-v="${esc(a)}"><span>${esc(a)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
+              `<button class="rw" data-act="group.join" data-v="${esc(a)}"><span>${esc(a)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
           )
           .join('') + action('join', 'Join · £1, draw my pick'),
         'Your £1 goes into the pot. Correct picks share it.',
@@ -113,7 +113,7 @@
           askable
             .map(
               f =>
-                `<button class="rw" data-grp="ask" data-v="${f.id}">${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="c-brand">Invite</span></button>`,
+                `<button class="rw" data-act="group.ask" data-v="${f.id}">${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="c-brand">Invite</span></button>`,
             )
             .join(''),
         )
@@ -173,12 +173,12 @@
     const list = chatMessages()
       .map(
         m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
-      <div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-grp="more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
+      <div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-act="group.more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
       )
       .join('');
-    return `<div class="gchat"><div class="p8-16"><button class="lnk" data-grp="${Groups.chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${Groups.chat.id}">Back</button></div>
+    return `<div class="gchat"><div class="p8-16"><button class="lnk" data-act="group.${Groups.chat.kind === 'sweep' ? 'open' : 'party'}" data-id="${Groups.chat.id}">Back</button></div>
       <div class="chat-list">${list + going || '<p class="t13 sec">No messages yet</p>'}</div>
-      <div class="stuck composer" data-key="gcomposer"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(Groups.draft)}"><button class="send" data-grp="say" aria-label="Send">${I.up}</button></div></div>`;
+      <div class="stuck composer" data-key="gcomposer"><input type="text" data-gin="chat" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message" value="${esc(Groups.draft)}"><button class="send" data-act="group.say" aria-label="Send">${I.up}</button></div></div>`;
   }
   SHEETS.chat = { title: 'Group chat', right: 'Done', label: 'Group chat', body: chatBody };
 

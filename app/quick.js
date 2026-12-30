@@ -463,18 +463,15 @@ function useQuickGames({ rpc, refresh }) {
       Object.entries(LIST)
         .map(
           ([id, g]) =>
-            `<button data-quick="${id}">${g.icon}<b>${g.title}</b><small>${g.line}</small><i hidden></i></button>`,
+            `<button data-act="quick.open" data-v="${id}">${g.icon}<b>${g.title}</b><small>${g.line}</small><i hidden></i></button>`,
         )
         .join(''),
   );
   menu.appendChild(all); // scrolling through the house games stays last
-  menu.addEventListener('click', e => {
-    const id = e.target.closest('[data-quick]')?.dataset.quick;
-    if (id) show({ game: id });
-  });
+  addActions('quick', { open: d => show({ game: d.v }) });
   function badge() {
-    for (const b of menu.querySelectorAll('[data-quick]')) {
-      const n = games.filter(g => g.game === b.dataset.quick && myMove(g)).length,
+    for (const b of menu.querySelectorAll('[data-act="quick.open"]')) {
+      const n = games.filter(g => g.game === b.dataset.v && myMove(g)).length,
         i = b.querySelector('i');
       i.hidden = !n;
       i.textContent = n;

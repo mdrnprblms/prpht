@@ -74,9 +74,10 @@ const useTrace = (() => {
     document.addEventListener(
       'click',
       e => {
-        const el = e.target.closest('[data-act],[data-soc],[data-grp],[data-fy]');
-        if (!el) return;
-        const what = el.dataset.act || el.dataset.soc || el.dataset.grp || el.dataset.fy;
+        const el = e.target.closest('[data-act]');
+        // recorded by its own name, for the shared actions and these three groups
+        const what = el?.dataset.act.replace(/^(friends|group|foryou)\./, '');
+        if (!what || what.includes('.')) return;
         note(what === 'tab' ? `page ${el.dataset.i}` : what);
       },
       true,

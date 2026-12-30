@@ -4,7 +4,9 @@ function useServerPush(rpc) {
   const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   const pushButton = () =>
-    canPush && !Social.subscription ? '<button class="gb" data-soc="notify">Turn on notifications</button>' : '';
+    canPush && !Social.subscription
+      ? '<button class="gb" data-act="friends.notify">Turn on notifications</button>'
+      : '';
   const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const b64 = buf =>
     btoa(String.fromCharCode(...new Uint8Array(buf)))

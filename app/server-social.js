@@ -59,7 +59,7 @@ function useServerSocial(rpc, refresh) {
 
   /* ---- Friends page ---- */
   const small = (act, id, label, cls = '') =>
-    `<button class="gb ${cls}" data-soc="${act}" data-id="${id}">${label}</button>`;
+    `<button class="gb ${cls}" data-act="friends.${act}" data-id="${id}">${label}</button>`;
   const person = (p, buttons) =>
     `<div class="convo" data-key="p${p.id}">${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>${buttons}</div>`;
   const head = t => `<div class="msg-h"><small>${t}</small></div>`;
@@ -75,19 +75,19 @@ function useServerSocial(rpc, refresh) {
     const waiting = Social.box.matches.filter(m => open(m) && myMove(m));
     morph(
       $('#fr-msgs'),
-      `<div class="fxhead" data-key="head"><button class="gb" data-soc="pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
+      `<div class="fxhead" data-key="head"><button class="gb" data-act="friends.pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
       ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
       <div class="fill vscroll" data-key="list"><div class="above-bar">
         ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
-        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div class="p4-14" data-key="w${m.id}"><button class="openm" data-soc="match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div class="p4-14" data-key="w${m.id}"><button class="openm" data-act="friends.match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${
           Social.box.friends.length
             ? Social.box.friends
                 .map(
-                  f => `<button class="convo" data-key="${f.id}" data-soc="thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
+                  f => `<button class="convo" data-key="${f.id}" data-act="friends.thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`,
                 )
                 .join('')
@@ -136,7 +136,7 @@ function useServerSocial(rpc, refresh) {
           ? matchCard(m)
           : (m.sweep_id || m.party_id) && groupCard
             ? groupCard(m)
-            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-soc="more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
+            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
       )
       .join('');
     const fresh = !$('.thread-v', host),
@@ -315,12 +315,10 @@ function useServerSocial(rpc, refresh) {
       toast('Notifications on');
     },
   };
-  document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-soc]');
-    if (!t || t.disabled) return;
+  addActions('friends', actions, async (name, { id }) => {
     try {
-      await actions[t.dataset.soc](t.dataset.id);
-      if (!['thread', 'match', 'pick'].includes(t.dataset.soc)) {
+      await actions[name](id);
+      if (!['thread', 'match', 'pick'].includes(name)) {
         Social.painted = '';
         await update();
         renderBalances();

@@ -66,7 +66,8 @@ let setInviteCode, offerSweep;
       ['wager', 'Your wager'],
     ]
       .map(
-        ([v, label]) => `<button role="radio" aria-checked="${template === v}" data-template="${v}">${label}</button>`,
+        ([v, label]) =>
+          `<button role="radio" aria-checked="${template === v}" data-act="invite.wording" data-v="${v}">${label}</button>`,
       )
       .join('')}</div></div>`;
     const numbers = phones.map(p => links(s, p.key, p.display)).join('');
@@ -76,7 +77,7 @@ let setInviteCode, offerSweep;
         words +
         numbers +
         links(s) +
-        `<button class="rw inv" data-copy="${esc(s.id)}"><span>Copy message</span></button>`,
+        `<button class="rw inv" data-act="invite.copy" data-id="${esc(s.id)}"><span>Copy message</span></button>`,
       'Sent from your own phone, with a link to join. prpht does not send or keep the message.',
     )}</div>`;
   }
@@ -119,19 +120,18 @@ let setInviteCode, offerSweep;
       .querySelectorAll('a[data-kind]')
       .forEach(a => (a.href = (a.dataset.kind === 'wa' ? whatsapp : sms)(message(s, a.dataset.kind), a.dataset.n)));
   });
-  document.addEventListener('click', e => {
-    const t = e.target.closest('[data-template]');
-    if (t) {
-      template = t.dataset.template;
-      return renderSheet();
-    }
-    const b = e.target.closest('[data-copy]');
-    if (!b) return;
-    const s = sweep(b.dataset.copy);
-    if (!s) return;
-    navigator.clipboard.writeText(message(s)).then(
-      () => toast('Message copied'),
-      () => toast('Could not copy'),
-    );
+  addActions('invite', {
+    wording(d) {
+      template = d.v;
+      renderSheet();
+    },
+    copy(d) {
+      const s = sweep(d.id);
+      if (!s) return;
+      navigator.clipboard.writeText(message(s)).then(
+        () => toast('Message copied'),
+        () => toast('Could not copy'),
+      );
+    },
   });
 })();

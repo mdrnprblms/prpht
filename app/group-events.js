@@ -37,10 +37,10 @@
     return `<div class="my10 odds ${picks.length <= 3 ? 'row' : 'grid'}">${picks
       .map(
         ([name, price]) =>
-          `<button class="odd squish" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
+          `<button class="odd squish" data-act="group.copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
       )
       .join('')}</div>
-      <button class="outline wide" data-grp="sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
+      <button class="outline wide" data-act="group.sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;
   };
   const betsHTML = r => {
     if (!r.bets.length) return `<p class="t12 sec">No bets from your friends yet</p>`;
@@ -49,27 +49,27 @@
         const now = r.info.prices?.[b.selection],
           on = isPlaced(r.id, b.selection);
         return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
-        <b class="t11 good">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-grp="copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
+        <b class="t11 good">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-act="group.copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
       })
       .join('')}</div>`;
   };
   /* Sport switches along the top of the fixtures page. */
   const demoFixtures = pageFixtures;
   const chip = (grp, value, label, on) =>
-    `<button class="fchip" data-grp="${grp}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+    `<button class="fchip" data-act="group.${grp}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
 
   try {
     Groups.guide = !localStorage.getItem('prpht-guide-fixtures');
   } catch {}
   const guideHTML =
-    () => `<button class="mx-scrim" data-grp="gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
+    () => `<button class="mx-scrim" data-act="group.gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
     <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online. “Add an event” at the bottom puts your own plans here, with a photo if you like.</p>
     <p class="guide">The buttons at the top choose which sports you see.</p>
-    <button class="outline wide" data-grp="gotit">Got it</button></div>`;
+    <button class="outline wide" data-act="group.gotit">Got it</button></div>`;
   const header =
-    shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-grp="help" aria-label="About this page">?</button>
+    shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-act="group.help" aria-label="About this page">?</button>
     <img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>`;
-  const addEvent = `<button class="hint" data-grp="newevent">${I.pluscirc}Add an event</button>`;
+  const addEvent = `<button class="hint" data-act="group.newevent">${I.pluscirc}Add an event</button>`;
   mapHint = () => addEvent;
   const pageBody = shut =>
     `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
@@ -101,14 +101,14 @@
     const cards = here
       .map(
         p => `<div class="party">${Groups.picOf(p) ? `<img class="evpic" src="${esc(Groups.picOf(p))}" alt="">` : ''}<small>${p.own ? 'Event' : 'Watch party'} · ${esc(p.hosting ? 'yours' : p.host)}</small>${p.venue ? `<b>${esc(p.venue)}</b>` : ''}<span>${p.going.length} going</span>
-      <div class="two"><button class="${p.me_going ? 'ghost' : 'solid'}" data-grp="going" data-id="${p.id}">${p.me_going ? "You're going" : "I'm in"}</button><button class="ghost" data-grp="party" data-id="${p.id}">Details</button></div></div>`,
+      <div class="two"><button class="${p.me_going ? 'ghost' : 'solid'}" data-act="group.going" data-id="${p.id}">${p.me_going ? "You're going" : "I'm in"}</button><button class="ghost" data-act="group.party" data-id="${p.id}">Details</button></div></div>`,
       )
       .join('');
     return `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(r.match)}">
       <div class="mxh"><span>${esc(r.info.league)}</span><span class="bt">${esc(KICK.label(r.info.time))}</span></div><h3>${esc(r.match)}</h3>${cards}
       ${oddsHTML(r)}
       ${own ? '' : betsHTML(r)}
-      ${own || here.some(p => p.hosting) ? '' : `<button class="outline wide" data-grp="organise" data-id="${esc(r.id)}">Organise watch party</button>`}
+      ${own || here.some(p => p.hosting) ? '' : `<button class="outline wide" data-act="group.organise" data-id="${esc(r.id)}">Organise watch party</button>`}
       <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
       <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
   };
@@ -131,14 +131,14 @@
             Groups.friends()
               .map(
                 p =>
-                  `<button class="rw" data-grp="pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span class="tick ${f.invited.has(p.id) ? 'on' : ''}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`,
+                  `<button class="rw" data-act="group.pickguest" data-v="${p.id}" aria-pressed="${f.invited.has(p.id)}">${avatar(p.name, 30)}<span class="grow">${esc(p.name)}</span><span class="tick ${f.invited.has(p.id) ? 'on' : ''}">${f.invited.has(p.id) ? I.chkfill : I.circle}</span></button>`,
               )
               .join(''),
           )
         : '') +
       formSec(
         '',
-        `<button class="rw cta" data-grp="makeparty" ${Groups.busy ? 'disabled' : ''}>${Groups.busy ? 'Creating…' : f.event ? 'Create watch party' : 'Create event'}</button>`,
+        `<button class="rw cta" data-act="group.makeparty" ${Groups.busy ? 'disabled' : ''}>${Groups.busy ? 'Creating…' : f.event ? 'Create watch party' : 'Create event'}</button>`,
       )
     );
   }
@@ -222,7 +222,7 @@
       Groups.friends()
         .map(f => {
           const asked = p.guests.includes(f.id) || Groups.asking.has(`${p.id}:${f.id}`);
-          return `<button class="rw" data-grp="addguest" data-id="${p.id}" data-v="${f.id}" ${asked ? 'disabled' : ''}>${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="${asked ? 'ter' : 'c-brand'}">${asked ? 'Invited' : 'Invite'}</span></button>`;
+          return `<button class="rw" data-act="group.addguest" data-id="${p.id}" data-v="${f.id}" ${asked ? 'disabled' : ''}>${avatar(f.name, 28)}<span class="grow">${esc(f.name)}</span><span class="${asked ? 'ter' : 'c-brand'}">${asked ? 'Invited' : 'Invite'}</span></button>`;
         })
         .join(''),
     );

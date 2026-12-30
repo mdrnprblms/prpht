@@ -16,12 +16,16 @@ function useMiniMenu({ openTable }) {
   menu.hidden = true;
   menu.innerHTML =
     Object.entries(GAMES)
-      .map(([id, g]) => `<button data-mini="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`)
+      .map(
+        ([id, g]) =>
+          `<button data-act="minis.open" data-v="${id}">${GI[id]}<b>${g.title}</b><small>${LINES[id]}</small></button>`,
+      )
       .join('') +
-    `<button data-mini="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>` +
-    '<button class="mm-all" data-mini="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
+    `<button data-act="minis.open" data-v="liars">${GI.liars}<b>Liar’s Dice</b><small>Bluff a friend</small></button>` +
+    '<button class="mm-all" data-act="minis.open" data-v="all"><b>Scroll through all games</b><small>One after another, like For You</small></button>';
   const back = document.createElement('button');
   back.className = 'mm-back';
+  back.dataset.act = 'minis.menu';
   back.hidden = true;
   back.textContent = '‹ All games';
   page.append(menu, back);
@@ -48,14 +52,14 @@ function useMiniMenu({ openTable }) {
     Crash.suspend();
     renderAll();
   };
-  menu.addEventListener('click', e => {
-    const id = e.target.closest('[data-mini]')?.dataset.mini;
-    if (!id) return;
-    if (id === 'liars') return H2H.pick('liars'); // no card to scroll to
-    show(id);
-    if (id === 'roulette') openTable();
+  addActions('minis', {
+    open({ v: id }) {
+      if (id === 'liars') return H2H.pick('liars'); // no card to scroll to
+      show(id);
+      if (id === 'roulette') openTable();
+    },
+    menu: () => show(null),
   });
-  back.addEventListener('click', () => show(null));
   // choosing Mini Games again starts at the menu
   document.addEventListener(
     'change',

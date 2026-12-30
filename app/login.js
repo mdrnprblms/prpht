@@ -35,7 +35,7 @@
       'invites',
     ]) {
       const s = document.createElement('script');
-      s.src = f + '.js?v=147058c6';
+      s.src = f + '.js?v=281a79dc';
       s.async = false; // keep execution order
       document.body.appendChild(s);
     }

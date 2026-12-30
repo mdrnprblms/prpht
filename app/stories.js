@@ -45,7 +45,7 @@ function useStories(ctx) {
 
   /* ---- The row of bubbles ---- */
   const bubble = (who, face, label, ring, extra = '') =>
-    `<span class="stb"><button data-grp="story" data-v="${esc(who)}" aria-label="${esc(label)}"><span class="ring ${ring}">${face}</span></button>${extra}<small>${esc(label)}</small></span>`;
+    `<span class="stb"><button data-act="group.story" data-v="${esc(who)}" aria-label="${esc(label)}"><span class="ring ${ring}">${face}</span></button>${extra}<small>${esc(label)}</small></span>`;
   const html = () => {
     const mine = slides('me').length;
     const list = [...ctx.friends()].sort((a, b) => rank(b.id) - rank(a.id));
@@ -54,7 +54,7 @@ function useStories(ctx) {
       mine ? avatar('You', 54) : `<span class="stplus">${I.plus}</span>`,
       'Your story',
       mine ? 'old' : '',
-      mine ? `<button class="stadd" data-grp="newstory" aria-label="Add to your story">${I.plus}</button>` : '',
+      mine ? `<button class="stadd" data-act="group.newstory" aria-label="Add to your story">${I.plus}</button>` : '',
     )}${list.map(f => bubble(f.id, avatar(f.name, 54), f.name, ['', 'old', 'new'][rank(f.id)])).join('')}</div>`;
   };
 
@@ -93,8 +93,9 @@ function useStories(ctx) {
     return `${kicker('Group bet · £1')}<h3>${esc(s.question)}</h3>${words}`;
   }
   function foot(s) {
-    const go = (grp, label) => `<button class="go" data-grp="${grp}">${label}</button>`;
-    if (s.mine) return `<button class="quiet" data-grp="storydelete">Delete</button>${go('newstory', 'Add another')}`;
+    const go = (grp, label) => `<button class="go" data-act="group.${grp}">${label}</button>`;
+    if (s.mine)
+      return `<button class="quiet" data-act="group.storydelete">Delete</button>${go('newstory', 'Add another')}`;
     let main = '';
     if (s.kind === 'bet') {
       const price = fixture(s.event)?.prices[s.selection];
@@ -103,7 +104,7 @@ function useStories(ctx) {
     if (s.kind === 'party' && new Date(s.starts) > Date.now())
       main = (s.going ? '' : go('storyin', "I'm in")) + go('storysee', 'Details');
     if (s.kind === 'sweep') main = go('storysee', 'See the bet');
-    return (s.id ? `<button class="quiet" data-grp="storyreport">Report</button>` : '') + main;
+    return (s.id ? `<button class="quiet" data-act="group.storyreport">Report</button>` : '') + main;
   }
   const photo = async path => {
     if (!urls.has(path)) urls.set(path, await API.signed(path, 'stories'));
@@ -136,8 +137,8 @@ function useStories(ctx) {
     const run = !still.matches && !(s.kind === 'photo' && !urls.get(s.photo));
     layer.setAttribute('aria-label', `${name === 'You' ? 'Your' : name + '’s'} story`);
     layer.innerHTML = `<div class="stbars">${list.map((_, k) => `<i class="${k < story.i ? 'done' : k === story.i ? (run ? 'run' : 'done') : ''}"><b></b></i>`).join('')}</div>
-      <div class="sthead">${avatar(name, 32)}<b>${esc(name)}</b>${run ? `<button data-grp="pausestory" aria-label="Pause">${PAUSE}</button>` : ''}<button data-grp="closestory" aria-label="Close">${I.x}</button></div>
-      <button class="sttap l" data-grp="prevstory" aria-label="Previous"></button><button class="sttap r" data-grp="nextstory" aria-label="Next"></button>
+      <div class="sthead">${avatar(name, 32)}<b>${esc(name)}</b>${run ? `<button data-act="group.pausestory" aria-label="Pause">${PAUSE}</button>` : ''}<button data-act="group.closestory" aria-label="Close">${I.x}</button></div>
+      <button class="sttap l" data-act="group.prevstory" aria-label="Previous"></button><button class="sttap r" data-act="group.nextstory" aria-label="Next"></button>
       <div class="stcard">${body(s)}</div><div class="stfoot">${foot(s)}</div>`;
     paused = false;
     layer.classList.remove('paused');
@@ -158,7 +159,7 @@ function useStories(ctx) {
       clearTimeout(timer);
       left = Math.max(300, left - (Date.now() - since));
     } else play();
-    const b = $('[data-grp=pausestory]', layer);
+    const b = $('[data-act="group.pausestory"]', layer);
     if (b) {
       b.innerHTML = on ? PLAY : PAUSE;
       b.setAttribute('aria-label', on ? 'Play' : 'Pause');
@@ -220,7 +221,7 @@ function useStories(ctx) {
     let what = '';
     if (d.kind === 'photo')
       what = d.preview
-        ? `<img class="clip tall" src="${d.preview}" alt="The photo you chose"><button class="rw" data-grp="storynophoto"><span class="c-brand">Choose another</span></button>`
+        ? `<img class="clip tall" src="${d.preview}" alt="The photo you chose"><button class="rw" data-act="group.storynophoto"><span class="c-brand">Choose another</span></button>`
         : `<label class="rw pick"><span class="c-brand">Choose a photo</span><input type="file" accept="image/*" data-story="file" aria-label="Choose a photo"></label>`;
     if (d.kind === 'bet') {
       const list = ctx.fixtures().filter(f => Object.keys(f.prices).length);
@@ -267,7 +268,7 @@ function useStories(ctx) {
         : none('Join or start a group bet first.');
     }
     return (
-      `<div class="stkinds" role="group" aria-label="Kind of story">${KINDS.map(([k, label]) => `<button class="fchip" data-grp="storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}</div>` +
+      `<div class="stkinds" role="group" aria-label="Kind of story">${KINDS.map(([k, label]) => `<button class="fchip" data-act="group.storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}</div>` +
       (what ? formSec('', what) : '') +
       formSec(
         d.kind === 'text' ? 'Say something' : 'Caption',
@@ -276,7 +277,7 @@ function useStories(ctx) {
       ) +
       formSec(
         '',
-        `<button class="rw cta" data-grp="storypost" ${busy ? 'disabled' : ''}>${busy ? 'Posting…' : 'Post to your story'}</button>`,
+        `<button class="rw cta" data-act="group.storypost" ${busy ? 'disabled' : ''}>${busy ? 'Posting…' : 'Post to your story'}</button>`,
       )
     );
   }

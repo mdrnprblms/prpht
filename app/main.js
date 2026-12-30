@@ -135,7 +135,7 @@ Object.assign(ACTIONS, {
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
-  if (t && !t.disabled) ACTIONS[t.dataset.act]?.(t.dataset, t);
+  if (t && !t.disabled) ACTIONS[t.dataset.act]?.(t.dataset, t, e);
 });
 document.addEventListener('submit', e => {
   if (e.target.id === 'composer') {

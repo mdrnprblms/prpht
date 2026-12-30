@@ -134,7 +134,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
     const on = held(f, main.name),
       liked = S.liked.has(f.id);
     const price = p =>
-      `<button class="${isPlaced(f.id, p.name) ? 'bet inslip' : 'bet'} squish" data-fy="choose" data-id="${esc(f.key)}" data-v="${esc(p.name)}" aria-pressed="${p === main}" aria-label="${esc(`${p.name} at ${frac(p.odds)}`)}${isPlaced(f.id, p.name) ? ', on your bet slip' : ''}"><span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span></button>`;
+      `<button class="${isPlaced(f.id, p.name) ? 'bet inslip' : 'bet'} squish" data-act="foryou.choose" data-id="${esc(f.key)}" data-v="${esc(p.name)}" aria-pressed="${p === main}" aria-label="${esc(`${p.name} at ${frac(p.odds)}`)}${isPlaced(f.id, p.name) ? ', on your bet slip' : ''}"><span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span></button>`;
     let others = f.picks.length > 4 ? [...f.picks].sort((a, b) => a.odds - b.odds).slice(0, 4) : f.picks;
     if (!others.includes(main)) others = [...others.slice(0, 3), main]; // the headline's price is always on the card
     const figure = returnFigure(main.odds);
@@ -147,9 +147,9 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="bets">${others.map(price).join('')}</div>
       <div class="grow"></div>
       ${whose}
-      <div class="foot"><div class="rail"><button class="rl" data-fy="share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
+      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
           <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${esc(f.id)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
-          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-fy="pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet £1 on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet £1 on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>£1 bet</span></button>`}</div></div>
     </article>`;
   };
 
@@ -170,7 +170,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="grow"></div>
       <div class="hero" role="img" aria-label="£1 returns ${figure} if all ${a.legs.length} come in"><div><span>£1 returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="grow"></div>
-      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-fy="long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
     </article>`;
   };
 
@@ -237,10 +237,10 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
   }
 
   function sheet(label, title, detail, slip) {
-    layer.innerHTML = `<button class="qbscrim" data-fy="cancel" aria-label="Cancel"></button>
+    layer.innerHTML = `<button class="qbscrim" data-act="foryou.cancel" aria-label="Cancel"></button>
       <div class="qbcard" role="dialog" aria-modal="true" aria-label="Confirm your bet">
         <small>${esc(label)}</small><h3>${esc(title)}</h3><p>${esc(detail)}</p>
-        <div class="qbalt"><button class="gb" data-fy="acca">${slip}</button><button class="gb" data-fy="cancel">Cancel</button></div>
+        <div class="qbalt"><button class="gb" data-act="foryou.acca">${slip}</button><button class="gb" data-act="foryou.cancel">Cancel</button></div>
         ${slideHTML('quick', 'Slide to place bet')}</div>`;
     opened = performance.now();
     layer.hidden = false;
@@ -321,21 +321,21 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
     busy = false;
   }
 
-  document.addEventListener('click', e => {
-    const t = e.target.closest('[data-fy]');
-    if (!t) return;
-    const { fy, id, v } = t.dataset;
-    // the second half of a double tap on a price must not press whatever has just appeared under it
-    if (pending && e.detail && performance.now() - opened < 500) return;
-    if (fy === 'choose') {
+  const actions = {
+    choose({ id, v }) {
       chosen.set(id, v);
       renderForYou();
-    }
-    if (fy === 'pick') offer(id, v);
-    if (fy === 'long') offerLong(id);
-    if (fy === 'cancel' && !busy) close();
-    if (fy === 'acca' && pending && !busy) toSlip();
-    if (fy === 'share') shareBet({ matchId: id, selection: v });
+    },
+    pick: ({ id, v }) => offer(id, v),
+    long: ({ id }) => offerLong(id),
+    cancel: () => !busy && close(),
+    acca: () => pending && !busy && toSlip(),
+    share: ({ id, v }) => shareBet({ matchId: id, selection: v }),
+  };
+  addActions('foryou', actions, (name, data, button, e) => {
+    // the second half of a double tap on a price must not press whatever has just appeared under it
+    if (pending && e.detail && performance.now() - opened < 500) return;
+    actions[name](data);
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && pending && !busy) close();

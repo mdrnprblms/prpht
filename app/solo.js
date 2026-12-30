@@ -45,16 +45,12 @@ function useSolo({ rpc, refresh, duels, quick, table }) {
     return `<article class="card game">
       <div class="meta"><span class="c-brand b-soft badge">Mini Game</span><span class="mk">${alone ? 'Computer or a friend' : 'Against a friend'}</span></div>
       <div class="grow"></div><h2 class="gtitle">${title}</h2><p class="pitch">${esc(pitch)}</p><div class="grow"></div>
-      <div class="ls-card">${alone ? `<button class="gbtn primary" data-promo="solo" data-v="${key}">Play the computer</button>` : ''}
-        <button class="gbtn ${alone ? 'secondary' : 'primary'}" data-promo="friend" data-v="${key}">Challenge a friend</button></div></article>`;
+      <div class="ls-card">${alone ? `<button class="gbtn primary" data-act="promo.solo" data-v="${key}">Play the computer</button>` : ''}
+        <button class="gbtn ${alone ? 'secondary' : 'primary'}" data-act="promo.friend" data-v="${key}">Challenge a friend</button></div></article>`;
   };
-  document.addEventListener('click', e => {
-    const t = e.target.closest('[data-promo]');
-    if (!t) return;
-    const key = t.dataset.v,
-      screen = MINE[key][2];
-    if (!screen) return H2H.pick('liars');
-    return t.dataset.promo === 'solo' ? screen.solo(key) : screen.open(key);
+  addActions('promo', {
+    solo: d => MINE[d.v][2].solo(d.v),
+    friend: d => (MINE[d.v][2] ? MINE[d.v][2].open(d.v) : H2H.pick('liars')),
   });
 
   /* ---- For You opens at the top ---- */

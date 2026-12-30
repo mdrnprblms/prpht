@@ -91,7 +91,7 @@
   font-weight: 900;
   color: var(--label2);
 }
-.convo[data-grp='party'] .m span {
+.convo[data-act='group.party'] .m span {
   white-space: normal;
 }
 .gchat {
@@ -1125,7 +1125,7 @@ a.rw.inv {
   font-weight: 700;
   color: var(--label2);
 }
-.mm > button[data-quick]:has(+ .mm-all) {
+.mm > button[data-act='quick.open']:has(+ .mm-all) {
   grid-column: auto;
 }
 .mm {
@@ -1134,10 +1134,10 @@ a.rw.inv {
 .mm svg {
   flex: none;
 }
-.mm button[data-quick] {
+.mm button[data-act='quick.open'] {
   position: relative;
 }
-.mm button[data-quick] i {
+.mm button[data-act='quick.open'] i {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -1153,7 +1153,7 @@ a.rw.inv {
   display: grid;
   place-items: center;
 }
-.mm button[data-quick] i[hidden] {
+.mm button[data-act='quick.open'] i[hidden] {
   display: none;
 }
 .qg-body {
