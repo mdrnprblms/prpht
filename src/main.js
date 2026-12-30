@@ -24,6 +24,8 @@ Object.assign(ACTIONS, {
     H2H.challenge(d.who, d.v);
   },
   tab(d) {
+    // For You pressed while already on it: back to the top of the feed
+    if (+d.i === 0 && S.page === 0) return feedPager.go(0);
     HOOKS.goPage(+d.i);
   },
   bet(d) {
