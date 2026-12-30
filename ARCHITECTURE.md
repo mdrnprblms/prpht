@@ -83,6 +83,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `server-groups.js` | Group bets, watch parties and events: what is loaded, shared as `Groups` |
 | `group-bets.js` | The group bet page, its chat, and a new group bet |
 | `group-events.js` | The fixtures page, watch parties and events |
+| `calendar.js` | Draws the fixtures page as a month, and the card for one day |
 | `group-actions.js` | What a tap does in all of those |
 | `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
 | `challenges.js` | Whose move it is, time left and wording, for every game between two people |

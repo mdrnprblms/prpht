@@ -29,6 +29,7 @@ export const S = {
   me: 'You',
   fault: '',
   expanded: null,
+  day: null, // the day open in the fixtures calendar, as "2026-12-30"
   newBet: null,
   sheet: null,
   thread: null,

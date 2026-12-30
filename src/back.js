@@ -25,6 +25,10 @@ export function useBack() {
     add(S.page, () => HOOKS.goPage(0));
     const mini = $('.mm-back', device);
     add(S.page === 0 && S.sport === MINI && mini && !mini.hidden, () => mini.click());
+    add(S.day, () => {
+      S.day = null;
+      renderAll();
+    });
     add(S.expanded, () => {
       S.expanded = null;
       renderAll();

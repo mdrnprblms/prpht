@@ -38,6 +38,19 @@ export function useGroupActions() {
       Groups.friendsOnly = !Groups.friendsOnly;
       Groups.refilter();
     },
+    calview: () => {
+      Groups.calendar = !Groups.calendar;
+      Groups.month = null;
+      try {
+        localStorage.setItem('prpht-calendar', Groups.calendar ? '1' : '');
+      } catch {}
+      Groups.refilter();
+    },
+    month: v => Groups.turnMonth(+v),
+    day: v => {
+      S.day = v || null;
+      morph($('#p2'), HOOKS.pageFixtures());
+    },
     gotit: () => {
       Groups.guide = false;
       try {
@@ -153,7 +166,7 @@ export function useGroupActions() {
       }
     },
     organise: (v, id) => Groups.startForm(id),
-    newevent: () => Groups.startForm(null),
+    newevent: day => Groups.startForm(null, day),
     pickguest: v => {
       Groups.partyForm.invited.has(v) ? Groups.partyForm.invited.delete(v) : Groups.partyForm.invited.add(v);
       renderSheet();

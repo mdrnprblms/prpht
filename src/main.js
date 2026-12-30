@@ -218,6 +218,9 @@ function listen() {
       else if (S.expanded) {
         S.expanded = null;
         renderAll();
+      } else if (S.day) {
+        S.day = null;
+        renderAll();
       } else if (S.thread) closeThread();
     }
     if (e.key === 'Enter' && e.target.matches?.('[data-in=draftResp]')) {

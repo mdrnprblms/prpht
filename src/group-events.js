@@ -11,6 +11,7 @@ import { acctBtn, avatar, balance } from './page-foryou.js';
 import { renderAll } from './pages.js';
 import { SHEETS, formSec, kv, renderSheet } from './sheets.js';
 import { Groups } from './server-groups.js';
+import { calendarHTML, dayCardHTML, dayKey, monthKey, shiftMonth } from './calendar.js';
 
 export function useGroupEvents() {
   /* ---- Fixtures map and watch parties: real fixtures ---- */
@@ -20,13 +21,14 @@ export function useGroupEvents() {
       .map(b => ({ who: b.name, selection: b.selection, price: Number(b.price) }));
   HOOKS.clusters = () => {
     const wanted = Groups.fixtures.filter(f => !Groups.off.has(f.sport));
+    // the map is the next few; the calendar has room for all of them
     const picked = Groups.friendsOnly
       ? wanted.filter(f => betsOn(f.id).length)
-      : wanted.filter((f, i) => i < 12 || betsOn(f.id).length);
+      : wanted.filter((f, i) => Groups.calendar || i < 12 || betsOn(f.id).length);
     const out = picked.map(f => ({ id: f.id, info: f, match: f.match, bets: betsOn(f.id) }));
     // your own watch parties stay on the map whatever is filtered
     for (const p of Groups.parties)
-      if (!out.some(r => r.id === p.event) && +new Date(p.starts) > Date.now())
+      if (!out.some(r => r.id === p.event) && (Groups.calendar || +new Date(p.starts) > Date.now()))
         out.push({ id: p.event, info: { time: p.starts, league: '' }, match: p.match, bets: betsOn(p.event) });
     return out.sort((a, b) => +new Date(a.info.time) - +new Date(b.info.time));
   };
@@ -73,25 +75,44 @@ export function useGroupEvents() {
 
   try {
     Groups.guide = !localStorage.getItem('prpht-guide-fixtures');
+    Groups.calendar = localStorage.getItem('prpht-calendar') === '1';
   } catch {}
+  /* What is on, as the calendar lists it. */
+  const entries = rows =>
+    rows.flatMap(r => {
+      const at = KICK.date(r.info.time),
+        p = S.parties[r.id];
+      if (!at) return [];
+      const kind = p?.own ? 'own' : p ? 'party' : r.bets.length ? 'bets' : 'fixture';
+      return [{ id: r.id, title: r.match, kind, at }];
+    });
   const guideHTML =
     () => `<button class="mx-scrim" data-act="group.gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
     <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online. “Add an event” at the bottom puts your own plans here, with a photo if you like.</p>
-    <p class="guide">The buttons at the top choose which sports you see.</p>
+    <p class="guide">The buttons at the top choose which sports you see, and the calendar button shows it all a month at a time.</p>
     <button class="outline wide" data-act="group.gotit">Got it</button></div>`;
   const header =
-    shut => `<div class="fxhead" data-key="head" ${shut}><button class="fxhelp" data-act="group.help" aria-label="About this page">?</button>
+    shut => `<div class="fxhead" data-key="head" ${shut}><div class="left"><button class="fxhelp" data-act="group.help" aria-label="About this page">?</button>
+    <button class="fxhelp" data-act="group.calview" aria-label="Calendar view" aria-pressed="${Groups.calendar}">${I.month}</button></div>
     <img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>`;
   const addEvent = `<button class="hint" data-act="group.newevent">${I.pluscirc}Add an event</button>`;
   HOOKS.mapHint = () => addEvent;
+  const monthBody = shut => {
+    const rows = HOOKS.clusters(),
+      items = entries(rows);
+    return `<div class="cal" data-key="cal" ${shut}>${calendarHTML(Groups.month || monthKey(new Date()), items)}</div>
+      <button class="calfab squish" data-key="fab" ${shut} data-act="group.newevent" aria-label="Add an event">${I.plus}</button>${HOOKS.mapExpanded(rows) || (S.day ? dayCardHTML(S.day, items) : '')}`;
+  };
   const pageBody = shut =>
-    `<div class="fchips" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
-    (HOOKS.clusters().length
-      ? demoFixtures()
-      : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
+    `<div class="fchips${Groups.calendar ? ' one' : ''}" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
+    (Groups.calendar
+      ? monthBody(shut)
+      : HOOKS.clusters().length
+        ? demoFixtures()
+        : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
   // behind an open card nothing else on the page can be reached
   HOOKS.pageFixtures = () => {
-    const card = Groups.guide && !S.expanded,
+    const card = Groups.guide && !S.expanded && !S.day,
       shut = card || pageBody('').includes('mx-card') ? 'inert' : '';
     return (
       header(shut) +
@@ -100,7 +121,7 @@ export function useGroupEvents() {
     );
   };
   const refilter = () => {
-    S.expanded = null;
+    S.expanded = S.day = null;
     morph($('#p2'), HOOKS.pageFixtures());
     const f = $('#fixscroll');
     if (f) f.scrollTop = f.scrollHeight;
@@ -124,6 +145,31 @@ export function useGroupEvents() {
       ${own || here.some(p => p.hosting) ? '' : `<button class="outline wide" data-act="group.organise" data-id="${esc(r.id)}">Organise watch party</button>`}
       <button class="calbtn" data-act="calendar" data-id="${esc(r.id)}">${I.cal}Add to calendar</button>
       <button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
+  };
+  /* Swiping the month sideways turns it. */
+  let from = null;
+  document.addEventListener(
+    'touchstart',
+    e => {
+      const t = e.touches[0];
+      from = e.touches.length === 1 && e.target.closest?.('.calgrid') ? { x: t.clientX, y: t.clientY } : null;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchend',
+    e => {
+      if (!from) return;
+      const dx = e.changedTouches[0].clientX - from.x,
+        dy = e.changedTouches[0].clientY - from.y;
+      from = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnMonth(dx < 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
+  const turnMonth = by => {
+    Groups.month = by ? shiftMonth(Groups.month || monthKey(new Date()), by) : monthKey(new Date());
+    morph($('#p2'), HOOKS.pageFixtures());
   };
   const photoRow = (preview, target) =>
     `<label class="rw pick">${preview ? `<img class="evpic" src="${esc(preview)}" alt="">` : ''}<span class="c-brand">${preview ? 'Change photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-eventphoto="${target}" aria-label="Event photo"></label>`;
@@ -164,12 +210,14 @@ export function useGroupEvents() {
     body: partyBody,
   });
   SHEETS.organise = partySheet('Watch party', 'watch party', f => !!(f.venue.trim() || f.blob));
-  SHEETS.newevent = partySheet('New event', 'event', f => !!(f.title.trim() || f.when || f.venue.trim() || f.blob));
-  function startForm(event) {
+  SHEETS.newevent = partySheet('New event', 'event', f => !!(f.title.trim() || f.venue.trim() || f.blob));
+  function startForm(event, day) {
+    // from a day in the calendar: that evening, unless it has already gone
+    const when = day && (day > dayKey(new Date()) || new Date().getHours() < 19) ? `${day}T19:00` : '';
     Groups.partyForm = {
       event,
       title: '',
-      when: '',
+      when,
       venue: '',
       blob: null,
       preview: '',
@@ -177,7 +225,7 @@ export function useGroupEvents() {
       key: crypto.randomUUID(),
       invited: new Set(Groups.friends().map(f => f.id)),
     };
-    S.expanded = null;
+    S.expanded = S.day = null;
     renderAll();
     Groups.show(event ? 'organise' : 'newevent');
   }
@@ -282,5 +330,5 @@ export function useGroupEvents() {
     },
   };
 
-  Object.assign(Groups, { refilter, startForm, uploadPic, makeParty });
+  Object.assign(Groups, { refilter, turnMonth, startForm, uploadPic, makeParty });
 }

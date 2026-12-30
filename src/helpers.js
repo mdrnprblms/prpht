@@ -168,6 +168,10 @@ export const I = {
     '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',
     1.8,
   ),
+  month: svg(
+    '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9.200 10v10.500M14.800 10v10.500M3.5 15.200h17"/>',
+    1.7,
+  ),
   video: svg(
     '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.500l6-3v9l-6-3M9 9.500v5M6.500 12h5"/>',
     1.8,

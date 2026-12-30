@@ -1800,3 +1800,183 @@ a.rw.inv {
 .edstyles {
   scrollbar-width: none;
 }
+
+/* ===== Fixtures as a calendar (calendar.js) ===== */
+.fxhead .left {
+  display: flex;
+  gap: 12px;
+}
+.fxhelp[aria-pressed='true'] {
+  background: var(--sage);
+  border-color: var(--accent);
+  color: var(--brand-text);
+}
+.fchips.one {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fchips.one .fchip {
+  flex: none;
+}
+.cal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: var(--bar-h);
+}
+.calbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 14px;
+}
+.calbar h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--t18);
+  font-weight: 700;
+}
+.caltoday {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid var(--sep);
+  font-size: var(--t12);
+  font-weight: 700;
+}
+.calnav {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--label2);
+}
+.caldow,
+.calgrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.caldow span {
+  padding: 4px 0;
+  text-align: center;
+  font-size: min(var(--t11), 15px);
+  font-weight: 700;
+  color: var(--label2);
+}
+.calgrid {
+  flex: 1;
+  grid-auto-rows: minmax(76px, 1fr);
+  touch-action: pan-y;
+}
+.calday {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 1px 0;
+  border-top: 0.5px solid var(--sep);
+  border-left: 0.5px solid var(--sep);
+}
+.calday:nth-child(7n + 1) {
+  border-left: 0;
+}
+.calday:focus-visible {
+  outline-offset: -2px;
+}
+.caln {
+  align-self: center;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  font-size: min(var(--t12), 16px);
+  font-weight: 700;
+}
+.calday.out .caln {
+  color: var(--label3);
+}
+.calday.out > span {
+  opacity: 0.5;
+}
+.calday.today .caln {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.calev,
+.calmore {
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-size: min(var(--t11), 14px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.calmore {
+  color: var(--label2);
+}
+/* yours; a watch party or friends' bets; any other fixture */
+.calev.own,
+.calrow i.own {
+  background: var(--brand-fixed);
+  color: #fff;
+}
+.calev.party,
+.calev.bets,
+.calrow i.party,
+.calrow i.bets {
+  background: var(--accent-fixed);
+  color: var(--on-accent);
+}
+.calev.fixture,
+.calrow i.fixture {
+  background: rgba(var(--p), 0.09);
+}
+.calfab {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--safe-bot) + var(--bar-h) + 14px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--t22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.calrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+}
+.calrow i {
+  flex: none;
+  width: 6px;
+  align-self: stretch;
+  border-radius: 3px;
+}
+.calrow span {
+  min-width: 0;
+}
+.calrow b {
+  display: block;
+  font-size: var(--t13);
+}
+.calrow small {
+  display: block;
+  font-size: var(--t11);
+  color: var(--label2);
+}

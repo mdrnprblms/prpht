@@ -31,6 +31,8 @@ export const Groups = {
   friendBets: [],
   hideBets: false,
   friendsOnly: false,
+  calendar: false, // the fixtures page as a month, in place of the map
+  month: null, // the month on show, as "2026-12"; this one when null
   off: new Set(), // sports switched off on the fixtures page; none to begin with
   guide: true,
 };
