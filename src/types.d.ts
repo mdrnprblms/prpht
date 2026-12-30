@@ -88,3 +88,14 @@ interface Hooks {
   mapNode: (point: any) => string;
   pageFixtures: () => string;
 }
+
+/** One thing the server is asked about again and again. See news.js. */
+interface NewsPart {
+  every: () => number;
+  id?: () => any;
+  take: (data: any) => any;
+  after: (changed: boolean) => any;
+  hash: string | null;
+  had: any;
+  at: number;
+}

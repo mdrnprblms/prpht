@@ -11,7 +11,9 @@ import { avatar } from './page-foryou.js';
 import { renderBalances } from './pages.js';
 import { cap, sleep } from './games.js';
 import { Challenge } from './challenges.js';
+import { Social } from './server-social.js';
 import { GameWindow } from './window.js';
+import { News } from './news.js';
 
 export function useDuels({ rpc, refresh }) {
   const TITLES = { penalty: 'Penalty Shootout', plinko: 'Plinko', darts: 'Darts 101' };
@@ -37,14 +39,12 @@ export function useDuels({ rpc, refresh }) {
   const SIDES = ['Left', 'Middle', 'Right'];
 
   let list = [],
-    friends = [],
     win = null,
     box = null,
     game = null,
     at = null,
     busy = false,
     fetched = 0,
-    timer = 0,
     raf = 0;
   let aimX = 90,
     aim = null;
@@ -67,9 +67,7 @@ export function useDuels({ rpc, refresh }) {
 
   async function load() {
     fetched = Date.now();
-    const [duels, inbox] = await Promise.all([rpc('duel_list'), rpc('inbox')]);
-    list = duels || [];
-    friends = inbox?.friends || [];
+    list = (await rpc('duel_list')) || [];
     badges();
   }
 
@@ -123,6 +121,7 @@ export function useDuels({ rpc, refresh }) {
   };
 
   function lobby() {
+    const { friends } = Social.box;
     const here = list.filter(d => d.game === game),
       live = here.filter(open_).sort((a, b) => mine(b) - mine(a)),
       over = here.filter(d => d.status === 'settled').slice(0, 6);
@@ -606,7 +605,6 @@ export function useDuels({ rpc, refresh }) {
 
   function closed() {
     cancelAnimationFrame(raf);
-    clearInterval(timer);
     box = null;
     at = null;
     busy = false;
@@ -637,22 +635,24 @@ export function useDuels({ rpc, refresh }) {
     });
     paint();
     load().then(paint).catch(trouble);
-    // their moves arrive by asking; never redraw under a turn being taken
-    timer = setInterval(() => {
-      const d = at && found();
-      if (busy || document.hidden || (d && d.status === 'active' && !d.done)) return;
-      const before = JSON.stringify(list);
-      load()
-        .then(() => {
-          if (!busy && JSON.stringify(list) !== before) {
-            paint();
-            money_();
-            catchUp();
-          }
-        })
-        .catch(() => {});
-    }, 8000);
   }
+  // their moves arrive by asking; never redraw under a turn being taken
+  const taking = () => {
+    const d = at && found();
+    return busy || (d && d.status === 'active' && !d.done);
+  };
+  News.part('duel_list', {
+    every: () => (box && !taking() ? 8000 : 0),
+    take: next => {
+      if (!box || taking()) return false;
+      if (JSON.stringify(next) === JSON.stringify(list)) return;
+      list = next;
+      badges();
+      paint();
+      money_();
+      catchUp();
+    },
+  });
 
   return {
     open,

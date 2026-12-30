@@ -27,6 +27,7 @@ import { useForYou } from './foryou.js';
 import { setInviteCode, useInvites } from './invites.js';
 import { useSaferPlay } from './safer.js';
 import { useRouletteTable } from './table.js';
+import { useNews } from './news.js';
 import { useMiniMenu } from './minis.js';
 import { useDuels } from './duels.js';
 import { useQuickGames } from './quick.js';
@@ -34,6 +35,7 @@ import { useSolo } from './solo.js';
 import { useBack } from './back.js';
 
 useUpdates();
+useNews();
 (() => {
   const { save, restore, call, token, rpc, get } = API;
   const gate = document.getElementById('login');

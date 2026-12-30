@@ -8,6 +8,7 @@ import { REPORT, ask, messageMenu, toast } from './dialogs.js';
 import { morph } from './pager.js';
 import { renderAll } from './pages.js';
 import { ACCOUNT, closeSheet, formSec, openSheet, renderSheet } from './sheets.js';
+import { News } from './news.js';
 import { Outbox } from './outbox.js';
 import { useStories } from './stories.js';
 import { Groups } from './server-groups.js';
@@ -292,23 +293,32 @@ export function useGroupActions() {
     Groups.refresh = refresh_;
     S.sweeps = [];
     S.parties = {};
-    let ticks = 0;
-    setInterval(async () => {
-      if (document.hidden || Groups.busy) return;
-      ticks++;
-      try {
-        const type = S.sheet?.type;
-        if (type === 'chat') await refreshChat();
-        else if (type === 'sweep') {
-          await Groups.loadSweep(Groups.viewing);
-          renderSheet();
-        } else if (ticks % 4 === 0) {
-          await Groups.update();
-          if (type === 'party') await Groups.loadParty(Groups.partyId);
-          if (!type) Groups.redraw();
-        }
-      } catch {}
-    }, 4000);
+    // one page is open: keep that one fresh. Otherwise all of them, more slowly
+    const onSweep = () => S.sheet?.type === 'sweep' || (S.sheet?.type === 'chat' && Groups.chat.kind === 'sweep');
+    const onChat = () => S.sheet?.type === 'chat' && Groups.chat.kind === 'party';
+    const all = () => (Groups.busy || onSweep() || onChat() ? 0 : 16000);
+    News.part('friends_bets', { every: all, take: Groups.takeBets });
+    News.part('stories_feed', { every: all, take: stories.take });
+    News.part('my_groups', {
+      every: all,
+      take: Groups.takeGroups,
+      after: async () => {
+        await Groups.sign(); // pictures' addresses run out, so this is not only when something changed
+        if (!S.sheet) Groups.redraw();
+      },
+    });
+    News.part('sweep_view', {
+      every: () => (!Groups.busy && onSweep() ? 4000 : 0),
+      id: () => +(S.sheet.type === 'chat' ? Groups.chat.id : Groups.viewing),
+      take: Groups.takeSweep,
+      after: () => onSweep() && renderSheet(),
+    });
+    News.part('party_view', {
+      every: () => (Groups.busy ? 0 : onChat() ? 4000 : S.sheet?.type === 'party' ? 16000 : 0),
+      id: () => +(onChat() ? Groups.chat.id : Groups.partyId),
+      take: Groups.takeParty,
+      after: () => onChat() && renderSheet(),
+    });
     return {
       friendBets: () => Groups.friendBets,
       catchUp: async () => {

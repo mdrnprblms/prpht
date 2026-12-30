@@ -12,6 +12,7 @@ import { renderBalances } from './pages.js';
 import { H2H, dieSVG } from './games.js';
 import { Challenge } from './challenges.js';
 import { GameWindow } from './window.js';
+import { News } from './news.js';
 
 export function useQuickGames({ rpc, refresh }) {
   const svg = d =>
@@ -322,7 +323,9 @@ export function useQuickGames({ rpc, refresh }) {
     renderBalances();
   }
   async function update() {
-    const next = await rpc('quick_list');
+    await take(await rpc('quick_list'));
+  }
+  async function take(next) {
     const due = next.games.filter(myMove).map(g => g.id);
     if (seen) {
       const fresh = next.games.find(g => myMove(g) && !seen.includes(g.id));
@@ -492,15 +495,8 @@ export function useQuickGames({ rpc, refresh }) {
       i.setAttribute('aria-label', `${n} waiting on you`);
     }
   }
-  const poll = () => {
-    if (!document.hidden) update().catch(() => {});
-  };
-  setInterval(poll, 15000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    poll();
-  });
-  poll();
+  News.part('quick_list', { every: () => 16000, take, after: () => paint() });
+  update().catch(() => {});
 
   return {
     open: id => show({ game: id }),

@@ -74,6 +74,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `fixtures.js` | The fixtures open for betting, asked for once and shared |
 | `saved.js` | The copy kept on the phone, so the app opens at once. Wraps `API.rpc`, `API.get` and `API.save` |
 | `beta.js` | Sign-in steps, starting everything, bet slip, account page |
+| `news.js` | Asks the server what is new, in one request for every screen that wants to know |
 | `server-games.js` | House games decided by the server |
 | `outbox.js` | Messages waiting to be sent (`Outbox`) |
 | `server-social.js` | Friends and messages; `Social` is what it shares with the next two |
@@ -110,4 +111,5 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 - **Retries.** Anything that stakes or sends carries a key or a step number, so asking again after a lost reply never does it twice.
   `API.sure` asks again once, `API.why` words the failure.
 - **Account page.** Add a section by pushing a function that returns HTML to `ACCOUNT`.
-- **Staying current.** By asking on a timer: messages, groups and quick games each have their own.
+- **Staying current.** Through `news.js`: a screen registers the database function it needs with `News.part(name, {...})` and how often it
+  is wanted. One request asks for all of them, and is sent only what changed. Do not add another timer that asks the server.

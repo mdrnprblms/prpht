@@ -13,6 +13,7 @@ import { renderAll, renderBalances, renderOverlays } from './pages.js';
 import { closeSheet } from './sheets.js';
 import { GAMES, GI, H2H, cap } from './games.js';
 import { Challenge } from './challenges.js';
+import { News } from './news.js';
 import { Outbox } from './outbox.js';
 import { useServerMatches } from './server-matches.js';
 import { useServerPush } from './server-push.js';
@@ -177,7 +178,9 @@ export function useServerSocial(rpc, refresh) {
   async function loadThread() {
     const id = S.thread;
     if (!id || !friend(id)) return;
-    const msgs = await rpc('thread', { p_with: id });
+    showThread(id, await rpc('thread', { p_with: id }));
+  }
+  function showThread(id, msgs) {
     if (S.thread !== id) return;
     chat = { id, msgs };
     HOOKS.renderThread();
@@ -242,12 +245,17 @@ export function useServerSocial(rpc, refresh) {
     seen = { unread, requests, turns };
   }
   async function update() {
-    const next = await rpc('inbox');
+    await take(await rpc('inbox'));
+  }
+  function take(next) {
     next.username = Social.box.username;
     announce(next);
     Social.box = next;
     H2H.matches = next.matches;
-    const now = JSON.stringify(next) + Math.floor(Date.now() / 60000);
+    draw();
+  }
+  function draw() {
+    const now = JSON.stringify(Social.box) + Math.floor(Date.now() / 60000);
     if (now === Social.painted) return; // nothing changed, leave the screen alone
     Social.painted = now;
     if (S.thread && !friend(S.thread)) S.thread = null;
@@ -257,23 +265,15 @@ export function useServerSocial(rpc, refresh) {
     HOOKS.renderThread();
     if (H2H.open || H2H.picker) renderOverlays();
   }
-  let ticks = 0;
-  setInterval(() => {
-    if (
-      document.hidden ||
-      (H2H.open?.status === 'active' && H2H.open.score == null && (H2H.open.game !== 'liars' || H2H.open.my_turn))
-    )
-      return;
-    ticks++;
-    if (S.thread)
-      loadThread()
-        .then(update)
-        .catch(() => {});
-    else if (H2H.open || ticks % 2 === 0) update().catch(() => {});
-  }, 4000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) update().catch(() => {});
+  // left alone while you are taking your turn
+  const playing = () =>
+    H2H.open?.status === 'active' && H2H.open.score == null && (H2H.open.game !== 'liars' || H2H.open.my_turn);
+  News.part('thread', {
+    every: () => (S.thread && friend(S.thread) && !playing() ? 4000 : 0),
+    id: () => S.thread,
+    take: msgs => showThread(S.thread, msgs),
   });
+  News.part('inbox', { every: () => (playing() ? 0 : S.thread || H2H.open ? 4000 : 8000), take, after: draw });
 
   useServerPush(rpc);
 

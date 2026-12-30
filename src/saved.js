@@ -74,6 +74,7 @@ export const Saved = (() => {
     copy.data[name] = tidy[name] ? tidy[name](value) : value;
     if (!timer) timer = setTimeout(write, 1500);
   }
+  const keepRead = (name, value) => READS.has(name) && keep(name, value);
   // the time in a fixtures request changes with every call
   const plain = path => path.replace(/gt\.[^&]+/, 'gt.now');
   const upcoming = rows => rows.filter(r => !r.commence_time || +new Date(r.commence_time) > Date.now());
@@ -161,6 +162,7 @@ export const Saved = (() => {
     ready,
     clear,
     keep,
+    keepRead,
     get live() {
       return live;
     },

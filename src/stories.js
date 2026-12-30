@@ -31,6 +31,8 @@ export function useStories(ctx) {
     posted = await rpc('stories_feed').catch(() => posted);
   }
 
+  const take = list => (posted = list);
+
   /* ---- Who has what ---- */
   const key = s => (s.id ? `s${s.id}` : `${s.name}|${s.event}|${s.selection}`);
   const slides = who => {
@@ -442,5 +444,5 @@ export function useStories(ctx) {
     },
   });
 
-  return { load, html };
+  return { load, take, html };
 }

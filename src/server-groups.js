@@ -108,16 +108,26 @@ export function useGroups() {
       Groups.rpc('friends_bets'),
       Groups.stories.load(Groups.rpc),
     ]);
+    takeBets(f);
+    takeGroups(g);
+    await sign();
+  }
+  function takeBets(f) {
     Groups.friendBets = f.bets;
     Groups.hideBets = f.hidden;
+  }
+  function takeGroups(g) {
     // keep the chat already loaded for the page that is open
     Groups.views = g.sweeps.map(v => (String(v.id) === Groups.viewing ? view(Groups.viewing) || v : v));
     Groups.parties = g.parties.map(p =>
       p.id === Groups.partyId ? Groups.parties.find(x => x.id === Groups.partyId) || p : p,
     );
-    await signPics(Groups.parties);
     fill();
   }
+  const sign = async () => {
+    await signPics(Groups.parties);
+    fill();
+  };
   async function loadFixtures() {
     const [rows, all] = await Promise.all([Fixtures.load(), Groups.get('sports?select=sport')]);
     Groups.sports = [...new Set(all.map(s => s.sport))].sort();
@@ -146,13 +156,18 @@ export function useGroups() {
     redraw();
   }
   async function loadSweep(id) {
-    const v = await Groups.rpc('sweep_view', { p_id: +id });
+    await takeSweep(await Groups.rpc('sweep_view', { p_id: +id }));
+  }
+  async function takeSweep(v) {
+    const id = v.id;
     Groups.views = view(id) ? Groups.views.map(x => (x.id === v.id ? v : x)) : [v, ...Groups.views];
     fill();
     if (v.clip && !clips.has(v.clip)) clips.set(v.clip, await API.signed(v.clip).catch(() => ''));
   }
   async function loadParty(id) {
-    const p = await Groups.rpc('party_view', { p_id: +id });
+    await takeParty(await Groups.rpc('party_view', { p_id: +id }));
+  }
+  async function takeParty(p) {
     if (p) Groups.parties = Groups.parties.map(x => (x.id === p.id ? p : x));
     await signPics([p]);
     fill();
@@ -188,6 +203,11 @@ export function useGroups() {
     loadFixtures,
     redraw,
     reload,
+    takeBets,
+    takeGroups,
+    takeSweep,
+    takeParty,
+    sign,
     loadSweep,
     loadParty,
     show,
