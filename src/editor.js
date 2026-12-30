@@ -4,6 +4,7 @@ import { addActions } from './hooks.js';
 import { $, I, openPhoto, photoBlob, svg, takeFile } from './helpers.js';
 import { ask, fault } from './dialogs.js';
 import { STYLES } from './fancy.js';
+import { STICKERS } from './stickers.js';
 
 const W = 1080,
   H = 1920,
@@ -31,11 +32,23 @@ const FONTS = [
   ['Typewriter', "700 %px 'Courier New', monospace"],
 ];
 const font = (i, px) => FONTS[i][1].replace('%', px);
+const STICKER = 320; // across, at its ordinary size, in picture pixels
+const art = slug => `../stickers/${slug}.png`;
+const SPOTS = [
+  [0, 0],
+  [-260, -340],
+  [260, -340],
+  [-260, 340],
+  [260, 340],
+];
 const ICONS = {
   image: svg(
     '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
   ),
   pen: svg('<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>'),
+  sticker: svg(
+    '<path d="M20 13 13 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM20 13h-4a3 3 0 0 0-3 3v4M9 9h.01M15 9h.01M9 13c1 1 2 1 3 .8"/>',
+  ),
   bin: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
 };
 
@@ -49,6 +62,7 @@ export function useEditor(ctx) {
   layer.setAttribute('aria-label', 'Make a story');
   layer.innerHTML = `<div class="edtop">
       <button data-act="editor.close" aria-label="Close">${I.x}</button><span class="grow"></span>
+      <button data-act="editor.stickers" aria-label="Add a sticker">${ICONS.sticker}</button>
       <button data-act="editor.pen" aria-label="Draw">${ICONS.pen}</button>
       <button data-act="editor.background" aria-label="Change the background colour"><i class="edswatch"></i></button>
       <label aria-label="Choose a photo">${ICONS.image}<input type="file" accept="image/*"></label>
@@ -59,6 +73,10 @@ export function useEditor(ctx) {
     <div class="edbrush" hidden><input type="range" min="6" max="70" step="2" value="18" aria-label="Thickness of the pen">
       <div class="edcolours">${COLOURS.map(([name, hex], i) => `<button data-act="editor.ink" data-v="${i}" style="background:${hex}" aria-label="${name}"></button>`).join('')}</div></div>
     <div class="edfoot"><button class="quiet" data-act="editor.other">Share a bet instead</button><button class="go" data-act="editor.post">Post to your story</button></div>
+    <div class="edtray" hidden role="group" aria-label="Stickers">
+      <div class="edtools"><span class="grow"></span><button data-act="editor.traydone">Done</button></div>
+      <div class="edgrid">${STICKERS.map(s => `<button data-act="editor.sticker" data-v="${s}" aria-label="${s.replace(/-/g, ' ')}"><img src="${art(s)}" alt="" loading="lazy" width="64" height="64"></button>`).join('')}</div>
+    </div>
     <div class="edtype" hidden role="group" aria-label="Words">
       <div class="edtools"><button data-act="editor.font"></button><button data-act="editor.boxed" aria-label="Background behind the words"><b>A</b></button><span class="grow"></span><button data-act="editor.done">Done</button></div>
       <textarea maxlength="200" rows="3" aria-label="Words on your story" placeholder="Type something"></textarea>
@@ -73,6 +91,7 @@ export function useEditor(ctx) {
     g = canvas.getContext('2d'),
     bin = $('.edbin', layer),
     panel = $('.edtype', layer),
+    tray = $('.edtray', layer),
     words = $('textarea', layer),
     size = $('.edtype input[type=range]', layer),
     nib = $('.edbrush input', layer),
@@ -164,6 +183,28 @@ export function useEditor(ctx) {
     g.lineTo(was.x + 0.01, was.y);
     g.stroke();
   }
+  function drawSticker(t) {
+    g.save();
+    g.translate(t.x, t.y);
+    g.rotate(t.r);
+    g.scale(t.k, t.k);
+    g.drawImage(t.image, -STICKER / 2, -STICKER / 2, STICKER, STICKER);
+    g.restore();
+  }
+  function addSticker(slug) {
+    tray.hidden = true;
+    const image = new Image();
+    image.onload = () => {
+      // each lands a little along from the last, so one never hides another
+      const n = doc.texts.filter(t => t.image).length;
+      const [dx, dy] = SPOTS[n % SPOTS.length];
+      const at = { x: W / 2 + dx, y: H / 2 + dy, k: 1, r: 0, w: STICKER, h: STICKER };
+      doc.texts.push({ ...at, image, text: '' });
+      draw();
+    };
+    image.onerror = () => fault("That sticker didn't load. Check your connection.");
+    image.src = art(slug);
+  }
   function draw() {
     const [top, bottom] = BACKGROUNDS[doc.back],
       fill = g.createLinearGradient(0, 0, W * 0.4, H);
@@ -181,7 +222,9 @@ export function useEditor(ctx) {
         p.image.height * p.k,
       );
     for (const s of doc.strokes) drawStroke(s);
-    for (const t of doc.texts) if (t !== typing) drawText(t);
+    for (const t of doc.texts)
+      if (t.image) drawSticker(t);
+      else if (t !== typing) drawText(t);
     $('.edhint', layer).hidden = dirty() || drawing;
     $('.edtop', layer).hidden = $('.edfoot', layer).hidden = drawing;
     $('.edpen', layer).hidden = $('.edbrush', layer).hidden = !drawing;
@@ -330,8 +373,8 @@ export function useEditor(ctx) {
     bin.hidden = true;
     if (tap) {
       const t = hit(point(e));
-      if (t) edit(t);
-      else if (!doc.photo) add(point(e).y);
+      if (t && !t.image) edit(t);
+      else if (!t && !doc.photo) add(point(e).y);
     }
     held = start = null;
     draw();
@@ -365,6 +408,7 @@ export function useEditor(ctx) {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || layer.hidden || $('.ask')) return;
     if (typing) done();
+    else if (!tray.hidden) tray.hidden = true;
     else if (drawing) pen(false);
     else close();
   });
@@ -381,6 +425,7 @@ export function useEditor(ctx) {
   async function close() {
     if (typing) return done();
     if (drawing) return pen(false);
+    if (!tray.hidden) return void (tray.hidden = true);
     if (dirty() && !(await ask({ title: 'Discard this story?', action: 'Discard', destructive: true }))) return;
     doc = blank();
     hide();
@@ -390,6 +435,13 @@ export function useEditor(ctx) {
     close,
     done,
     add: () => add(),
+    stickers() {
+      tray.hidden = false;
+    },
+    traydone() {
+      tray.hidden = true;
+    },
+    sticker: ({ v }) => addSticker(v),
     pen: () => pen(true),
     pendone: () => pen(false),
     undo() {

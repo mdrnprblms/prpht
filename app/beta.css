@@ -1993,3 +1993,32 @@ a.rw.inv {
   font-size: var(--t11);
   color: var(--label2);
 }
+.edtray {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: rgba(0, 0, 0, 0.93);
+}
+.edtray[hidden] {
+  display: none;
+}
+.edgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.edgrid button {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+.edgrid img {
+  width: 64px;
+  height: 64px;
+}
