@@ -1425,3 +1425,13 @@ a.rw.inv {
   gap: 8px;
   flex: none;
 }
+
+/* The bet itself: centred, large, and sat on top of what it returns. */
+.card .headline {
+  text-align: center;
+  font-size: 2.3529rem;
+  line-height: 1.1;
+}
+.slot.tight .card .headline {
+  font-size: 1.6rem;
+}
