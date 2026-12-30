@@ -1,6 +1,7 @@
 /* The beta's For You feed: real fixtures and friends' bets on them. Ready-made long shot accumulators sit among them. A price
    button changes what the card offers; £1 bet then asks for a slide to confirm, or a place on the bet slip instead. */
-import { money } from './rules.js';
+import { BRAND } from './brand.js';
+import { money, FLAT, STAKE } from './rules.js';
 import { Saved } from './saved.js';
 import { HOOKS, addActions } from './hooks.js';
 import { S, accaOdds, accaStake, hasAcca, isPlaced } from './state.js';
@@ -11,7 +12,6 @@ import { GAMES } from './games.js';
 import { scaleNow } from './main.js';
 
 export function useForYou({ rpc, events, bets, friendBets, placed }) {
-  const STAKE = 100; // pence
   const REPOST =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4m14-1v1a4 4 0 0 1-4 4H3"/></svg>';
   let order = [],
@@ -166,19 +166,19 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       `<button class="${isPlaced(f.id, p.name) ? 'bet inslip' : 'bet'} squish" data-act="foryou.choose" data-id="${esc(f.key)}" data-v="${esc(p.name)}" aria-pressed="${p === main}" aria-label="${esc(`${p.name} at ${frac(p.odds)}`)}${isPlaced(f.id, p.name) ? ', on your bet slip' : ''}"><span class="n">${esc(p.name)}</span><span class="o">${frac(p.odds)}</span></button>`;
     let others = f.picks.length > 4 ? [...f.picks].sort((a, b) => a.odds - b.odds).slice(0, 4) : f.picks;
     if (!others.includes(main)) others = [...others.slice(0, 3), main]; // the headline's price is always on the card
-    const figure = returnFigure(main.odds);
+    const figure = returnFigure(main.odds * STAKE);
     return `<article class="card">
       <div class="meta"><span class="badge">${sportIcon(f.sport) || '<i></i>'}${esc(f.sport)}</span><span class="mk">${esc(f.league)}</span></div>
       <div class="pmh"><h3>${esc(f.match)}</h3><p>${esc(KICK.label(f.starts))}</p></div>
       <div class="grow"></div>
       <h2 class="headline">${esc(headline)}</h2>
-      <div class="hero" role="img" aria-label="£1 bet on ${esc(main.name)} returns ${money(main.odds)}"><div><span>£1 returns</span></div><b style="font-size:${Math.min(80, Math.floor(380 / figure.length))}px">${figure}</b></div>
+      <div class="hero" role="img" aria-label="${FLAT} bet on ${esc(main.name)} returns ${money(main.odds * STAKE)}"><div><span>${FLAT} returns</span></div><b style="font-size:${Math.min(80, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="bets">${others.map(price).join('')}</div>
       <div class="grow"></div>
       ${whose}
       <div class="foot"><div class="rail"><button class="rl" data-act="foryou.share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
           <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${esc(f.id)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
-          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet £1 on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet ${FLAT} on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>${FLAT} bet</span></button>`}</div></div>
     </article>`;
   };
 
@@ -189,7 +189,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   const big = n => (n < 100 ? money(n) : `£${Math.round(n).toLocaleString('en-GB')}`);
   HOOKS.accaCard = a => {
     const on = bets().some(b => b.status === 'open' && sameLegs(b, a.legs)),
-      figure = big(a.odds),
+      figure = big(a.odds * STAKE),
       many = a.legs.length > 6; // no room for the match under each
     return `<article class="card longshot">
       <div class="meta"><span class="badge">${I.pound}Long shot</span><span class="mk">${a.legs.length}-fold</span></div>
@@ -198,9 +198,9 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       <p class="accaline">${esc(a.line)}</p>
       <ul class="legs${many ? ' many' : ''}">${a.legs.map(l => `<li><span><b>${esc(many && l.selection === 'Draw' ? `Draw: ${l.match}` : l.selection)}</b><small>${esc(l.match)}</small></span><em>${frac(l.price)}</em></li>`).join('')}</ul>
       <div class="grow"></div>
-      <div class="hero" role="img" aria-label="£1 returns ${figure} if all ${a.legs.length} come in"><div><span>£1 returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
+      <div class="hero" role="img" aria-label="${FLAT} returns ${figure} if all ${a.legs.length} come in"><div><span>${FLAT} returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="grow"></div>
-      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet ${FLAT} on ${esc(a.title)}, returns ${figure}">${I.pound}<span>${FLAT} bet</span></button>`}</div></div>
     </article>`;
   };
 
@@ -282,7 +282,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     const a = longShots(open().sort((x, y) => +new Date(x.starts) - +new Date(y.starts))).find(x => x.id === id);
     if (!a) return toast('Betting on that has closed');
     pending = { legs: a.legs, key: crypto.randomUUID() };
-    sheet(a.title, `£1 on all ${a.legs.length}`, `Returns ${big(a.odds)}`, 'Add to bet slip instead');
+    sheet(a.title, `${FLAT} on all ${a.legs.length}`, `Returns ${big(a.odds * STAKE)}`, 'Add to bet slip instead');
   }
 
   async function offer(id, name) {
@@ -294,8 +294,8 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     pending = { event: id, selection: name, price: p.odds, key: crypto.randomUUID() };
     sheet(
       f.match,
-      `£1 on ${name}`,
-      `${frac(p.odds)} · returns ${money(p.odds)}`,
+      `${FLAT} on ${name}`,
+      `${frac(p.odds)} · returns ${money(p.odds * STAKE)}`,
       inSlip ? 'Remove from bet slip' : 'Add to bet slip instead',
     );
   }
@@ -337,8 +337,8 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
         // a long shot's legs carry no stake of their own: the £1 is on them all coming in
         p_singles: b.legs
           ? b.legs.map(({ event, selection, price }) => ({ event, selection, price, stake: 0 }))
-          : [{ event: b.event, selection: b.selection, price: b.price, stake: STAKE }],
-        p_acca: b.legs ? STAKE : null,
+          : [{ event: b.event, selection: b.selection, price: b.price, stake: BRAND.stake }],
+        p_acca: b.legs ? BRAND.stake : null,
         p_key: b.key,
       });
       close();

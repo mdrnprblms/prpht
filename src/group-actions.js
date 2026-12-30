@@ -1,4 +1,5 @@
 /* Beta only: what a tap or a form does in group bets, watch parties and the fixtures page, then starting it all. */
+import { FLAT } from './rules.js';
 import { API } from './api.js';
 import { HOOKS, addActions } from './hooks.js';
 import { S, isPlaced } from './state.js';
@@ -82,7 +83,7 @@ export function useGroupActions() {
       if (
         await ask({
           title: 'Dispute this result?',
-          text: 'If enough people do, every £1 is returned.',
+          text: `If enough people do, every ${FLAT} is returned.`,
           action: 'Dispute',
           destructive: true,
         })
@@ -93,7 +94,7 @@ export function useGroupActions() {
       if (
         await ask({
           title: 'Call off this group bet?',
-          text: 'Everyone gets their £1 back.',
+          text: `Everyone gets their ${FLAT} back.`,
           action: 'Call it off',
           cancel: 'Keep it',
           destructive: true,

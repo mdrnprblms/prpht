@@ -1,5 +1,6 @@
 /* Beta only: six quick head-to-head games, listed in the Mini Games menu. You each play in your own time.
    The server deals, rolls, scores and pays (quick_*); this only shows it. */
+import { BRAND } from './brand.js';
 import { money, pounds } from './rules.js';
 import { API } from './api.js';
 import { addActions } from './hooks.js';
@@ -73,7 +74,7 @@ export function useQuickGames({ rpc, refresh }) {
     win = null,
     box = null,
     view = null; // view: { game } the lobby, or { id } one game
-  let stake = 100,
+  let stake = BRAND.stake,
     picks = new Set(),
     busy = false,
     note = '',

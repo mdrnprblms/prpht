@@ -1,5 +1,6 @@
 /* Stories: text, photos, bets, watch parties and group bets, seen by friends for 24 hours.
    A friend's open bets show in their story too. */
+import { FLAT } from './rules.js';
 import { API } from './api.js';
 import { HOOKS } from './hooks.js';
 import { S, isPlaced } from './state.js';
@@ -99,7 +100,7 @@ export function useStories(ctx) {
       return `${kicker(`${f?.league ? f.league + ' · ' : ''}${KICK.label(when(s))}`)}<h3>${esc(match)}</h3><p>backs <b>${esc(s.selection)}</b></p><span class="stodds">${frac(Number(s.price))}</span>${words}`;
     if (s.kind === 'party')
       return `${kicker(s.own ? 'Event' : 'Watch party')}<h3>${esc(match)}</h3><p><b>${esc(s.venue)}</b><br>${esc(KICK.label(when(s)))}</p>${words}`;
-    return `${kicker('Group bet · £1')}<h3>${esc(s.question)}</h3>${words}`;
+    return `${kicker(`Group bet · ${FLAT}`)}<h3>${esc(s.question)}</h3>${words}`;
   }
   function foot(s) {
     const go = (grp, label) => `<button class="go" data-act="group.${grp}">${label}</button>`;

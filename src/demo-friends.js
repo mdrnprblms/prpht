@@ -1,6 +1,6 @@
 /* Demo only: friends who are not there: messages, sharing and head to head. */
 import { BRAND } from './brand.js';
-import { RGS, farkleTurn, handScore, money, pence, randomHex } from './rules.js';
+import { RGS, farkleTurn, handScore, money, pence, randomHex, STAKE, FLAT } from './rules.js';
 import { HOOKS } from './hooks.js';
 import { S, isPlaced } from './state.js';
 import { $, I, esc, frac } from './helpers.js';
@@ -9,7 +9,7 @@ import { Pager, morph } from './pager.js';
 import { avatar } from './page-foryou.js';
 import { renderAll, renderOverlays } from './pages.js';
 import { closeSheet, openSheet } from './sheets.js';
-import { Bank, BlackjackGame, FarkleGame, GAMES, GI, H2H, STAKE, sleep } from './games.js';
+import { Bank, BlackjackGame, FarkleGame, GAMES, GI, H2H, sleep } from './games.js';
 import { FRIEND_BETS } from './demo-groups.js';
 
 export const nowLabel = () => {
@@ -41,7 +41,7 @@ function friendCard(b, i) {
   const on = isPlaced(b.matchId, b.selection);
   return `<article class="fcard"><div class="who">${avatar(b.who, 36)}<div><b>${esc(b.who)}</b><span>${esc(b.ago)}</span></div></div><div class="grow"></div>
     <h3>${esc(b.line)}</h3><q>“${esc(b.note)}”</q><div class="grow"></div>
-    <div class="foot"><div class="acts"><button class="copy squish" data-act="copy" data-i="${i}">${on ? I.check : I.copy}${on ? 'Placed' : 'Copy £1'}</button>
+    <div class="foot"><div class="acts"><button class="copy squish" data-act="copy" data-i="${i}">${on ? I.check : I.copy}${on ? 'Placed' : `Copy ${FLAT}`}</button>
     <button class="rnd" data-act="sharef" data-i="${i}" aria-label="Share this bet">${I.share}</button></div>
     <div class="r"><b>${frac(b.odds)}</b><span>${esc(b.match)}</span></div></div></article>`;
 }
@@ -79,7 +79,7 @@ HOOKS.renderThread = function () {
       const me = m.fromMe;
       if (m.kindBet)
         return `<div class="bub ${me ? 'me' : ''}"><div class="bb"><div class="h">${I.trophy}${esc(m.match)}</div><p>${esc(m.line)}</p><div class="f">
-        <button class="pill squish" data-act="bet" data-fx="${m.matchId}" data-sn="${esc(m.selection)}" data-o="${m.odds}">${isPlaced(m.matchId, m.selection) ? 'On slip ✓' : '£1 bet ' + esc(m.selection)}</button><b>${frac(m.odds)}</b></div></div></div>`;
+        <button class="pill squish" data-act="bet" data-fx="${m.matchId}" data-sn="${esc(m.selection)}" data-o="${m.odds}">${isPlaced(m.matchId, m.selection) ? 'On slip ✓' : `${FLAT} bet ` + esc(m.selection)}</button><b>${frac(m.odds)}</b></div></div></div>`;
       const sender = !me && c.group && m.who ? `<small class="who">${esc(m.who)}</small>` : '';
       return `<div class="bub ${me ? 'me' : ''}"><div class="tcol">${sender}<div class="tb" style="${me ? `background:${c.color}d9` : ''}">${esc(m.text)}</div><small class="ts">${esc(m.t || '')}</small></div></div>`;
     })

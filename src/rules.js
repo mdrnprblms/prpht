@@ -1,9 +1,14 @@
 /* Pure rules ported from the iOS app: no DOM, so they can be checked in Node.
    MockRGSService.swift, FarkleRules.swift, Sportsbook.swift, KickoffParser, FriendsDemo.swift */
 
+import { BRAND } from './brand.js';
+
 export const money = n => '£' + n.toFixed(2);
 export const pence = n => Math.round(n * 100) / 100;
 export const pounds = p => money(p / 100); // the server counts in pence
+/* The flat stake, from brand.js: in pounds, and as it is written on buttons. */
+export const STAKE = BRAND.stake / 100;
+export const FLAT = STAKE % 1 ? money(STAKE) : '£' + STAKE;
 export const shuffle = list => {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) {

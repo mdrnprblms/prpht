@@ -1,4 +1,5 @@
 /* Beta only: the fixtures page with real fixtures, and watch parties and events. */
+import { FLAT } from './rules.js';
 import { BRAND } from './brand.js';
 import { API } from './api.js';
 import { HOOKS } from './hooks.js';
@@ -49,7 +50,7 @@ export function useGroupEvents() {
     return `<div class="my10 odds ${picks.length <= 3 ? 'row' : 'grid'}">${picks
       .map(
         ([name, price]) =>
-          `<button class="odd squish" data-act="group.copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet £1 on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
+          `<button class="odd squish" data-act="group.copy" data-id="${esc(r.id)}" data-v="${esc(name)}" aria-pressed="${isPlaced(r.id, name)}" aria-label="Bet ${FLAT} on ${esc(name)} at ${frac(price)}"><span>${esc(name)}</span><b>${frac(price)}</b></button>`,
       )
       .join('')}</div>
       <button class="outline wide" data-act="group.sweepon" data-id="${esc(r.id)}">Start a group bet on this</button>`;

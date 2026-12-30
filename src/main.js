@@ -1,4 +1,5 @@
 /* What a tap, a form or a key does, and startApp(), which each version calls once. */
+import { STAKE } from './rules.js';
 import { ACTIONS, HOOKS } from './hooks.js';
 import { S } from './state.js';
 import { $, $$ } from './helpers.js';
@@ -191,7 +192,7 @@ function listen() {
     const r = e.target;
     if (r.matches('input[type=range]')) {
       if (S.simulating) return;
-      const stake = Math.min(1, Math.max(0, Math.round(+r.value * 20) / 20));
+      const stake = Math.min(STAKE, Math.max(0, Math.round(+r.value * 20) / 20));
       if (r.dataset.id === 'acca') S.accaStake = stake;
       else {
         const b = S.bets.find(x => x.id === r.dataset.id);

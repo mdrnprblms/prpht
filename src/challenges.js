@@ -1,5 +1,6 @@
 /* Beta only: what every game between two people has in common, whichever screen plays it: whose move it is, how long is
    left, and the words for where it stands. `g` is a game as the server describes it. */
+import { BRAND } from './brand.js';
 import { pounds } from './rules.js';
 
 export const Challenge = {
@@ -18,7 +19,7 @@ export const Challenge = {
     if (g.status === 'active') return Challenge.myTurn(g) ? 'Your turn' : `Waiting for ${them}`;
     if (g.status === 'settled')
       return g.result === 'won'
-        ? `You won ${pounds((g.stake ?? 100) * 2)}`
+        ? `You won ${pounds((g.stake ?? BRAND.stake) * 2)}`
         : g.result === 'lost'
           ? `${them} won`
           : 'A tie. Stakes returned';

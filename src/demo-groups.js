@@ -1,7 +1,7 @@
 /* Demo only: group bets, watch parties and friends’ bets, all made up. */
 import { BRAND } from './brand.js';
 import { DATA } from './data.js';
-import { money, shuffle } from './rules.js';
+import { money, shuffle, FLAT } from './rules.js';
 import { HOOKS } from './hooks.js';
 import { S, isPlaced } from './state.js';
 import { I, KICK, esc, frac, rnd } from './helpers.js';
@@ -386,7 +386,7 @@ export function sweepChat(id) {
       group: true,
       members: ['You', ...s.entrants.map(e => e.who).filter(w => w !== 'You')],
       msgs: [
-        sys(`${s.event} · £1 each · no fees`),
+        sys(`${s.event} · ${FLAT} each · no fees`),
         { who: s.host, text: `pot is ${money(sweepPot(s))} and climbing`, t: 'now' },
       ],
     });
@@ -441,7 +441,7 @@ HOOKS.createGroupBet = function () {
     msgs: [
       sys(
         event +
-          ' · £1 each · no fees' +
+          ` · ${FLAT} each · no fees` +
           (n.custom ? ' · settle by group agreement' : '') +
           (n.phones.length ? ` · ${n.phones.length} invited by text` : ''),
       ),
@@ -557,8 +557,8 @@ HOOKS.sheetSweep = function (id) {
               `<button class="rw" data-act="join" data-id="${id}" data-r="${esc(r)}"><span>${esc(r)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
           )
           .join('') +
-        `<button class="rw" data-act="join" data-id="${id}"><span class="c-brand">Join · £1, draw at random</span></button>`;
-  return `${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', cap(s.status)), "Every £1 goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.")}
+        `<button class="rw" data-act="join" data-id="${id}"><span class="c-brand">Join · ${FLAT}, draw at random</span></button>`;
+  return `${formSec('Details', kv('Event', s.event) + kv('Host', s.host) + kv('Pot', money(sweepPot(s))) + kv('Status', cap(s.status)), `Every ${FLAT} goes into the pot and the whole pot goes to the winner. prpht doesn't take a penny – we just run the group chat.`)}
     ${s.video ? formSec('Clip', `<video class="clip" src="${s.video}" controls playsinline></video>`) : ''}
     ${formSec('Runners', runners, s.custom ? 'Participants must vote and agree on the outcome. If an agreement is not met, all money will be returned.' : '')}
     ${formSec(`Entrants (${s.entrants.length})`, s.entrants.map(e => `<div class="rw">${avatar(e.who, 28)}<span class="grow">${esc(e.who)}</span>${e.pick ? `<span class="t13 val">${esc(e.pick)}</span>` : ''}</div>`).join(''), s.pending?.length ? `${s.pending.length} invited by text · not in the pot until they join` : '')}
@@ -599,5 +599,5 @@ export function sheetNewBet() {
           .join(''),
       'Invited by text · not in the pot until they join.',
     )}
-    ${formSec('', `<button class="rw cta" data-act="create">Create group bet · £1</button>`, '£1 flat entry · the whole pot goes to the winner · 0% fees.')}`;
+    ${formSec('', `<button class="rw cta" data-act="create">Create group bet · ${FLAT}</button>`, `${FLAT} flat entry · the whole pot goes to the winner · 0% fees.`)}`;
 }

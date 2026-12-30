@@ -1,5 +1,5 @@
 /* The Bet slip page: the board, and the slip itself. */
-import { money } from './rules.js';
+import { money, STAKE, FLAT } from './rules.js';
 import {
   S,
   accaOdds,
@@ -22,7 +22,7 @@ export function pageSlip() {
   const sports = S.board.map(g => [g.sport, g.sport]);
   const oddsBtn = (fx, pick) => {
     const on = isPlaced(fx, pick.sel.name);
-    return `<button class="odd squish" data-act="bet" data-fx="${fx}" data-sn="${esc(pick.sel.name)}" data-o="${pick.sel.odds}" aria-pressed="${on}" aria-label="Bet £1 on ${esc(pick.sel.name)} at ${frac(pick.sel.odds)}"><span>${esc(pick.label)}</span><b>${frac(pick.sel.odds)}</b></button>`;
+    return `<button class="odd squish" data-act="bet" data-fx="${fx}" data-sn="${esc(pick.sel.name)}" data-o="${pick.sel.odds}" aria-pressed="${on}" aria-label="Bet ${FLAT} on ${esc(pick.sel.name)} at ${frac(pick.sel.odds)}"><span>${esc(pick.label)}</span><b>${frac(pick.sel.odds)}</b></button>`;
   };
   const block = (fx, m) =>
     `<div class="mkt" data-key="${esc(m.name)}"><small>${esc(m.name)}</small><div class="odds ${m.picks.length <= 3 ? 'row' : 'grid'}">${m.picks.map(p => oddsBtn(fx, p)).join('')}</div></div>`;
@@ -55,7 +55,7 @@ export function renderSlipBar() {
 }
 /* 0 means that bet is left out, so its slider starts at 0 only where something else is being placed. */
 const stakeSlider = (id, value, min, label) =>
-  `<div class="stake"><input type="range" min="${min}" max="1" step="0.05" value="${value}" data-id="${esc(id)}" aria-label="${esc(label)}" aria-valuetext="${value ? money(value) : 'Not placed'}" style="--v:${((value - min) / (1 - min)) * 100}%" ${S.simulating ? 'disabled' : ''}><output class="${value ? '' : 'none'}">${value ? money(value) : 'None'}</output></div>`;
+  `<div class="stake"><input type="range" min="${min}" max="${STAKE}" step="0.05" value="${value}" data-id="${esc(id)}" aria-label="${esc(label)}" aria-valuetext="${value ? money(value) : 'Not placed'}" style="--v:${((value - min) / (1 - min)) * 100}%" ${S.simulating ? 'disabled' : ''}><output class="${value ? '' : 'none'}">${value ? money(value) : 'None'}</output></div>`;
 function accaRow() {
   if (!hasAcca()) return '';
   const stake = accaStake();
@@ -86,7 +86,7 @@ export function sheetSlip() {
         : `Place bets · ${money(totalStake())}`;
   const foot = S.note
     ? `<div class="note ${S.note.net >= 0 ? 'good' : 'bad'}">${S.note.net >= 0 ? `You won ${money(S.note.returned)} · up ${money(S.note.net)}` : `Lost ${money(Math.abs(S.note.net))} · returned ${money(S.note.returned)}`}</div>`
-    : `<div class="fine">Stakes snap to the 5p grid · £1 max. Bet responsibly. 18+.</div>`;
+    : `<div class="fine">Stakes snap to the 5p grid · ${FLAT} max. Bet responsibly. 18+.</div>`;
   return `<button class="slipcap" data-act="close" data-grab aria-label="Close bet slip">${slipCap(I.chevD)}</button>
     <div class="sheet-body slip-list" data-key="list">${list}</div>
     <div class="place" data-key="place"><div class="tot"><span>Total stake</span><b>${money(totalStake())}</b></div>

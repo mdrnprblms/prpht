@@ -1,6 +1,6 @@
 /* Demo only: made-up fixtures in For You, their cards and price history. */
 import { BRAND } from './brand.js';
-import { money, shuffle } from './rules.js';
+import { money, shuffle, FLAT, STAKE } from './rules.js';
 import { HOOKS } from './hooks.js';
 import { S, isPlaced } from './state.js';
 import { $$, I, KICK, MINI, esc, frac, rnd, sportIcon } from './helpers.js';
@@ -360,13 +360,13 @@ HOOKS.fixtureCard = function (fx) {
     ? `<div class="bets">${fx.sels
         .map(s => {
           const p = isPlaced(fx.id, s.name);
-          return `<button class="bet squish" data-act="bet" data-fx="${fx.id}" data-sn="${esc(s.name)}" data-o="${s.odds}" aria-pressed="${p}" aria-label="Bet £1 on ${esc(s.name)} at ${frac(s.odds)}"><span class="n">${p ? esc(s.name) : '£1 bet ' + esc(s.name)}</span><span class="o">→ ${money(s.odds)}</span></button>`;
+          return `<button class="bet squish" data-act="bet" data-fx="${fx.id}" data-sn="${esc(s.name)}" data-o="${s.odds}" aria-pressed="${p}" aria-label="Bet ${FLAT} on ${esc(s.name)} at ${frac(s.odds)}"><span class="n">${p ? esc(s.name) : `${FLAT} bet ` + esc(s.name)}</span><span class="o">→ ${money(s.odds)}</span></button>`;
         })
         .join('')}</div>`
     : '';
   const hero = market
     ? ''
-    : `<div class="hero" role="img" aria-label="£1 bet returns ${money(sel.odds)}"><div><svg class="stakecoin" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,0 31.5,2.8 39.2,10.5 42,21 39.2,31.5 31.5,39.2 21,42 10.5,39.2 2.8,31.5 0,21 2.8,10.5 10.5,2.8"/><circle cx="21" cy="21" r="15"/><text x="21" y="26">£1</text></svg><span>returns</span></div><b style="font-size:${Math.min(96, Math.floor(420 / returnFigure(sel.odds).length))}px">${returnFigure(sel.odds)}</b></div>`;
+    : `<div class="hero" role="img" aria-label="${FLAT} bet returns ${money(sel.odds * STAKE)}"><div><svg class="stakecoin" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,0 31.5,2.8 39.2,10.5 42,21 39.2,31.5 31.5,39.2 21,42 10.5,39.2 2.8,31.5 0,21 2.8,10.5 10.5,2.8"/><circle cx="21" cy="21" r="15"/><text x="21" y="26">${FLAT}</text></svg><span>returns</span></div><b style="font-size:${Math.min(96, Math.floor(420 / returnFigure(sel.odds * STAKE).length))}px">${returnFigure(sel.odds * STAKE)}</b></div>`;
   return `<article class="card">
     <div class="meta"><span class="badge" >${sportIcon(icon) || '<i></i>'}${esc(icon)}</span><span class="mk">${esc(fx.market)}</span></div>
     <div class="pmh"><h3>${esc(h.fx.match)}</h3><p>${esc(KICK.label(h.fx.time))} · ${esc(h.fx.league)}</p>
@@ -379,7 +379,7 @@ HOOKS.fixtureCard = function (fx) {
     <div class="foot"><div class="price"><b>${frac(sel.odds)}</b><span>odds</span></div>
       <div class="rail"><button class="rl" data-act="share" data-fx="${fx.id}">${I.share}<span>Share</span></button>
         <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${fx.id}" aria-pressed="${liked}" aria-label="Like">${liked ? I.heartf : I.heart}<span>${fx.likes + (liked ? 1 : 0)}</span></button>
-        ${market ? '' : `<button class="rl squish ${on ? 'on' : ''}" ${bet} aria-pressed="${on}">${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : '£1 bet'}</span></button>`}</div></div>
+        ${market ? '' : `<button class="rl squish ${on ? 'on' : ''}" ${bet} aria-pressed="${on}">${on ? I.chkfill : I.pound}<span>${on ? 'Placed' : `${FLAT} bet`}</span></button>`}</div></div>
   </article>`;
 };
 

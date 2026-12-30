@@ -1,7 +1,8 @@
 /* Beta only: Penalty Shootout, Plinko and Darts 101 against a friend, £1 each, winner takes £2.
    The server holds the stakes, drops the balls, lands the darts and settles (duel_* functions).
    It adds its own tiles to the Mini Games menu, so it starts after minis.js. */
-import { money } from './rules.js';
+import { BRAND } from './brand.js';
+import { money, STAKE, FLAT } from './rules.js';
 import { API } from './api.js';
 import { addActions } from './hooks.js';
 import { S } from './state.js';
@@ -77,7 +78,7 @@ export function useDuels({ rpc, refresh }) {
   const tiles = document.createElement('div');
   tiles.className = 'du-tiles';
   tiles.innerHTML =
-    '<h3>Head to head · £1</h3>' +
+    `<h3>Head to head · ${FLAT}</h3>` +
     Object.keys(TITLES)
       .map(
         id =>
@@ -127,14 +128,14 @@ export function useDuels({ rpc, refresh }) {
       over = here.filter(d => d.status === 'settled').slice(0, 6);
     return `<p class="du-rules">${RULES[game]}</p>
       ${live.length ? `<h3>Under way</h3><ul>${live.map(row).join('')}</ul>` : ''}
-      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · £1.00</button></div>'}
-      <h3>Challenge a friend · £1</h3>
+      ${game === 'darts' ? '' : '<div class="du-acts"><button class="gbtn primary" data-du="solo">Play the computer · ${money(STAKE)}</button></div>'}
+      <h3>Challenge a friend · ${FLAT}</h3>
       ${
         friends.length
           ? `<ul>${friends
               .map(
                 f => `<li>${avatar(f.name, 34)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
-          <button class="gb" data-du="new" data-id="${f.id}">Challenge · £1.00</button></li>`,
+          <button class="gb" data-du="new" data-id="${f.id}">Challenge · ${money(STAKE)}</button></li>`,
               )
               .join('')}</ul>`
           : '<p class="du-rules">Add a friend on the Friends page first.</p>'
@@ -505,7 +506,7 @@ export function useDuels({ rpc, refresh }) {
       ? lobby()
       : { penalty, plinko, darts }[game](d) +
         (d.solo && game !== 'darts' && d.status === 'settled'
-          ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · £1</button></div>`
+          ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · ${FLAT}</button></div>`
           : '');
     if (at) sweep();
   }
@@ -588,7 +589,7 @@ export function useDuels({ rpc, refresh }) {
   // against the computer: the same key on a retry, and an unfinished game is handed back rather than staked again
   const solo = () =>
     act(async () => {
-      const args = { p_game: game, p_stake: 100, p_key: crypto.randomUUID() };
+      const args = { p_game: game, p_stake: BRAND.stake, p_key: crypto.randomUUID() };
       let id;
       try {
         id = await rpc('solo_start', args);

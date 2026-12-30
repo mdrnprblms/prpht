@@ -1,5 +1,5 @@
 /* Beta only: group bets on the Friends page, the group bet page, its chat, and the form for a new one. */
-import { pounds } from './rules.js';
+import { pounds, FLAT } from './rules.js';
 import { API } from './api.js';
 import { HOOKS } from './hooks.js';
 import { S } from './state.js';
@@ -84,14 +84,14 @@ export function useGroupBets() {
     let answers;
     if (!v.joined && !v.closed)
       answers = formSec(
-        'Pick to join · £1',
+        `Pick to join · ${FLAT}`,
         v.answers
           .map(
             a =>
               `<button class="rw" data-act="group.join" data-v="${esc(a)}"><span>${esc(a)}</span><span class="grow"></span><span class="ter">${I.tap}</span></button>`,
           )
-          .join('') + action('join', 'Join · £1, draw my pick'),
-        'Your £1 goes into the pot. Correct picks share it.',
+          .join('') + action('join', `Join · ${FLAT}, draw my pick`),
+        `Your ${FLAT} goes into the pot. Correct picks share it.`,
       );
     else if (v.status === 'settled')
       answers = formSec(
@@ -99,7 +99,7 @@ export function useGroupBets() {
         note(v.won ? `You won ${pounds(v.won)}` : `The result was ${v.answer}`, v.won ? 'good' : ''),
       );
     else if (v.status === 'refunded')
-      answers = formSec('', note(v.joined ? 'Called off. Your £1 came back.' : 'Called off.'));
+      answers = formSec('', note(v.joined ? `Called off. Your ${FLAT} came back.` : 'Called off.'));
     else if (v.status === 'proposed')
       answers = formSec(
         'Result',
@@ -107,7 +107,7 @@ export function useGroupBets() {
           (v.joined && !v.hosting && v.voted == null
             ? action('agree', 'Agree') + action('dispute', 'Dispute', '', 'destr')
             : note(v.voted == null ? 'Waiting for the others to agree' : `You ${v.voted ? 'agreed' : 'disputed'}`)),
-        `Most of the others must agree by ${new Date(v.decide_by).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, or every £1 is returned.`,
+        `Most of the others must agree by ${new Date(v.decide_by).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, or every ${FLAT} is returned.`,
       );
     else if (v.joined) answers = formSec('', note(`Your pick: ${v.pick}`, 'good'));
     else answers = formSec('', note('Entries have closed'));
@@ -141,7 +141,7 @@ export function useGroupBets() {
           kv('Pot', pounds(v.pot)) +
           kv('Status', status) +
           (v.starts ? kv('Entries close', KICK.label(v.starts)) : ''),
-        'Every £1 goes into the pot and the pot is shared by whoever picked the result. prpht takes nothing. If nobody is right, everyone is refunded.',
+        `Every ${FLAT} goes into the pot and the pot is shared by whoever picked the result. prpht takes nothing. If nobody is right, everyone is refunded.`,
       ) +
       (clip
         ? formSec(
@@ -247,15 +247,15 @@ export function useGroupBets() {
         'Question',
         `<div class="rw"><div class="grow">Custom question<small>Ask your own instead of picking a fixture</small></div><button class="switch" role="switch" aria-checked="${n.custom}" data-act="custom" aria-label="Custom question"></button></div>${q}${pick}`,
         n.custom
-          ? 'You say what happened and the others agree. Without agreement in 48 hours, every £1 is returned.'
+          ? `You say what happened and the others agree. Without agreement in 48 hours, every ${FLAT} is returned.`
           : 'Settled automatically from the result.',
       ) +
       formSec('Clip', video, 'Up to 25 MB. Seen only by people in this bet. Deleted after 30 days.') +
       formSec('Invite friends', invite, 'Numbers get a WhatsApp or text from your own phone once the bet is made.') +
       formSec(
         '',
-        `<button class="rw cta" data-act="create" ${Groups.busy ? 'disabled' : ''}>${Groups.busy ? 'Creating…' : 'Create group bet · £1'}</button>`,
-        '£1 flat entry · the pot goes to the winners · 0% fees.',
+        `<button class="rw cta" data-act="create" ${Groups.busy ? 'disabled' : ''}>${Groups.busy ? 'Creating…' : `Create group bet · ${FLAT}`}</button>`,
+        `${FLAT} flat entry · the pot goes to the winners · 0% fees.`,
       )
     );
   }

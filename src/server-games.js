@@ -1,7 +1,7 @@
 /* Beta only: the five games ask the server what happened instead of deciding it here.
    games.js still draws them; this replaces the methods that used to deal, spin and pay.
    Head to head is separate and stays as it is until it becomes real multiplayer. */
-import { ROULETTE_BETS, SUITS, handScore, pence, pocketColour, wheelSpin } from './rules.js';
+import { ROULETTE_BETS, SUITS, handScore, pence, pocketColour, wheelSpin, STAKE } from './rules.js';
 import { API } from './api.js';
 import { S } from './state.js';
 import { gameOnScreen } from './page-foryou.js';
@@ -15,7 +15,6 @@ import {
   NO_FUNDS,
   OUTCOMES,
   Roulette,
-  STAKE,
   boxTotal,
   cap,
   drawCurves,

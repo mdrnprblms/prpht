@@ -1,6 +1,7 @@
 /* Beta only: tap the roulette wheel on For You to open the whole table and spread 10p chips over it.
    The server spins and pays (play_roulette_table). */
-import { money, pence, pocketColour, pounds, wheelSpin } from './rules.js';
+import { BRAND } from './brand.js';
+import { money, pence, pocketColour, pounds, wheelSpin, FLAT } from './rules.js';
 import { API } from './api.js';
 import { S } from './state.js';
 import { renderBalances } from './pages.js';
@@ -9,7 +10,7 @@ import { GameWindow } from './window.js';
 
 export function useRouletteTable({ rpc }) {
   const CHIP = 10,
-    MOST = 100; // pence: one chip, and the most on one spin
+    MOST = BRAND.stake; // pence: one chip, and the most on one spin
   const NAMES = {
     red: 'Red',
     black: 'Black',
@@ -70,7 +71,7 @@ export function useRouletteTable({ rpc }) {
       const on = chips[b.dataset.spot] || 0,
         chip = b.querySelector('i');
       chip.hidden = !on;
-      chip.textContent = on ? (on < MOST ? on : '£1') : '';
+      chip.textContent = on ? (on < MOST ? on : FLAT) : '';
       b.setAttribute('aria-label', b.dataset.label + (on ? `, ${pounds(on)} on it` : ''));
       b.disabled = busy;
     }
@@ -167,7 +168,7 @@ export function useRouletteTable({ rpc }) {
         <div class="rt-wheel"><div class="wheel"><div class="spinner">${wheelSVG()}</div><div class="ballring"><span></span></div><div class="hub"><span class="logo-mask"></span></div></div></div>
         <p class="rt-say" role="status"></p>
         <div class="rt-grid">${grid()}</div>
-        <p class="rt-note">10p a tap, up to £1 a spin, on one spot or split. A number pays 36×, a dozen or column 3×, the rest 2×, your chip included. Pretend money.</p>
+        <p class="rt-note">10p a tap, up to ${FLAT} a spin, on one spot or split. A number pays 36×, a dozen or column 3×, the rest 2×, your chip included. Pretend money.</p>
       </div>
       <div class="rt-foot"><p class="rt-total"></p><div><button class="gbtn secondary" data-rt="undo">Undo</button><button class="gbtn secondary" data-rt="clear">Clear</button><button class="gbtn primary" data-rt="spin">Spin</button></div></div>`,
     });

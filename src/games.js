@@ -1,6 +1,7 @@
 /* The five mini-games and head-to-head (Sources/MiniGames + Views/MiniGames).
    Each game is a model plus a view function; the page re-renders any [data-game]
    element from it, patching in place so CSS transitions play. */
+import { BRAND } from './brand.js';
 import {
   RGS,
   ROULETTE_BETS,
@@ -16,6 +17,8 @@ import {
   pence,
   pocketColour,
   wheelSpin,
+  STAKE,
+  FLAT,
 } from './rules.js';
 import { S } from './state.js';
 import { $$, esc } from './helpers.js';
@@ -55,22 +58,27 @@ const SUIT_PATH = {
     'M12 2.500a4.400 4.400 0 0 0-3.700 6.800 4.400 4.400 0 1 0 2.600 7.500c-.2 2-1 3.800-2.4 5.200h7c-1.4-1.4-2.2-3.2-2.4-5.200a4.400 4.400 0 1 0 2.600-7.5A4.400 4.400 0 0 0 12 2.500z',
 };
 
-export const STAKE = 1;
 export const GAMES = {
-  coinFlip: { title: 'Coin Flip', pitch: `Call it. One pound, one flip — ${money(1.96)} back if you're right.` },
-  multiplier: { title: 'Multiplier', pitch: `Watch it climb. Cash out before the curve breaks, up to ${money(10)}.` },
+  coinFlip: {
+    title: 'Coin Flip',
+    pitch: `Call it. ${BRAND.stakeWords}, one flip — ${money(STAKE * 1.96)} back if you're right.`,
+  },
+  multiplier: {
+    title: 'Multiplier',
+    pitch: `Watch it climb. Cash out before the curve breaks, up to ${money(STAKE * 10)}.`,
+  },
   roulette: {
     title: 'Roulette',
-    pitch: `Colours, thirds, or the green nought. One pound on the wheel, up to ${money(36)}.`,
+    pitch: `Colours, thirds, or the green nought. ${BRAND.stakeWords} on the wheel, up to ${money(STAKE * 36)}.`,
   },
   blackjack: {
     title: 'Blackjack',
-    pitch: `Beat the dealer without going bust. ${money(2.5)} for a natural.`,
+    pitch: `Beat the dealer without going bust. ${money(STAKE * 2.5)} for a natural.`,
     friend: true,
   },
   farkle: {
     title: 'Farkle',
-    pitch: `Six dice, push your luck. Bank before you throw a blank — up to ${money(10)}.`,
+    pitch: `Six dice, push your luck. Bank before you throw a blank — up to ${money(STAKE * 10)}.`,
     friend: true,
   },
 };
@@ -713,10 +721,10 @@ function coinView(m) {
   return `<div class="gstage coin-stage ${m.show ? 'sum' : ''}">${strip(m.commitment)}
       <div class="coin-wrap" data-key="coin" role="img" aria-label="${label}"><div class="coin" style="transform:rotateX(${m.rot}deg)">
         <div class="cface heads"><span class="logo-mask"></span><small>HEADS</small></div>
-        <div class="cface tails"><b>£1</b><small>TAILS</small></div></div><span class="shadow"></span></div>
+        <div class="cface tails"><b>${FLAT}</b><small>TAILS</small></div></div><span class="shadow"></span></div>
       ${m.show && m.result ? resultCard('coin', m.result.won, m.result.payout, `Landed ${cap(m.result.landed)} · you called ${cap(m.result.call)}`) : ''}</div>
     <div class="picker ${m.busy ? 'dim' : ''}" role="group" aria-label="Call">${['heads', 'tails'].map(f => `<button data-act="g" data-g="coin" data-a="select" data-v="${f}" aria-pressed="${m.call === f}" ${m.busy ? 'disabled' : ''}>${cap(f)}</button>`).join('')}</div>
-    <div class="terms"><div><small>STAKE</small><b>${money(STAKE)}</b></div><div><small>MULTIPLIER</small><b>1.96x</b></div><div><small>RETURNS</small><b class="brand">${money(1.96)}</b></div></div>
+    <div class="terms"><div><small>STAKE</small><b>${money(STAKE)}</b></div><div><small>MULTIPLIER</small><b>1.96x</b></div><div><small>RETURNS</small><b class="brand">${money(STAKE * 1.96)}</b></div></div>
     ${gbtn('coin', 'flip', action, { disabled: m.busy || !Bank.can(), busy: m.busy })}${noteLine(m.note)}`;
 }
 

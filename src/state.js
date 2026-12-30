@@ -1,5 +1,5 @@
 /* What the app knows (`S`) and the sums made from it. */
-import { pence } from './rules.js';
+import { pence, STAKE } from './rules.js';
 
 /* ===== State (AppState.swift, plus the web demo's own social features) ===== */
 export const S = {
@@ -54,8 +54,8 @@ export const hasAcca = () => S.bets.length > 1;
 export const accaOdds = () => S.bets.reduce((a, b) => a * b.odds, 1);
 /* One selection is a single, £1 unless changed. With two or more the accumulator takes the £1,
    and each single is only placed if it is given a stake. */
-export const single = b => (hasAcca() ? (b.stake ?? 0) : b.stake || 1);
-export const accaStake = () => (hasAcca() ? (S.accaStake ?? 1) : 0);
+export const single = b => (hasAcca() ? (b.stake ?? 0) : b.stake || STAKE);
+export const accaStake = () => (hasAcca() ? (S.accaStake ?? STAKE) : 0);
 export const totalStake = () => pence(S.bets.reduce((a, b) => a + single(b), 0) + accaStake());
 export const totalReturns = () => S.bets.reduce((a, b) => a + b.odds * single(b), 0) + accaOdds() * accaStake();
 export const slipBarVisible = () => S.page === 1 && (S.bets.length > 0 || S.settled);

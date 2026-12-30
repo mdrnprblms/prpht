@@ -1,5 +1,5 @@
 /* Beta only: head to head against a friend. Farkle and Blackjack run on the demo's boards; Liar's Dice has its own file. */
-import { SUITS, pounds } from './rules.js';
+import { SUITS, pounds, STAKE } from './rules.js';
 import { HOOKS } from './hooks.js';
 import { $, I, esc } from './helpers.js';
 import { toast } from './dialogs.js';
@@ -113,7 +113,7 @@ export function useServerMatches(rpc, refresh) {
             {
               id: 1,
               cards: v.cards.map(card),
-              stake: 1,
+              stake: STAKE,
               doubled: false,
               stood: v.score != null,
               low: b.hands[0]?.low ?? new Set(),
