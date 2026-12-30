@@ -7,6 +7,7 @@ const ACTIONS = {};
 /* For You */
 let feedSlots = () => []; // the cards, in order: { fx } or { game }
 let fixtureCard = () => '';
+let accaCard = () => ''; // a ready-made accumulator
 let drawCharts = () => {};
 
 /* Bet slip */

@@ -19,7 +19,7 @@ function useSolo({ rpc, refresh, duels, quick, table }) {
   feedSlots = () => {
     const out = slots();
     if (S.sport !== 'For You') return out;
-    const cards = out.filter(s => s.fx);
+    const cards = out.filter(s => s.fx || s.acca);
     if (!cards.length) return out;
     const mixed = [];
     let dealt = 0,

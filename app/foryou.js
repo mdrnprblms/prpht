@@ -1,5 +1,5 @@
-/* The beta's For You feed: real fixtures and friends' bets on them. A price button changes what the card
-   offers; £1 bet then asks for a slide to confirm, or a place on the bet slip instead. */
+/* The beta's For You feed: real fixtures and friends' bets on them. Ready-made long shot accumulators sit among them. A price
+   button changes what the card offers; £1 bet then asks for a slide to confirm, or a place on the bet slip instead. */
 function useForYou({ rpc, events, bets, friendBets, placed }) {
   const STAKE = 100; // pence
   const REPOST =
@@ -38,6 +38,44 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
       : [{ ...f, key: f.id, who: [] }];
   };
 
+  /* ---- Ready-made long shots: outsiders and draws from the next matches, one selection a match ---- */
+  const LONG_SHOTS = [
+    // where each sits in the feed, how many legs it takes, and what it takes from a match
+    {
+      id: 'upset',
+      at: 1,
+      legs: 4,
+      title: 'Underdog uprising',
+      line: 'Four outsiders, one glorious day',
+      take: 'outsider',
+    },
+    { id: 'draws', at: 5, legs: 4, title: 'Nobody wants it', line: 'Four draws in a row', take: 'draw' },
+    { id: 'wild', at: 9, legs: 6, title: 'Tell your grandchildren', line: 'Six outsiders. Yes, six', take: 'outsider' },
+  ];
+  const OUTSIDER = [2.5, 9]; // decimal odds: unlikely, but not hopeless
+  function longShots(all) {
+    const matches = all.filter(f => f.market !== 'Winner');
+    const used = new Set(); // a match goes in one accumulator only, while there are enough to go round
+    const build = shot => {
+      const legs = [];
+      const from = [...matches.filter(f => !used.has(f.id)), ...matches.filter(f => used.has(f.id))];
+      for (const f of from) {
+        const pick =
+          shot.take === 'draw'
+            ? f.picks.find(p => p.name === 'Draw')
+            : f.picks
+                .filter(p => p.name !== 'Draw' && p.odds >= OUTSIDER[0] && p.odds <= OUTSIDER[1])
+                .sort((a, b) => b.odds - a.odds)[0];
+        if (pick) legs.push({ event: f.id, match: f.match, selection: pick.name, price: pick.odds });
+        if (legs.length === shot.legs) break;
+      }
+      if (legs.length < shot.legs) return null;
+      legs.forEach(l => used.add(l.event));
+      return { ...shot, legs, odds: legs.reduce((a, l) => a * l.price, 1) };
+    };
+    return LONG_SHOTS.map(build).filter(Boolean);
+  }
+
   feedSlots = () => {
     if (S.sport === MINI) return Object.keys(GAMES).map(game => ({ game }));
     const all = open().sort((a, b) => new Date(a.starts) - new Date(b.starts));
@@ -56,6 +94,8 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
     }
     const byKey = new Map(list.map(e => [e.key, e]));
     const out = order.map(k => ({ fx: byKey.get(k) }));
+    const shots = S.sport === 'For You' ? longShots(all) : [];
+    for (const acca of shots) out.splice(Math.min(acca.at, out.length), 0, { acca });
     if (S.sport === 'For You' && out.length)
       PLACEMENTS.forEach(([game, at], dealt) => out.splice(Math.min(at + dealt, out.length), 0, { game }));
     return out;
@@ -113,6 +153,27 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
     </article>`;
   };
 
+  /* ---- A long shot ---- */
+  const sameLegs = (bet, legs) =>
+    bet.legs.length === legs.length &&
+    legs.every(l => bet.legs.some(b => b.selection === l.selection && b.match === l.match));
+  const big = n => (n < 100 ? money(n) : `£${Math.round(n).toLocaleString('en-GB')}`);
+  accaCard = a => {
+    const on = bets().some(b => b.status === 'open' && sameLegs(b, a.legs)),
+      figure = big(a.odds);
+    return `<article class="card longshot">
+      <div class="meta"><span class="badge">${I.pound}Long shot</span><span class="mk">${a.legs.length}-fold</span></div>
+      <div class="grow"></div>
+      <h2 class="headline">${esc(a.title)}</h2>
+      <p class="accaline">${esc(a.line)}</p>
+      <ul class="legs">${a.legs.map(l => `<li><span><b>${esc(l.selection)}</b><small>${esc(l.match)}</small></span><em>${frac(l.price)}</em></li>`).join('')}</ul>
+      <div class="grow"></div>
+      <div class="hero" role="img" aria-label="£1 returns ${figure} if all ${a.legs.length} come in"><div><span>£1 returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
+      <div class="grow"></div>
+      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-fy="long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+    </article>`;
+  };
+
   /* ---- Slide to confirm ---- */
   const layer = document.createElement('div');
   layer.className = 'qb';
@@ -156,38 +217,70 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
   };
   layer.addEventListener('pointerup', letGo(true));
   layer.addEventListener('pointercancel', letGo(false));
-  async function offer(id, name) {
+  /* The prices on screen may be the last ones saved: get today's first. False if that did not work out. */
+  async function current() {
     if (!Saved.live) {
-      // the prices on screen are the last ones saved: get today's first
       if (waiting) return;
       waiting = true;
       toast('Getting the latest odds…');
       try {
         await Saved.ready();
       } catch {
-        return fault('No connection. Try again.');
+        fault('No connection. Try again.');
+        return false;
       } finally {
         waiting = false;
       }
       if (S.page || S.sheet || S.thread) return;
     }
-    const f = open().find(x => x.id === id),
-      p = f?.picks.find(x => x.name === name);
-    if (!p) return toast('Betting on that has closed');
-    const inSlip = isPlaced(id, name);
-    pending = { event: id, selection: name, price: p.odds, key: crypto.randomUUID() };
+    return true;
+  }
+
+  function sheet(label, title, detail, slip) {
     layer.innerHTML = `<button class="qbscrim" data-fy="cancel" aria-label="Cancel"></button>
       <div class="qbcard" role="dialog" aria-modal="true" aria-label="Confirm your bet">
-        <small>${esc(f.match)}</small><h3>£1 on ${esc(name)}</h3><p>${frac(p.odds)} · returns ${money(p.odds)}</p>
-        <div class="qbalt"><button class="gb" data-fy="acca">${inSlip ? 'Remove from bet slip' : 'Add to bet slip instead'}</button><button class="gb" data-fy="cancel">Cancel</button></div>
+        <small>${esc(label)}</small><h3>${esc(title)}</h3><p>${esc(detail)}</p>
+        <div class="qbalt"><button class="gb" data-fy="acca">${slip}</button><button class="gb" data-fy="cancel">Cancel</button></div>
         ${slideHTML('quick', 'Slide to place bet')}</div>`;
     opened = performance.now();
     layer.hidden = false;
     $('.knob', layer).focus({ preventScroll: true });
   }
 
+  async function offerLong(id) {
+    if (!(await current())) return;
+    const a = longShots(open().sort((x, y) => new Date(x.starts) - new Date(y.starts))).find(x => x.id === id);
+    if (!a) return toast('Betting on that has closed');
+    pending = { legs: a.legs, key: crypto.randomUUID() };
+    sheet(a.title, `£1 on all ${a.legs.length}`, `Returns ${big(a.odds)}`, 'Add to bet slip instead');
+  }
+
+  async function offer(id, name) {
+    if (!(await current())) return;
+    const f = open().find(x => x.id === id),
+      p = f?.picks.find(x => x.name === name);
+    if (!p) return toast('Betting on that has closed');
+    const inSlip = isPlaced(id, name);
+    pending = { event: id, selection: name, price: p.odds, key: crypto.randomUUID() };
+    sheet(
+      f.match,
+      `£1 on ${name}`,
+      `${frac(p.odds)} · returns ${money(p.odds)}`,
+      inSlip ? 'Remove from bet slip' : 'Add to bet slip instead',
+    );
+  }
+
   /* The slip on the Bet slip page is the accumulator: one selection a match, two or more to count. */
   function toSlip() {
+    if (pending.legs) {
+      const { legs } = pending;
+      close();
+      for (const l of legs)
+        if (!isPlaced(l.event, l.selection)) placeBet(l.event, { name: l.selection, odds: l.price });
+      if (legs.every(l => isPlaced(l.event, l.selection)))
+        toast(`Added. Your ${S.bets.length}-fold is on the bet slip`);
+      return;
+    }
     const { event, selection, price } = pending,
       had = isPlaced(event, selection);
     const swapped = !had && S.bets.some(b => b.matchId === event);
@@ -210,8 +303,11 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
     try {
       // the same key on a retry, so it cannot be charged twice
       await rpc('place_slip', {
-        p_singles: [{ event: b.event, selection: b.selection, price: b.price, stake: STAKE }],
-        p_acca: null,
+        // a long shot's legs carry no stake of their own: the £1 is on them all coming in
+        p_singles: b.legs
+          ? b.legs.map(({ event, selection, price }) => ({ event, selection, price, stake: 0 }))
+          : [{ event: b.event, selection: b.selection, price: b.price, stake: STAKE }],
+        p_acca: b.legs ? STAKE : null,
         p_key: b.key,
       });
       close();
@@ -236,6 +332,7 @@ function useForYou({ rpc, events, bets, friendBets, placed }) {
       renderForYou();
     }
     if (fy === 'pick') offer(id, v);
+    if (fy === 'long') offerLong(id);
     if (fy === 'cancel' && !busy) close();
     if (fy === 'acca' && pending && !busy) toSlip();
     if (fy === 'share') shareBet({ matchId: id, selection: v });

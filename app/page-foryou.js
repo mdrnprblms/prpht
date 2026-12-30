@@ -64,7 +64,7 @@ function renderForYou() {
   $('#feed-empty').hidden = feedList.length > 0;
   feedPager.set(
     `${S.sport}:${S.feedVersion}`,
-    feedList.map(s => (s.fx ? fixtureCard(s.fx) : gameCard(s.game))),
+    feedList.map(s => (s.fx ? fixtureCard(s.fx) : s.acca ? accaCard(s.acca) : gameCard(s.game))),
   );
 }
 const currentSlot = () => feedList[feedPager.at(feedPager.index)];
