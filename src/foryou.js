@@ -7,7 +7,9 @@ import { S, accaOdds, accaStake, hasAcca, isPlaced } from './state.js';
 import { $, I, KICK, MINI, esc, frac, reduceMotion, sportIcon } from './helpers.js';
 import { SLIDES, fault, offSlip, slideHTML, toast } from './dialogs.js';
 import { PLACEMENTS, avatar, feedPager, returnFigure } from './page-foryou.js';
+import { morph } from './pager.js';
 import { GAMES } from './games.js';
+import { LIKES, accaKey, likes, loadLikes, toggleLike } from './likes.js';
 import { scaleNow } from './main.js';
 
 export function useForYou({ rpc, events, bets, friendBets, placed }) {
@@ -105,6 +107,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   }
 
   HOOKS.feedSlots = () => {
+    if (S.sport === LIKES) return [];
     if (S.sport === MINI) return Object.keys(GAMES).map(game => ({ game }));
     const all = open().sort((a, b) => +new Date(a.starts) - +new Date(b.starts));
     // friends' bets first, then what starts soonest
@@ -133,9 +136,74 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   // only the sports that have real fixtures; set before the header is drawn
   const drawForYou = HOOKS.renderForYou;
   HOOKS.renderForYou = () => {
-    S.sports = ['For You', ...S.board.map(g => g.sport)];
+    S.sports = ['For You', LIKES, ...S.board.map(g => g.sport)];
     drawForYou();
+    drawLikes();
   };
+
+  /* ---- The Likes list, in place of the feed ---- */
+  loadLikes();
+  const list = document.createElement('div');
+  list.className = 'likes';
+  list.hidden = true;
+  $('.pager').parentElement.append(list);
+  /* A liked accumulator at today's prices, or null once any match in it has closed. */
+  const stillOpen = (like, fixtures) => {
+    const legs = like.legs.map(l => {
+      const price = fixtures.find(f => f.id === l.event)?.picks.find(p => p.name === l.selection)?.odds;
+      return price ? { ...l, price } : null;
+    });
+    return legs.every(Boolean) ? { ...like, legs, odds: legs.reduce((a, l) => a * l.price, 1) } : null;
+  };
+  const row = (key, title, detail, odds, bet, share) =>
+    `<li data-key="${esc(key)}"><div class="t"><b>${esc(title)}</b><small>${esc(detail)}</small></div><em>${odds}</em>
+      <div class="do"><button class="rl liked" data-act="foryou.unlike" data-v="${esc(key)}" aria-label="${esc(`Remove ${title} from your likes`)}">${I.heartf}<span>Liked</span></button>
+      <button class="rl" ${share} aria-label="${esc(`Add ${title} to your story`)}">${I.pluscirc}<span>Add to story</span></button>
+      <button class="rl" ${bet} aria-label="${esc(`Bet £1 on ${title}`)}">${I.pound}<span>£1 bet</span></button></div></li>`;
+  function drawLikes() {
+    list.hidden = S.sport !== LIKES;
+    if (list.hidden) return;
+    const head = $('#fy-head');
+    list.style.top = head.offsetTop + head.offsetHeight + 'px';
+    $('#feed-empty').hidden = true;
+    const fixtures = open();
+    const rows = likes().map(like => {
+      if (like.legs) {
+        const a = stillOpen(like, fixtures);
+        const key = `data-v="${esc(like.key)}"`;
+        return (
+          a &&
+          row(
+            like.key,
+            a.title,
+            a.legs.map(l => (l.selection === 'Draw' ? `Draw: ${l.match}` : l.selection)).join(', '),
+            big(a.odds),
+            `data-act="foryou.likedlong" ${key}`,
+            `data-act="foryou.sharelong" ${key}`,
+          )
+        );
+      }
+      const f = fixtures.find(x => x.id === like.event),
+        pick = f?.picks.find(x => x.name === like.selection);
+      if (!pick) return null;
+      const at = `data-id="${esc(f.id)}" data-v="${esc(pick.name)}"`;
+      return row(
+        like.key,
+        pick.name === 'Draw' ? 'Draw' : `${pick.name} to win`,
+        `${f.match} · ${KICK.label(f.starts)}`,
+        frac(pick.odds),
+        `data-act="foryou.pick" ${at}`,
+        `data-act="foryou.share" ${at}`,
+      );
+    });
+    const shown = rows.filter(Boolean);
+    morph(
+      list,
+      shown.length
+        ? `<ul>${shown.join('')}</ul>`
+        : '<p>Nothing liked yet. Tap the heart on a bet and it is kept here until betting on it closes.</p>',
+    );
+  }
 
   /* ---- A card ---- */
   const names = list => (list.length < 3 ? list.join(' and ') : `${list[0]} and ${list.length - 1} others`);
@@ -177,7 +245,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="grow"></div>
       ${whose}
       <div class="foot"><div class="rail"><button class="rl" data-act="foryou.share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
-          <button class="rl ${liked ? 'liked' : ''}" data-act="like" data-fx="${esc(f.id)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
+          <button class="rl ${liked ? 'liked' : ''}" data-act="foryou.like" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
           ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet £1 on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>£1 bet</span></button>`}</div></div>
     </article>`;
   };
@@ -190,6 +258,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   HOOKS.accaCard = a => {
     const on = bets().some(b => b.status === 'open' && sameLegs(b, a.legs)),
       figure = big(a.odds),
+      liked = S.liked.has(accaKey(a.legs)),
       many = a.legs.length > 6; // no room for the match under each
     return `<article class="card longshot">
       <div class="meta"><span class="badge">${I.pound}Long shot</span><span class="mk">${a.legs.length}-fold</span></div>
@@ -200,7 +269,9 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="grow"></div>
       <div class="hero" role="img" aria-label="£1 returns ${figure} if all ${a.legs.length} come in"><div><span>£1 returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="grow"></div>
-      <div class="foot"><div class="rail">${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
+      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.sharelong" data-id="${a.id}">${I.pluscirc}<span>Add to story</span></button>
+          <button class="rl ${liked ? 'liked' : ''}" data-act="foryou.likelong" data-id="${a.id}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
+          ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet £1 on ${esc(a.title)}, returns ${figure}">${I.pound}<span>£1 bet</span></button>`}</div></div>
     </article>`;
   };
 
@@ -277,9 +348,15 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     $('.knob', layer).focus({ preventScroll: true });
   }
 
-  async function offerLong(id) {
+  const onCard = id =>
+    longShots(open().sort((x, y) => +new Date(x.starts) - +new Date(y.starts))).find(x => x.id === id);
+  const fromList = key => {
+    const like = likes().find(l => l.key === key);
+    return like && stillOpen(like, open());
+  };
+  async function offerLong(find) {
     if (!(await current())) return;
-    const a = longShots(open().sort((x, y) => +new Date(x.starts) - +new Date(y.starts))).find(x => x.id === id);
+    const a = find();
     if (!a) return toast('Betting on that has closed');
     pending = { legs: a.legs, key: crypto.randomUUID() };
     sheet(a.title, `£1 on all ${a.legs.length}`, `Returns ${big(a.odds)}`, 'Add to bet slip instead');
@@ -358,7 +435,27 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       HOOKS.renderForYou();
     },
     pick: ({ id, v }) => offer(id, v),
-    long: ({ id }) => offerLong(id),
+    long: ({ id }) => offerLong(() => onCard(id)),
+    likedlong: ({ v }) => offerLong(() => fromList(v)),
+    sharelong({ id, v }) {
+      const a = id ? onCard(id) : fromList(v);
+      if (a) HOOKS.shareBet({ acca: { title: a.title, legs: a.legs } });
+    },
+    like({ id, v }) {
+      toggleLike({ key: id, event: id, selection: v });
+      HOOKS.renderForYou();
+    },
+    likelong({ id }) {
+      const a = onCard(id);
+      if (!a) return;
+      toggleLike({ key: accaKey(a.legs), title: a.title, legs: a.legs });
+      HOOKS.renderForYou();
+    },
+    unlike({ v }) {
+      const like = likes().find(l => l.key === v);
+      if (like) toggleLike(like);
+      HOOKS.renderForYou();
+    },
     cancel: () => !busy && close(),
     acca: () => pending && !busy && toSlip(),
     share: ({ id, v }) => HOOKS.shareBet({ matchId: id, selection: v }),

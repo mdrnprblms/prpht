@@ -87,12 +87,26 @@ export function useStories(ctx) {
   }
   const fixture = id => ctx.fixtures().find(f => f.id === id);
   const when = s => s.starts || fixture(s.event)?.time;
+  const legList = legs =>
+    `<ul class="stlegs">${legs.map(l => `<li><span>${esc(l.selection === 'Draw' ? `Draw: ${l.match}` : l.selection)}</span><b>${frac(Number(l.price))}</b></li>`).join('')}</ul>
+    <b class="sttotal">£1 returns £${Math.round(legs.reduce((a, l) => a * l.price, 1)).toLocaleString('en-GB')}</b>`;
+  /* The accumulator at today's prices, or null once any match in it has closed. */
+  const openLegs = s => {
+    const legs = s.legs.map(l => ({
+      event: l.event,
+      selection: l.selection,
+      price: fixture(l.event)?.prices[l.selection],
+    }));
+    return legs.every(l => l.price) ? legs : null;
+  };
   function body(s) {
     const f = fixture(s.event),
       match = s.match || f?.match || '';
     const kicker = text => `<small>${esc(text)}</small>`,
       words = s.body ? `<p>${esc(s.body)}</p>` : '';
     if (s.kind === 'text') return `<h3 class="big">${esc(s.body)}</h3>`;
+    if (s.kind === 'acca')
+      return `${kicker(`${s.legs.length}-fold`)}<h3>${esc(s.title)}</h3>${legList(s.legs)}${words}`;
     if (s.kind === 'photo')
       return `${urls.get(s.photo) ? `<img class="stphoto" src="${esc(urls.get(s.photo))}" alt="${esc(s.body || `Photo from ${s.name}`)}">` : '<div class="stphoto stwait" role="img" aria-label="Loading photo"></div>'}${words}`;
     if (s.kind === 'bet')
@@ -113,6 +127,8 @@ export function useStories(ctx) {
     if (s.kind === 'party' && +new Date(s.starts) > Date.now())
       main = (s.going ? '' : go('storyin', "I'm in")) + go('storysee', 'Details');
     if (s.kind === 'sweep') main = go('storysee', 'See the bet');
+    if (s.kind === 'acca' && openLegs(s))
+      main = go('storyacca', s.legs.every(l => isPlaced(l.event, l.selection)) ? 'On your slip' : 'Add to bet slip');
     return (s.id ? `<button class="quiet" data-act="group.storyreport">Report</button>` : '') + main;
   }
   const photo = async path => {
@@ -264,6 +280,7 @@ export function useStories(ctx) {
           )
         : none('Organise a watch party from the fixtures page first.');
     }
+    if (d.kind === 'acca') what = `<div class="rw stacca"><b>${esc(d.title)}</b>${legList(d.legs)}</div>`;
     if (d.kind === 'sweep') {
       const list = mySweeps();
       if (!list.some(v => String(v.id) === String(d.sweep))) d.sweep = list[0]?.id;
@@ -277,7 +294,7 @@ export function useStories(ctx) {
         : none('Join or start a group bet first.');
     }
     return (
-      `<div class="stkinds" role="group" aria-label="Kind of story">${KINDS.map(([k, label]) => `<button class="fchip" data-act="group.storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}</div>` +
+      `<div class="stkinds" role="group" aria-label="Kind of story">${[...KINDS, ...(d.legs ? [['acca', 'Long shot']] : [])].map(([k, label]) => `<button class="fchip" data-act="group.storykind" data-v="${k}" aria-pressed="${d.kind === k}">${label}</button>`).join('')}</div>` +
       (what ? formSec('', what) : '') +
       formSec(
         d.kind === 'text' ? 'Say something' : 'Caption',
@@ -325,16 +342,24 @@ export function useStories(ctx) {
         await API.upload(path, d.blob, 'stories');
         d.path = path;
       }
-      await rpc('story_post', {
-        p_kind: d.kind,
-        p_body: d.body,
-        p_photo: d.kind === 'photo' ? d.path : null,
-        p_event: d.kind === 'bet' ? d.event : null,
-        p_selection: d.kind === 'bet' ? d.selection : null,
-        p_party: d.kind === 'party' ? +d.party : null,
-        p_sweep: d.kind === 'sweep' ? +d.sweep : null,
-        p_key: d.key,
-      });
+      if (d.kind === 'acca')
+        await rpc('story_post_acca', {
+          p_title: d.title,
+          p_legs: d.legs.map(({ event, selection }) => ({ event, selection })),
+          p_body: d.body,
+          p_key: d.key,
+        });
+      else
+        await rpc('story_post', {
+          p_kind: d.kind,
+          p_body: d.body,
+          p_photo: d.kind === 'photo' ? d.path : null,
+          p_event: d.kind === 'bet' ? d.event : null,
+          p_selection: d.kind === 'bet' ? d.selection : null,
+          p_party: d.kind === 'party' ? +d.party : null,
+          p_sweep: d.kind === 'sweep' ? +d.sweep : null,
+          p_key: d.key,
+        });
       draft = null;
       await load(rpc);
       closeSheet();
@@ -370,6 +395,7 @@ export function useStories(ctx) {
 
   // "Send" on a bet card adds it to your story, ready to post
   HOOKS.shareBet = data => {
+    if (data.acca) return compose({ kind: 'acca', ...data.acca });
     const f = fixture(data.matchId);
     if (!f) return toast('Only fixtures with live odds can be shared');
     compose({ kind: 'bet', event: f.id, selection: data.selection });
@@ -403,6 +429,11 @@ export function useStories(ctx) {
     storycopy: () => {
       const s = current();
       ctx.actions.copy(s.selection, s.event);
+      show(story.i);
+    },
+    storyacca: () => {
+      const s = current();
+      for (const l of openLegs(s) || []) if (!isPlaced(l.event, l.selection)) ctx.actions.copy(l.selection, l.event);
       show(story.i);
     },
     storyin: async () => {
