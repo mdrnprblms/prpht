@@ -2,6 +2,7 @@
    Friends, group bets and watch parties are in server-social.js and server-groups.js. */
 import { money, pounds } from './rules.js';
 import { API } from './api.js';
+import { human } from './human.js';
 import { Saved } from './saved.js';
 import { ACTIONS, HOOKS, addActions } from './hooks.js';
 import { S, accaStake, single } from './state.js';
@@ -81,6 +82,7 @@ useNews();
     await call('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {
       email,
       create_user: true,
+      ...(await human()),
     });
     show('code');
   });
@@ -671,6 +673,7 @@ useNews();
       await call('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), {
         email,
         create_user: false,
+        ...(await human()),
       });
       const code = await ask({
         title: 'Enter the code',

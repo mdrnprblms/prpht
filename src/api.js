@@ -51,6 +51,8 @@ export const API = (() => {
     );
     const text = await res.text(),
       data = text ? JSON.parse(text) : null;
+    if (data?.error_code === 'captcha_failed')
+      throw new Error('We could not check that you are a person. Reload the page and try again.');
     if (!res.ok)
       throw Object.assign(
         new Error(data?.message || data?.msg || data?.error_description || 'Something went wrong. Try again.'),

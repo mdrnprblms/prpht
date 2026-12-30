@@ -8,6 +8,7 @@ export const BRAND = {
   stakeWords: 'One pound',
   server: 'https://wlobgdezxpixbnhfzhcz.supabase.co',
   key: 'sb_publishable_DeFWKS_UUJxZG1umUex0bQ_2NG2bN06', // public by design; the database enforces access
+  humanKey: '0x4AAAAAAHKODK324kSurXEq', // Cloudflare Turnstile, also public; Supabase holds the secret half
   // notifications: the public half of the pair whose other half the server holds
   pushKey: 'BL0k7zkyGELcyDIE3lEoWm07ckFKa1rjwkO4mVT5Uwb35RRYehgN5yMxtvdCdO4DCFftI7HwCCStQ7mvw8vWg28',
 };

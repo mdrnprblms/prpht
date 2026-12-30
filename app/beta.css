@@ -1975,6 +1975,19 @@ a.rw.inv {
   display: block;
   font-size: var(--t13);
 }
+.human {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: grid;
+  justify-content: center;
+  pointer-events: none;
+}
+.human > * {
+  pointer-events: auto;
+}
 .calrow small {
   display: block;
   font-size: var(--t11);

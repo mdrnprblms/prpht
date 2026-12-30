@@ -27,6 +27,10 @@ interface Element {
   onclick?: any;
   onsubmit?: any;
 }
+/** Cloudflare's check that a person is here, once human.js has loaded it. */
+interface Window {
+  turnstile?: any;
+}
 /** iPhone only: opened from the home screen. */
 interface Navigator {
   standalone?: boolean;

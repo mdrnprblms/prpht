@@ -46,7 +46,10 @@ for (const page of PAGES)
     );
     assert.match(policy, /^default-src 'self';/);
     assert.match(policy, /object-src 'none'; base-uri 'none'; form-action 'self'$/);
-    assert.doesNotMatch(policy, /script-src|unsafe-eval/, 'scripts come from this site only');
+    // the beta also runs Cloudflare's check that a person is signing in
+    const scripts = policy.match(/script-src ([^;]+)/)?.[1];
+    assert.equal(scripts, page === 'beta/index.html' ? "'self' https://challenges.cloudflare.com" : undefined);
+    assert.doesNotMatch(policy, /unsafe-eval/);
     assert.doesNotMatch(
       html,
       /<script(?![^>]*\ssrc=)[^>]*>|\son[a-z]+="|javascript:/,
