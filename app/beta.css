@@ -2111,11 +2111,41 @@ a.rw.inv {
 }
 .socialpic img,
 .socialpic .wait {
-  height: min(44dvh, 420px);
+  height: min(38dvh, 360px);
   aspect-ratio: 9 / 16;
   object-fit: contain;
   border-radius: 16px;
 }
 .socialpic .wait {
   background: rgba(var(--p), 0.08);
+}
+.socialto {
+  display: flex;
+  gap: 4px;
+  padding: 4px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.socialto button {
+  flex: none;
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--t11);
+  color: var(--label2);
+}
+.socialto span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.socialto .sent {
+  color: var(--brand-text);
+}
+.socialto .failed {
+  color: var(--red, #e5484d);
 }

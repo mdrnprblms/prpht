@@ -1,12 +1,15 @@
-/* Beta only: a bet or your own story, sent out to Instagram, TikTok, Snapchat, Facebook and the rest.
+/* Beta only: a bet or your own story, sent to a friend in prpht, or out to Instagram, TikTok, Snapchat, Facebook and the rest.
    A website can only put a picture into those apps through the phone's own share menu, so that is what the button opens.
    Where there is no such menu the picture is saved instead, and there are links for the sites that take one.
    The picture is public once it is out, so it never carries the stake, what it returns, a friend's name or an invite code. */
 import { BRAND } from './brand.js';
+import { API } from './api.js';
 import { addActions } from './hooks.js';
 import { S } from './state.js';
 import { esc, frac, photoBlob } from './helpers.js';
 import { fault } from './dialogs.js';
+import { avatar } from './page-foryou.js';
+import { Social } from './server-social.js';
 import { SHEETS, closeSheet, formSec, openSheet, renderSheet } from './sheets.js';
 import { Install } from './install.js';
 
@@ -153,7 +156,8 @@ async function draw(words) {
 }
 
 /* ---- The sheet ---- */
-/** @type {{ words: ReturnType<typeof plainWords>, file: File | null, url: string } | null} */
+/** @typedef {{ key: string, path: string, state: 'sending' | 'sent' | 'failed' }} Sending one friend's copy */
+/** @type {{ words: ReturnType<typeof plainWords>, file: File | null, url: string, sent: Map<string, Sending> } | null} */
 let now = null;
 let busy = false;
 const canSend = file => {
@@ -168,7 +172,7 @@ const canSend = file => {
     @param {ReturnType<typeof plainWords>} words @param {() => Promise<Blob>} [picture] */
 export async function openShare(words, picture = () => draw(words)) {
   if (now?.url) URL.revokeObjectURL(now.url);
-  const mine = (now = { words, file: null, url: '' });
+  const mine = (now = { words, file: null, url: '', sent: new Map() });
   openSheet('social');
   try {
     const blob = await picture();
@@ -186,6 +190,48 @@ const LINKS = [
   ['Facebook', () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(HOME)}`],
   ['X', text => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(HOME)}`],
 ];
+/* Friends in prpht, sent it as a photo message. */
+const STATES = { sending: 'Sending…', sent: 'Sent', failed: 'Try again' };
+function friends() {
+  const { file, sent } = now,
+    list = Social.box.friends;
+  if (!list.length) return '';
+  return `<div class="sec-h">Send in ${BRAND.name}</div><div class="socialto">${list
+    .map(f => {
+      const state = sent.get(f.id)?.state,
+        done = state === 'sending' || state === 'sent';
+      return `<button data-key="${esc(f.id)}" data-act="social.friend" data-id="${esc(f.id)}" ${file && !done ? '' : 'disabled'} class="${state || ''}" aria-label="${esc(`Send to ${f.name}${state ? `: ${STATES[state]}` : ''}`)}">${avatar(f.name, 54)}<span>${esc(state ? STATES[state] : f.name)}</span></button>`;
+    })
+    .join('')}</div>`;
+}
+async function sendTo(id) {
+  const job = now;
+  if (!job?.file) return;
+  /** @type {Sending} */
+  const one = job.sent.get(id) || { key: crypto.randomUUID(), path: '', state: 'failed' };
+  if (one.state !== 'failed') return;
+  one.state = 'sending';
+  job.sent.set(id, one);
+  const redraw = () => {
+    if (now === job && S.sheet?.type === 'social') renderSheet();
+  };
+  redraw();
+  try {
+    if (!one.path) {
+      // each friend has their own copy, and trying again does not upload it twice
+      const path = `${await API.userId()}/${crypto.randomUUID()}.jpg`;
+      await API.upload(path, job.file, 'message-photos');
+      one.path = path;
+    }
+    await API.sure('send_photo', { p_to: id, p_photo: one.path, p_once: false, p_key: one.key });
+    one.state = 'sent';
+    Social.update?.().catch(() => {}); // the chat list; it catches up by itself if this fails
+  } catch (e) {
+    one.state = 'failed';
+    fault(API.why(e));
+  }
+  redraw();
+}
 function body() {
   if (!now) return '';
   const { file, url, words } = now;
@@ -195,15 +241,19 @@ function body() {
   const row = (act, label, cls = '') =>
     `<button class="rw ${cls}" data-act="social.${act}" ${file ? '' : 'disabled'}>${label}</button>`;
   const send = !file || canSend(file);
-  return `<div class="socialpic">${picture}</div>${
+  return `<div class="socialpic">${picture}</div>${friends()}${
     send
       ? formSec(
-          '',
+          'Other apps',
           // an iPhone's own menu already has Save Image
           row('send', 'Share picture', 'cta') + (Install.ios ? '' : row('save', 'Save picture')),
           "Pick Instagram, TikTok, Snapchat, Facebook, WhatsApp or anything else in your phone's share menu.",
         )
-      : formSec('', row('save', 'Save picture', 'cta'), 'Then add it to a post on Instagram, TikTok or Snapchat.') +
+      : formSec(
+          'Other apps',
+          row('save', 'Save picture', 'cta'),
+          'Then add it to a post on Instagram, TikTok or Snapchat.',
+        ) +
         formSec(
           'Post a link instead',
           LINKS.map(
@@ -218,6 +268,7 @@ function body() {
 export function useShare() {
   SHEETS.social = { title: 'Share', right: 'Done', label: 'Share', body };
   addActions('social', {
+    friend: ({ id }) => sendTo(id),
     async send() {
       if (!now?.file || busy) return;
       busy = true;
