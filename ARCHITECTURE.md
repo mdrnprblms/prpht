@@ -82,6 +82,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `outbox.js` | Messages waiting to be sent (`Outbox`) |
 | `server-social.js` | Friends and messages; `Social` is what it shares with the next two |
 | `server-matches.js` | Head to head |
+| `leaderboard.js` | Every tester by balance, from the top of the Friends page |
 | `tavern.js` | On trial: Farkle across a tavern table, another view of the same game |
 | `golf.js` | Mini golf, on trial: aiming, the picture and the scorecard |
 | `golf-course.js` | Mini golf's holes, how the ball moves, and the pretend player who sets par. No screen, and the same on every device |

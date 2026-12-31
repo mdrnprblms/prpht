@@ -39,6 +39,7 @@ import { useQuickGames } from './quick.js';
 import { useSolo } from './solo.js';
 import { useTavern } from './tavern.js';
 import { useGolf } from './golf.js';
+import { useLeaderboard } from './leaderboard.js';
 import { useBack } from './back.js';
 
 useUpdates();
@@ -424,6 +425,7 @@ useNews();
     useSolo({ rpc, refresh, duels, quick, table });
     useTavern();
     useGolf();
+    useLeaderboard(rpc);
     renderAll();
     useBack();
     returnToPlace();

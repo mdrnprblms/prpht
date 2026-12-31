@@ -138,7 +138,7 @@ export function useServerSocial(rpc, refresh) {
     ];
     morph(
       $('#fr-msgs'),
-      `<div class="fxhead" data-key="head"><button class="gb" data-act="friends.pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
+      `<div class="fxhead" data-key="head"><div class="left"><button class="gb" data-act="friends.pick">+ Game</button><button class="gb" data-act="board.open" aria-label="Leaderboard">${I.trophy}</button></div><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
       ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}

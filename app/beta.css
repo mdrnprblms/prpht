@@ -2887,3 +2887,18 @@ a.rw.inv {
 .golf-card .yours > * {
   font-weight: 900;
 }
+
+/* ===== Leaderboard (leaderboard.js) ===== */
+.rw.ranked .rankno {
+  min-width: 1.6em;
+  text-align: center;
+  color: var(--label2);
+}
+.rw.ranked small {
+  display: block;
+  font-size: var(--t11);
+  color: var(--label2);
+}
+.rw.ranked.mine {
+  background: var(--accent-soft);
+}
