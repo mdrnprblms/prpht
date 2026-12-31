@@ -1157,6 +1157,7 @@ hr {
   min-height: 44px;
 }
 .rw .val {
+  text-align: right;
   color: var(--label2);
 }
 .chev2 {
@@ -1797,6 +1798,35 @@ hr {
 .sheet.half {
   top: auto;
   height: 56%;
+}
+/* As tall as what is in it, up to most of the screen. */
+.sheet.fits {
+  top: auto;
+  height: auto;
+  max-height: 90%;
+}
+.make {
+  margin-bottom: 24px;
+}
+.make .rw {
+  min-height: 60px;
+  text-align: left;
+  font-weight: 600;
+}
+.make small {
+  font-weight: 400;
+}
+.make i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  flex: none;
+  font-size: var(--t20);
+  color: var(--brand-text);
+}
+.make .rw > svg {
+  color: var(--label2);
+  font-size: var(--t11);
 }
 .shline {
   padding: 16px 20px 4px;

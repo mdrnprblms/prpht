@@ -177,12 +177,29 @@ export function useGroupEvents() {
     const f = Groups.partyForm;
     const field = (key, type, hint, label, max) =>
       `<div class="rw"><input type="${type}" data-gin="${key}" ${max ? `maxlength="${max}"` : ''} placeholder="${hint}" aria-label="${label}" value="${esc(f[key])}" autocomplete="off"></div>`;
+    // one party each for a fixture, so those already being hosted are left out
+    const choice = Groups.fixtures.filter(
+      x => x.id === f.event || !Groups.parties.some(p => p.hosting && p.event === x.id),
+    );
+    const what =
+      f.choose && choice.length
+        ? `<label class="rw pick"><span>For</span><span class="grow"></span><span class="val">${esc(choice.find(x => x.id === f.event)?.match || 'Your own event')}</span>${I.updown}<select data-gin="event" aria-label="What it is for"><option value="">Your own event</option>${choice.map(x => `<option value="${esc(x.id)}" ${x.id === f.event ? 'selected' : ''}>${esc(x.match)} · ${esc(KICK.label(x.time))}</option>`).join('')}</select></label>`
+        : '';
+    const place = (v, label) =>
+      `<button role="radio" aria-checked="${f.online === (v === 'online')}" data-act="group.place" data-v="${v}">${label}</button>`;
     return (
-      (f.event
-        ? formSec('Where', field('venue', 'text', 'e.g. mine, the pub, or online', 'Where', 80))
-        : formSec('Event', field('title', 'text', 'e.g. Quiz night', 'Name', 60)) +
-          formSec('When', field('when', 'datetime-local', '', 'Date and time')) +
-          formSec('Where', field('venue', 'text', 'Optional', 'Where', 80))) +
+      (what || !f.event
+        ? formSec('Event', what + (f.event ? '' : field('title', 'text', 'e.g. Quiz night', 'Name', 60)))
+        : '') +
+      (f.event ? '' : formSec('When', field('when', 'datetime-local', '', 'Date and time'))) +
+      formSec(
+        'Where',
+        `<div class="rw"><div class="seg" role="radiogroup" aria-label="Where">${place('here', 'In person')}${place('online', 'Online')}</div></div>` +
+          (f.online
+            ? field('venue', 'text', 'e.g. Discord or FaceTime', 'How to join', 70)
+            : field('venue', 'text', f.event ? 'e.g. mine, or the pub' : 'e.g. the pub (optional)', 'Where', 80)),
+        f.online ? 'Optional. You can send a link in the group chat once it is made.' : '',
+      ) +
       formSec('Photo', photoRow(f.preview, 'new'), 'Shown on the fixtures page to the people invited.') +
       (Groups.friends().length
         ? formSec(
@@ -223,6 +240,8 @@ export function useGroupEvents() {
       preview: '',
       path: null,
       key: crypto.randomUUID(),
+      online: false,
+      choose: !event, // from the map it is for that fixture; anywhere else it can be for one
       invited: new Set(Groups.friends().map(f => f.id)),
     };
     S.expanded = S.day = null;
@@ -239,7 +258,8 @@ export function useGroupEvents() {
       starts = f.event ? null : new Date(f.when);
     if (!f.event && !f.title.trim()) return fault('Give it a name');
     if (!f.event && !(+starts > Date.now())) return fault('Choose a date and time in the future');
-    if (f.event && !f.venue.trim()) return fault('Say where first');
+    const venue = f.online ? ['Online', f.venue.trim()].filter(Boolean).join(': ') : f.venue;
+    if (f.event && !venue.trim()) return fault('Say where first');
     Groups.busy = true;
     renderSheet();
     let id;
@@ -250,13 +270,13 @@ export function useGroupEvents() {
       if (f.blob && !f.path) f.path = await uploadPic(f.blob);
       const friends_ = [...f.invited];
       if (f.event) {
-        id = await Groups.rpc('party_create', { p_event: f.event, p_venue: f.venue, p_friends: friends_ });
+        id = await Groups.rpc('party_create', { p_event: f.event, p_venue: venue, p_friends: friends_ });
         if (f.path) await Groups.rpc('party_photo', { p_id: id, p_photo: f.path });
       } else
         id = await API.sure('event_create', {
           p_title: f.title,
           p_starts: starts.toISOString(),
-          p_venue: f.venue,
+          p_venue: venue,
           p_friends: friends_,
           p_photo: f.path,
           p_key: f.key,

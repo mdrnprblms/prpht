@@ -35,6 +35,8 @@ export const HOOKS = {
   sendMessage: () => {},
   shareBet: () => {},
 
+  newPost: null, // the form for a new post; until there is one, the + leaves it out
+
   /* Group bets */
   sheetSweep: () => '',
   createGroupBet: () => false, // true once made, which closes the form

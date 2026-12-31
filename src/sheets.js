@@ -18,9 +18,11 @@ export const ACCOUNT = [];
 export const SHEETS = {
   account: { title: 'Account', right: 'Done', label: 'Account' },
   newbet: {
-    title: 'New group bet',
+    get title() {
+      return S.newBet?.custom ? 'New custom bet' : 'New group bet';
+    },
     left: 'Cancel',
-    label: 'New group bet',
+    label: 'New bet',
     discard: 'Discard this group bet?',
     dirty: () => {
       const n = S.newBet;

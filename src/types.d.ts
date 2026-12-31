@@ -82,6 +82,7 @@ interface Hooks {
   reloadThread: () => Promise<any>;
   photoMessage: (id: string) => void;
   shareBet: (bet: { matchId?: string; selection?: string; [more: string]: any }) => any; // one selection, or acca: a ready-made one
+  newPost: (() => any) | null;
   sheetSweep: (id: any) => string;
   createGroupBet: () => boolean;
   matchHTML: () => string;
