@@ -2,6 +2,7 @@
    faint pattern over the screen), and a record of use that only the database console can read. */
 export const useTrace = (() => {
   const SHADES = ['#DCE8C0', '#A6BE47', '#64831C', '#2C3D0B'];
+  const PATTERN = false; // the faint pattern over the screen is off for now; the bar stays
   const TILE = '..10110..0...0.1.......1.100....0.00.1...1....11....1....00.1..0'; // digits are fixed alignment cells, dots carry the mark
 
   /* The mark's 32 bits and an 8-bit check, so a misread is rejected rather than blamed on someone. */
@@ -41,7 +42,7 @@ export const useTrace = (() => {
       veil.style.cssText =
         'position:fixed;inset:0;z-index:2147483647;pointer-events:none;' +
         `background-image:url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-      document.body.appendChild(veil);
+      if (PATTERN) document.body.appendChild(veil);
       // the bar moves into the app when the app appears
       const stage = document.querySelector('.stage');
       window.addEventListener('resize', placeStrip); // the frame's corners change with width
