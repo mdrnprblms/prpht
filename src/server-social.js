@@ -5,7 +5,7 @@ import { pounds } from './rules.js';
 import { API } from './api.js';
 import { HOOKS, addActions } from './hooks.js';
 import { S } from './state.js';
-import { $, I, esc } from './helpers.js';
+import { $, I, esc, svg } from './helpers.js';
 import { REPORT, ask, fault, messageMenu, toast } from './dialogs.js';
 import { morph } from './pager.js';
 import { acctBtn, avatar, balance } from './page-foryou.js';
@@ -26,6 +26,9 @@ export const Social = {
   painted: '',
   subscription: null,
 };
+const CAMERA = svg(
+  '<path d="M4 8a2 2 0 0 1 2-2h1.5L9 4h6l1.5 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
+);
 export function useServerSocial(rpc, refresh) {
   let chat = { id: null, msgs: [] },
     seen = null;
@@ -140,6 +143,38 @@ export function useServerSocial(rpc, refresh) {
           : small('match', m.id, m.status === 'active' && m.my_turn ? 'Play' : 'View');
     return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${pounds(m.stake)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
   }
+  /* Photos kept in the chat: their places in storage, and short-lived addresses to see them by. */
+  const shots = new Map();
+  async function signShots(msgs) {
+    const due = msgs.filter(m => m.photo && !(Date.now() - shots.get(m.photo)?.at < 50 * 60000));
+    if (!due.length) return;
+    await Promise.all(
+      due.map(async m => {
+        const url = await API.signed(m.photo, 'message-photos').catch(() => '');
+        if (url) shots.set(m.photo, { url, at: Date.now() });
+      }),
+    );
+    HOOKS.renderThread();
+  }
+  function photoCard(m) {
+    const what = m.deleted
+      ? '<i class="ter">Message deleted</i>'
+      : !m.once
+        ? `<button class="shot" data-act="friends.view" data-id="${m.id}" aria-label="Photo. Tap to see it">${shots.has(m.photo) ? `<img src="${esc(shots.get(m.photo).url)}" alt="">` : '<span class="ter">Photo</span>'}</button>`
+        : m.mine || m.opened
+          ? `<span class="ter">View once photo · ${m.opened ? 'Opened' : 'Sent'}</span>`
+          : `<button class="once" data-act="friends.view" data-id="${m.id}">View once photo<small>Tap to see it</small></button>`;
+    return `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="${m.once || m.deleted ? 'tb' : 'tb pic'}">${what}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`;
+  }
+  /* A photo full screen. One to be viewed once is held only in this page, and dropped when closed. */
+  function showPhoto(url, once) {
+    const view = document.createElement('div');
+    view.className = 'photoview';
+    view.setAttribute('role', 'dialog');
+    view.setAttribute('aria-label', 'Photo');
+    view.innerHTML = `<button data-act="friends.shut" aria-label="Close">${I.x}</button><img src="${esc(url)}" alt="Photo">${once ? '<p>You can only see this once</p>' : ''}`;
+    $('.device').appendChild(view);
+  }
   HOOKS.renderThread = function () {
     const host = $('#thread-host'),
       f = S.thread && friend(S.thread);
@@ -156,7 +191,9 @@ export function useServerSocial(rpc, refresh) {
           ? matchCard(m)
           : (m.sweep_id || m.party_id) && groupCard
             ? groupCard(m)
-            : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
+            : m.once || m.photo
+              ? photoCard(m)
+              : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
       )
       .join('');
     const fresh = !$('.thread-v', host),
@@ -169,7 +206,7 @@ export function useServerSocial(rpc, refresh) {
       <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle', 'liars'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
         <div class="chips-row"><small>RECORD</small><span class="fill t12 sec">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
       <div class="fill p0 sheet-body" data-key="msgs" data-th data-n="${size}"><div class="thread">${list}${going}</div></div>
-      <form class="composer" id="composer" data-key="composer"><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`,
+      <form class="composer" id="composer" data-key="composer"><button type="button" class="cam" data-act="friends.photo" aria-label="Send a photo">${CAMERA}</button><input id="msg-in" type="text" maxlength="500" placeholder="Message" autocomplete="off" aria-label="Message"><button type="submit" class="send" aria-label="Send">${I.up}</button></form></div>`,
     );
     if (draft) $('#msg-in').value = draft;
     const body = $('[data-th]', host);
@@ -184,7 +221,9 @@ export function useServerSocial(rpc, refresh) {
     if (S.thread !== id) return;
     chat = { id, msgs };
     HOOKS.renderThread();
+    signShots(msgs);
   }
+  HOOKS.reloadThread = loadThread;
   HOOKS.openThread = function (id) {
     if (!friend(id)) return;
     if (S.sheet) closeSheet();
@@ -323,6 +362,27 @@ export function useServerSocial(rpc, refresh) {
         await loadThread();
       }
     },
+    photo: () => HOOKS.photoMessage(S.thread),
+    view: async id => {
+      const m = chat.msgs.find(x => String(x.id) === id);
+      if (!m || m.deleted || $('.photoview')) return;
+      if (!m.once) {
+        if (shots.has(m.photo)) showPhoto(shots.get(m.photo).url, false);
+        return;
+      }
+      const path = await rpc('photo_open', { p_id: +id });
+      // fetched whole at once: the server stops handing it out a moment later
+      const picture = await (await fetch(await API.signed(path, 'message-photos'))).blob();
+      showPhoto(URL.createObjectURL(picture), true);
+      await loadThread();
+    },
+    shut: () => {
+      const view = $('.photoview');
+      if (!view) return;
+      const src = $('img', view).src;
+      if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+      view.remove();
+    },
     more: async id => {
       const m = chat.msgs.find(x => String(x.id) === id);
       if (m && (await messageMenu(m.body, m.mine))) await actions[m.mine ? 'unsay' : 'reportmsg'](id);
@@ -337,7 +397,7 @@ export function useServerSocial(rpc, refresh) {
   addActions('friends', actions, async (name, { id }) => {
     try {
       await actions[name](id);
-      if (!['thread', 'match', 'pick'].includes(name)) {
+      if (!['thread', 'match', 'pick', 'photo', 'view', 'shut'].includes(name)) {
         Social.painted = '';
         await update();
         renderBalances();

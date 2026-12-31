@@ -52,7 +52,9 @@ const ICONS = {
   bin: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
 };
 
-/** @param {{ post: (picture: Blob, words: string, key: string) => Promise<void>, other: () => void }} ctx */
+/** It makes a story, or a photo to send someone in a private message (open it with where that one goes).
+    @typedef {(picture: Blob, once: boolean, key: string) => Promise<void>} Send
+    @param {{ post: (picture: Blob, words: string, key: string) => Promise<void>, other: () => void }} ctx */
 export function useEditor(ctx) {
   const layer = document.createElement('div');
   layer.className = 'ed';
@@ -72,7 +74,8 @@ export function useEditor(ctx) {
       <p class="edhint">Add a photo, or tap to type</p><div class="edbin" hidden>${ICONS.bin}</div></div>
     <div class="edbrush" hidden><input type="range" min="6" max="70" step="2" value="18" aria-label="Thickness of the pen">
       <div class="edcolours">${COLOURS.map(([name, hex], i) => `<button data-act="editor.ink" data-v="${i}" style="background:${hex}" aria-label="${name}"></button>`).join('')}</div></div>
-    <div class="edfoot"><button class="quiet" data-act="editor.other">Share a bet instead</button><button class="go" data-act="editor.post">Post to your story</button></div>
+    <div class="edfoot"><button class="quiet" data-act="editor.other">Share a bet instead</button><button class="go" data-act="editor.post">Post to your story</button>
+      <button class="go alt" data-act="editor.once">View once</button><button class="go" data-act="editor.keep">Keep in chat</button></div>
     <div class="edtray" hidden role="group" aria-label="Stickers">
       <div class="edtools"><span class="grow"></span><button data-act="editor.traydone">Done</button></div>
       <div class="edgrid">${STICKERS.map(s => `<button data-act="editor.sticker" data-v="${s}" aria-label="${s.replace(/-/g, ' ')}"><img src="${art(s)}" alt="" loading="lazy" width="64" height="64"></button>`).join('')}</div>
@@ -97,13 +100,18 @@ export function useEditor(ctx) {
     nib = $('.edbrush input', layer),
     preview = $('.edpreview', layer),
     file = $('input[type=file]', layer),
-    post = $('[data-act="editor.post"]', layer);
+    post = $('[data-act="editor.post"]', layer),
+    once = $('[data-act="editor.once"]', layer),
+    keep = $('[data-act="editor.keep"]', layer);
 
   const blank = () => ({ back: 0, photo: null, strokes: [], texts: [], key: crypto.randomUUID() });
   let drawing = false,
     ink = 0,
     stroke = null; // the line being drawn
-  let doc = blank(),
+  /* What is being made is kept for each place it is going: your story, or one person. */
+  const drafts = new Map();
+  let to = null, // who a message photo is for; null for your story
+    doc = blank(),
     typing = null, // the words being typed
     busy = false;
   const dirty = () => !!(doc.photo || doc.texts.length || doc.strokes.length);
@@ -231,8 +239,11 @@ export function useEditor(ctx) {
     for (const b of layer.querySelectorAll('[data-act="editor.ink"]'))
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === ink));
     $('.edswatch', layer).style.background = `linear-gradient(160deg, ${top}, ${bottom})`;
-    post.disabled = busy || !dirty();
+    post.disabled = once.disabled = keep.disabled = busy || !dirty();
     post.textContent = busy ? 'Posting…' : 'Post to your story';
+    keep.textContent = busy ? 'Sending…' : 'Keep in chat';
+    post.hidden = $('[data-act="editor.other"]', layer).hidden = !!to;
+    once.hidden = keep.hidden = !to;
   }
 
   /* ---- Typing ---- */
@@ -426,9 +437,34 @@ export function useEditor(ctx) {
     if (typing) return done();
     if (drawing) return pen(false);
     if (!tray.hidden) return void (tray.hidden = true);
-    if (dirty() && !(await ask({ title: 'Discard this story?', action: 'Discard', destructive: true }))) return;
+    const what = to ? 'Discard this photo?' : 'Discard this story?';
+    if (dirty() && !(await ask({ title: what, action: 'Discard', destructive: true }))) return;
     doc = blank();
     hide();
+  }
+
+  const said = () =>
+    doc.texts
+      .map(t => t.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 300);
+  /* Posts or sends the picture as it stands. It stays on screen until that has worked. */
+  async function finish(go) {
+    done();
+    if (busy || !dirty()) return;
+    busy = true;
+    draw();
+    try {
+      await go(await photoBlob(canvas));
+      doc = blank();
+      hide();
+    } catch (e) {
+      fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
+    }
+    busy = false;
+    draw();
   }
 
   addActions('editor', {
@@ -477,30 +513,17 @@ export function useEditor(ctx) {
       hide();
       ctx.other();
     },
-    async post() {
-      done();
-      if (busy || !dirty()) return;
-      busy = true;
-      draw();
-      try {
-        const said = doc.texts
-          .map(t => t.text)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        await ctx.post(await photoBlob(canvas), said.slice(0, 300), doc.key);
-        doc = blank();
-        hide();
-      } catch (e) {
-        fault(e.message.charAt(0).toUpperCase() + e.message.slice(1));
-      }
-      busy = false;
-      draw();
-    },
+    post: () => finish(blob => ctx.post(blob, said(), doc.key)),
+    once: () => finish(blob => to.send(blob, true, `${doc.key}-once`)),
+    keep: () => finish(blob => to.send(blob, false, doc.key)),
   });
 
   return {
-    open() {
+    /** @param {{ id: string, send: Send } | null} [whom] */
+    open(whom = null) {
+      drafts.set(to?.id ?? '', doc);
+      to = whom;
+      doc = drafts.get(to?.id ?? '') || blank();
       layer.hidden = false;
       draw();
       document.fonts?.load(font(0, SIZE)).then(draw, () => {});

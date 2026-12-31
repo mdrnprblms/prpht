@@ -346,6 +346,22 @@ export function useStories(ctx) {
     },
   });
 
+  /* A photo for one person, from the same editor. */
+  let ready = null;
+  HOOKS.photoMessage = id =>
+    editor.open({
+      id,
+      async send(picture, once, key) {
+        if (ready?.key !== key || ready.size !== picture.size) {
+          const path = `${ctx.uid()}/${crypto.randomUUID()}.jpg`;
+          await API.upload(path, picture, 'message-photos');
+          ready = { key, size: picture.size, path };
+        }
+        await rpc('send_photo', { p_to: id, p_photo: ready.path, p_once: once, p_key: key });
+        await HOOKS.reloadThread();
+      },
+    });
+
   async function post() {
     const d = draft;
     if (!d || busy) return;

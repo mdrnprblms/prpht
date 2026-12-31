@@ -45,6 +45,7 @@ export function useBack() {
     add($('.qb:not([hidden]) .qbcard', device), () => $('.qb button[data-act="foryou.cancel"]', device).click());
     add($('.story:not([hidden])', device), () => $('[data-act="group.closestory"]', device)?.click());
     add($('.ed:not([hidden])', device), () => $('.ed [data-act="editor.close"]', device).click());
+    add($('.photoview', device), () => $('.photoview button', device).click());
     add(asking, () => asking.done(false));
     return list;
   }

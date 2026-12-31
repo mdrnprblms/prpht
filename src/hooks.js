@@ -30,6 +30,8 @@ export const HOOKS = {
   renderFriends: () => {},
   renderThread: () => {},
   openThread: () => {},
+  reloadThread: async () => {},
+  photoMessage: id => {}, // the editor, for a photo to this person
   sendMessage: () => {},
   shareBet: () => {},
 

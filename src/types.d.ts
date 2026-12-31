@@ -79,6 +79,8 @@ interface Hooks {
   renderThread: () => void;
   openThread: (id: string) => any;
   sendMessage: () => any;
+  reloadThread: () => Promise<any>;
+  photoMessage: (id: string) => void;
   shareBet: (bet: { matchId?: string; selection?: string; [more: string]: any }) => any; // one selection, or acca: a ready-made one
   sheetSweep: (id: any) => string;
   createGroupBet: () => boolean;
