@@ -12,6 +12,7 @@ import { morph } from './pager.js';
 import { GAMES } from './games.js';
 import { accaWords, betWords, openShare } from './share.js';
 import { LIKES, accaKey, likes, loadLikes, syncLikes, toggleLike } from './likes.js';
+import { inOrder, readTaste, theirSide } from './taste.js';
 import { scaleNow } from './main.js';
 
 export function useForYou({ rpc, events, bets, friendBets, placed }) {
@@ -22,7 +23,10 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     pending = null,
     busy = false,
     opened = 0,
-    waiting = false;
+    waiting = false,
+    /** @type {import('./taste.js').Taste} */
+    taste = new Map(),
+    fresher = null; // a newer one, used when they are next at the top of the feed
   const chosen = new Map(); // card -> the selection tapped on it
 
   /* ---- What is in the feed ---- */
@@ -56,16 +60,16 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     // where each sits in the feed, how many legs it takes, and what it takes from a match
     {
       id: 'upset',
-      at: 3,
+      at: 2,
       legs: 4,
       title: 'Underdog uprising',
       line: 'Four outsiders, one glorious day',
       take: 'outsider',
     },
-    { id: 'draws', at: 6, legs: 4, title: 'Nobody wants it', line: 'Four draws in a row', take: 'draw' },
+    { id: 'draws', at: 9, legs: 4, title: 'Nobody wants it', line: 'Four draws in a row', take: 'draw' },
     {
       id: 'wild',
-      at: 10,
+      at: 15,
       legs: 6,
       title: 'Tell your grandchildren',
       line: 'Six outsiders. Yes, six',
@@ -111,11 +115,11 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     if (S.sport === LIKES) return [];
     if (S.sport === MINI) return Object.keys(GAMES).map(game => ({ game }));
     const all = open().sort((a, b) => +new Date(a.starts) - +new Date(b.starts));
-    // friends' bets first, then what starts soonest
-    const list = (S.sport === 'For You' ? all : all.filter(f => f.sport === S.sport))
-      .flatMap(entries)
-      .sort((a, b) => +!!b.who.length - +!!a.who.length)
-      .slice(0, 30);
+    if (fresher && !feedPager.index) [taste, fresher] = [fresher, null];
+    const list = inOrder(
+      (S.sport === 'For You' ? all : all.filter(f => f.sport === S.sport)).flatMap(entries),
+      taste,
+    ).slice(0, 30);
     // Keep the cards still while someone is part way down the feed.
     const next = `${S.sport}:${list.map(e => e.key).sort()}`;
     const keys = list.map(e => e.key);
@@ -127,10 +131,11 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     const byKey = new Map(list.map(e => [e.key, e]));
     /** @type {FeedCard[]} */
     const out = order.map(k => ({ fx: byKey.get(k) }));
-    const shots = S.sport === 'For You' ? longShots(all) : [];
-    for (const acca of shots.sort((a, b) => a.at - b.at)) out.splice(Math.min(acca.at, out.length), 0, { acca });
     if (S.sport === 'For You' && out.length)
       PLACEMENTS.forEach(([game, at], dealt) => out.splice(Math.min(at + dealt, out.length), 0, { game }));
+    // last, so nothing moves them: whatever someone goes for, the first and third cards are long shots
+    const shots = S.sport === 'For You' ? longShots(all) : [];
+    for (const acca of shots.sort((a, b) => a.at - b.at)) out.splice(Math.min(acca.at, out.length), 0, { acca });
     return out;
   };
 
@@ -147,8 +152,11 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   const freshLikes = () => {
     if (!document.hidden)
       syncLikes()
-        .then(() => HOOKS.renderForYou())
-        .catch(() => {});
+        .catch(() => {}) // the ones on this phone will do
+        .then(() => readTaste(bets()))
+        .then(t => (fresher = t))
+        .catch(() => {}) // no connection: the order stays as it was
+        .then(() => HOOKS.renderForYou());
   };
   freshLikes();
   document.addEventListener('visibilitychange', freshLikes);
@@ -221,7 +229,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
   HOOKS.fixtureCard = f => {
     const longest = [...f.picks].sort((a, b) => b.odds - a.odds)[0];
     const named = name => f.picks.find(p => p.name === name);
-    const main = named(chosen.get(f.key)) || named(f.selection) || longest;
+    const main = named(chosen.get(f.key)) || named(f.selection) || named(theirSide(f, taste)) || longest;
     const headline =
       f.market === 'Winner'
         ? `${f.match}: ${main.name}`

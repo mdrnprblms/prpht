@@ -103,7 +103,7 @@ export const Saved = (() => {
     const name = plain(path);
     if (replaying && copy.data[name]) return upcoming(twin(copy.data[name]));
     const value = await get(path);
-    keep(name, value);
+    if (!name.includes('=in.(')) keep(name, value); // a look-up of particular rows is not needed to open
     return value;
   };
   API.save = s => {
