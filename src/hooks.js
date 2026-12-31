@@ -34,6 +34,7 @@ export const HOOKS = {
   photoMessage: id => {}, // the editor, for a photo to this person
   makePost: what => {}, // the editor, for a photo with bets on it for your profile
   openAccount: () => {},
+  newPost: null, // choosing bets for a post on your profile. Set in the beta only
   sendMessage: () => {},
   shareBet: () => {},
 

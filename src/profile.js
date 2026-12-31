@@ -219,6 +219,10 @@ export function useProfiles() {
     draw();
     $('.pbody', layer).scrollTop = 0;
     load();
+    ready();
+  }
+  /* The logo and the typeface, before anything is drawn. */
+  function ready() {
     if (!shapes)
       Promise.all([cardParts(), artFonts()]).then(([got]) => {
         shapes = got;
@@ -302,6 +306,7 @@ export function useProfiles() {
     });
     layer.classList.remove('over');
     openSheet('postbet');
+    ready();
     try {
       const bets = await rpc('bets_to_post');
       if (draft === mine) mine.bets = bets;
@@ -312,7 +317,9 @@ export function useProfiles() {
   }
   async function send(args) {
     await API.sure('post_create', args);
-    await load();
+    // posted from the plus menu, it is shown where it went
+    if (id) await load();
+    else open(API.signedInAs());
     toast('Posted to your profile');
   }
   async function photographed(file) {
@@ -343,6 +350,7 @@ export function useProfiles() {
     if (draft && e.target.matches?.('[data-post-words]')) draft.body = e.target.value;
   });
 
+  HOOKS.newPost = make;
   const actions = {
     open: v => open(v),
     close,
