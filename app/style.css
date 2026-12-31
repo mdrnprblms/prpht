@@ -3073,6 +3073,7 @@ canvas.curve {
   font-variant-numeric: tabular-nums;
 }
 .finale.tie .fin-sum {
+  font-variant-numeric: normal;
   font-size: var(--t17);
 }
 .finale.won .fin-word {

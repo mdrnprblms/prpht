@@ -10,8 +10,9 @@ let now = null; // the one playing
 /** `stake` and `returns` are in pounds. With no stake no amount is shown.
     @param {{ result: string, word?: string, stake?: number, returns?: number }} what */
 export function finale({ result, word = '', stake = 0, returns = 0 }) {
-  const kind = result === 'won' || result === 'lost' ? result : 'tie',
-    text = word || WORDS[kind],
+  const part = result === 'lost' && returns > 0, // some of the stake came back: said quietly, like a tie
+    kind = part ? 'tie' : result === 'won' || result === 'lost' ? result : 'tie',
+    text = part ? `${money(returns)} back` : word || WORDS[kind],
     amount = kind === 'won' ? returns : kind === 'lost' ? stake - returns : 0;
   now?.end();
   const el = document.createElement('div');
@@ -19,7 +20,7 @@ export function finale({ result, word = '', stake = 0, returns = 0 }) {
   el.setAttribute('aria-hidden', 'true'); // the game says the result in words of its own
   const letters = [...text].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
   el.innerHTML = `<canvas></canvas><div class="fin-word" style="--n:${text.length}">${letters}</div>
-    ${amount || (kind === 'tie' && stake) ? `<div class="fin-sum">${kind === 'tie' ? 'Stake returned' : (kind === 'lost' ? '−' : '') + money(amount)}</div>` : ''}`;
+    ${amount || (kind === 'tie' && stake) ? `<div class="fin-sum">${part ? `of your ${money(stake)}` : kind === 'tie' ? 'Stake returned' : (kind === 'lost' ? '−' : '') + money(amount)}</div>` : ''}`;
   $('.device').appendChild(el);
   let raf = 0;
   const end = () => {
