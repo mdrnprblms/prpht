@@ -10,6 +10,7 @@ import { SLIDES, fault, offSlip, slideHTML, toast } from './dialogs.js';
 import { PLACEMENTS, avatar, feedPager, returnFigure } from './page-foryou.js';
 import { morph } from './pager.js';
 import { GAMES } from './games.js';
+import { accaWords, betWords, openShare } from './share.js';
 import { LIKES, accaKey, likes, loadLikes, syncLikes, toggleLike } from './likes.js';
 import { scaleNow } from './main.js';
 
@@ -252,7 +253,8 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="bets">${others.map(price).join('')}</div>
       <div class="grow"></div>
       ${whose}
-      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
+      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.social" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.share}<span>Share</span></button>
+          <button class="rl" data-act="foryou.share" data-id="${esc(f.id)}" data-v="${esc(main.name)}">${I.pluscirc}<span>Add to story</span></button>
           <button class="rl ${liked ? 'liked' : ''}" data-act="foryou.like" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
           ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.pick" data-id="${esc(f.id)}" data-v="${esc(main.name)}" aria-label="${esc(`Bet ${FLAT} on ${main.name} at ${frac(main.odds)}`)}">${I.pound}<span>${FLAT} bet</span></button>`}</div></div>
     </article>`;
@@ -277,7 +279,8 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       <div class="grow"></div>
       <div class="hero" role="img" aria-label="${FLAT} returns ${figure} if all ${a.legs.length} come in"><div><span>${FLAT} returns</span></div><b style="font-size:${Math.min(72, Math.floor(380 / figure.length))}px">${figure}</b></div>
       <div class="grow"></div>
-      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.sharelong" data-id="${a.id}">${I.pluscirc}<span>Add to story</span></button>
+      <div class="foot"><div class="rail"><button class="rl" data-act="foryou.sociallong" data-id="${a.id}">${I.share}<span>Share</span></button>
+          <button class="rl" data-act="foryou.sharelong" data-id="${a.id}">${I.pluscirc}<span>Add to story</span></button>
           <button class="rl ${liked ? 'liked' : ''}" data-act="foryou.likelong" data-id="${a.id}" aria-pressed="${liked}">${liked ? I.heartf : I.heart}<span>Like</span></button>
           ${on ? `<span class="rl on">${I.chkfill}<span>Placed</span></span>` : `<button class="rl squish" data-act="foryou.long" data-id="${a.id}" aria-label="Bet ${FLAT} on ${esc(a.title)}, returns ${figure}">${I.pound}<span>${FLAT} bet</span></button>`}</div></div>
     </article>`;
@@ -466,7 +469,18 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     },
     cancel: () => !busy && close(),
     acca: () => pending && !busy && toSlip(),
+    // "share" is your story, inside the app; "social" is other apps
     share: ({ id, v }) => HOOKS.shareBet({ matchId: id, selection: v }),
+    social({ id, v }) {
+      const f = open().find(x => x.id === id),
+        pick = f?.picks.find(x => x.name === v);
+      if (!pick) return toast('Betting on that has closed');
+      openShare(betWords({ ...f, selection: v, price: pick.odds }));
+    },
+    sociallong({ id }) {
+      const a = onCard(id);
+      if (a) openShare(accaWords(a));
+    },
   };
   addActions('foryou', actions, (name, data, button, e) => {
     // the second half of a double tap on a price must not press whatever has just appeared under it

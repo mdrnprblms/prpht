@@ -90,6 +90,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `window.js` | The full-screen window that `duels`, `quick` and `table` open in |
 | `minis.js`, `table.js` | Mini Games menu, roulette table |
 | `foryou.js`, `stories.js` | For You feed, stories |
+| `share.js` | A bet or your own story as a picture, for Instagram, TikTok, Snapchat and the rest |
 | `safer.js` | Limits and breaks |
 | `back.js` | The phone's back button. It lists how to close every layer, so add any new full-screen view there |
 | `install.js`, `update.js`, `trace.js` | Home screen prompt, self-update, record of use |

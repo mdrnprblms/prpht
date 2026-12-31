@@ -2102,3 +2102,20 @@ a.rw.inv {
   font-size: var(--t13);
   opacity: 0.8;
 }
+
+/* ===== Sharing to other apps (share.js) ===== */
+.socialpic {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}
+.socialpic img,
+.socialpic .wait {
+  height: min(44dvh, 420px);
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  border-radius: 16px;
+}
+.socialpic .wait {
+  background: rgba(var(--p), 0.08);
+}

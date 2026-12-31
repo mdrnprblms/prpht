@@ -26,6 +26,7 @@ import { useGroupEvents } from './group-events.js';
 import { useGroupActions, useServerGroups } from './group-actions.js';
 import { useForYou } from './foryou.js';
 import { setInviteCode, useInvites } from './invites.js';
+import { useShare } from './share.js';
 import { useSaferPlay } from './safer.js';
 import { useRouletteTable } from './table.js';
 import { useNews } from './news.js';
@@ -196,6 +197,7 @@ useNews();
     useGroupEvents();
     useGroupActions();
     useInvites();
+    useShare();
   }
 
   /* ---- Profile pictures ---- */

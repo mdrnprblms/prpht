@@ -10,6 +10,7 @@ import { avatar } from './page-foryou.js';
 import { SHEETS, closeSheet, formSec, openSheet, renderSheet } from './sheets.js';
 import { cap } from './games.js';
 import { useEditor } from './editor.js';
+import { accaWords, betWords, openShare, plainWords } from './share.js';
 
 export function useStories(ctx) {
   let rpc,
@@ -119,10 +120,32 @@ export function useStories(ctx) {
       return `${kicker(s.own ? 'Event' : 'Watch party')}<h3>${esc(match)}</h3><p><b>${esc(s.venue)}</b><br>${esc(KICK.label(when(s)))}</p>${words}`;
     return `${kicker(`Group bet · ${FLAT}`)}<h3>${esc(s.question)}</h3>${words}`;
   }
+  /* Your own story in other apps. A watch party says where people will be, and a group bet is between friends: neither goes out. */
+  const outside = s => ['photo', 'text', 'bet', 'acca'].includes(s.kind);
+  function sendOut(s) {
+    if (s.kind === 'photo')
+      return openShare(plainWords(s.body || 'My story'), async () => {
+        const r = await fetch(await photo(s.photo));
+        if (!r.ok) throw new Error('no photo');
+        return r.blob();
+      });
+    if (s.kind === 'acca') return openShare(accaWords(s));
+    if (s.kind === 'text') return openShare(plainWords(s.body));
+    const f = fixture(s.event);
+    openShare(
+      betWords({
+        selection: s.selection,
+        match: s.match || f?.match || '',
+        league: f?.league,
+        price: s.price,
+        starts: when(s),
+      }),
+    );
+  }
   function foot(s) {
     const go = (grp, label) => `<button class="go" data-act="group.${grp}">${label}</button>`;
     if (s.mine)
-      return `<button class="quiet" data-act="group.storydelete">Delete</button>${go('newstory', 'Add another')}`;
+      return `<button class="quiet" data-act="group.storydelete">Delete</button>${outside(s) ? '<button class="quiet" data-act="group.storysocial">Share</button>' : ''}${go('newstory', 'Add another')}`;
     let main = '';
     if (s.kind === 'bet') {
       const price = fixture(s.event)?.prices[s.selection];
@@ -440,6 +463,11 @@ export function useStories(ctx) {
     pausestory: () => pause(!paused),
     nextstory: () => show(story.i + 1),
     prevstory: () => show(story.i - 1),
+    storysocial: () => {
+      const s = current();
+      close();
+      sendOut(s);
+    },
     storycopy: () => {
       const s = current();
       ctx.actions.copy(s.selection, s.event);

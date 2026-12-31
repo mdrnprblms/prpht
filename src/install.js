@@ -78,5 +78,5 @@ export const Install = (() => {
             : `<div class="t13 lh14 rw">${HOW}</div>`,
           'Notifications on iPhone only work from the home screen.',
         );
-  return { section };
+  return { section, ios };
 })();
