@@ -72,6 +72,7 @@ export function ask({
   destructive = false,
   input = null,
   options = null,
+  art = '', // a picture above the title, as HTML
 }) {
   asking?.done(false);
   const layer = document.createElement('div'),
@@ -79,7 +80,7 @@ export function ask({
   layer.className = 'ask';
   layer.innerHTML = `<button class="askscrim" data-ask="no" tabindex="-1" aria-label="${esc(cancel)}"></button>
     <form class="askcard" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" ${text ? 'aria-describedby="ask-d"' : ''}>
-      <h2 id="ask-t">${esc(title)}</h2>${text ? `<p id="ask-d">${esc(text)}</p>` : ''}
+      ${art}<h2 id="ask-t">${esc(title)}</h2>${text ? `<p id="ask-d">${esc(text)}</p>` : ''}
       ${input ? `<textarea name="words" rows="${input.rows || 3}" maxlength="${input.max || 500}" aria-label="${esc(input.label)}" placeholder="${esc(input.placeholder || '')}" ${input.readonly ? 'readonly' : ''}>${esc(input.value || '')}</textarea>` : ''}
       ${
         options

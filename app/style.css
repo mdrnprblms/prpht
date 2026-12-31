@@ -2850,7 +2850,9 @@ canvas.curve {
   border-radius: calc(var(--w) * 0.14);
   background: var(--face);
   color: var(--ink);
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    inset 0 0 0 1.5px var(--card-edge, transparent),
+    0 1px 5px rgba(0, 0, 0, 0.2);
   animation: deal 0.62s both;
   flex: none;
   text-align: center;
@@ -2862,7 +2864,8 @@ canvas.curve {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: repeating-linear-gradient(45deg, rgba(62, 82, 16, 0.28) 0 3px, transparent 3px 8px) var(--accent-fixed);
+  background: var(--back); /* skins.js */
+  transform: scaleX(-1); /* the card is facing away, which would mirror it */
   opacity: 0;
   animation: cardback 0.62s both;
 }
@@ -2889,11 +2892,7 @@ canvas.curve {
   color: var(--rred);
 }
 .pcard.down {
-  background: var(--accent);
-  color: rgba(62, 82, 16, 0.75);
-}
-.pcard.down .logo-mask {
-  width: 76%;
+  background: var(--back);
 }
 .pcard i {
   position: absolute;
@@ -3260,9 +3259,9 @@ canvas.curve {
   height: 40px;
   flex: none;
   border-radius: 24%;
-  background: var(--face);
-  border: 1px solid rgba(var(--p), 0.14);
-  color: var(--ink);
+  background: var(--die-bg, var(--face));
+  border: 1px solid var(--die-edge, rgba(var(--p), 0.14));
+  color: var(--die-ink, var(--ink));
   transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .die svg {
@@ -3273,7 +3272,7 @@ canvas.curve {
 }
 .die[aria-pressed='true'] {
   background: var(--accent);
-  color: var(--brand-fixed);
+  color: var(--on-accent);
   transform: translateY(-4px) scale(1.06);
 }
 .die.dimmed {
@@ -4706,6 +4705,89 @@ button.hint {
   font-size: var(--t14);
   line-height: 1.4;
   color: var(--label2);
+}
+/* The founders set, fanned out above the news of it */
+.fnd {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 168px;
+  margin-bottom: 4px;
+}
+.fnd .skcard {
+  --w: 86px;
+  margin: 0 -26px;
+  transform: translateY(8px) rotate(-14deg);
+  animation: fndin 0.7s 0.1s cubic-bezier(0.25, 1.4, 0.45, 1) backwards;
+}
+.fnd .skcard:nth-child(2) {
+  transform: translateY(-4px);
+  animation-delay: 0.22s;
+}
+.fnd .skcard:nth-child(3) {
+  transform: translateY(8px) rotate(14deg);
+  animation-delay: 0.34s;
+}
+.fnd .die {
+  position: absolute;
+  top: 138px;
+  left: calc(50% - 50px);
+  transform: rotate(-12deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: fndroll 0.7s 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
+}
+.fnd .die + .die {
+  left: calc(50% + 8px);
+  transform: rotate(16deg);
+  animation-delay: 0.7s;
+}
+@keyframes fndin {
+  from {
+    opacity: 0;
+    transform: translateY(120px) rotate(0deg) scale(0.6);
+  }
+}
+@keyframes fndroll {
+  from {
+    opacity: 0;
+    transform: translateX(-160px) rotate(-420deg);
+  }
+}
+
+/* Choosing cards and dice, on the account page */
+.skcard {
+  display: block;
+  flex: none;
+  width: var(--w, 54px);
+  height: calc(var(--w, 54px) * 1.414);
+  border-radius: calc(var(--w, 54px) * 0.12);
+  background: var(--back);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+}
+.skins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px;
+}
+.skins + .skins {
+  border-top: 1px solid var(--sep);
+}
+.skins button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px 10px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-size: var(--t12);
+  font-weight: 600;
+  text-align: center;
+}
+.skins button[aria-checked='true'] {
+  border-color: var(--accent);
+  background: rgba(var(--p), 0.05);
 }
 .askcard textarea {
   width: 100%;

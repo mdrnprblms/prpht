@@ -15,6 +15,7 @@ import { cap } from './games.js';
 import { startApp } from './main.js';
 import { useTrace } from './trace.js';
 import { Install } from './install.js';
+import { announceFounders, skinSection, useSkins } from './skins.js';
 import { returnToPlace, useUpdates } from './update.js';
 import { Fixtures } from './fixtures.js';
 import { useServerGames } from './server-games.js';
@@ -356,6 +357,7 @@ useNews();
       splash.hidden = true;
     }
     if (saved) Saved.end(catchUp);
+    announceFounders(ask, toast);
   }
   /* The app opened from the copy on this phone. Fetch today's, and stop showing it to anyone no longer allowed in. */
   let catchUp;
@@ -365,6 +367,7 @@ useNews();
   };
   async function start(saved) {
     load();
+    useSkins({ founders: true });
     useAccount();
     S.me = me.display_name;
     useRealBoard();
@@ -605,6 +608,7 @@ useNews();
             )
       }
       ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
+      ${skinSection()}
       ${me.admin ? formSec('Admin', btn('invite', 'Create an invite code') + btn('admin', 'Results and manual events')) : ''}
       ${formSec('Account', btn('export', 'Download my data') + btn('signout', 'Sign out') + btn('delete', 'Delete account', 'destr'))}`;
   }

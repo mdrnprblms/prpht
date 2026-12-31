@@ -836,7 +836,7 @@ const rankLabel = r => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[r] || String(r);
    the same element, and is not dealt again, when it can be switched. */
 function playingCard(card, { down = false, w = 58, ace = null, tap = null, key = '', turn = false } = {}) {
   const inner = down
-    ? '<span class="logo-mask"></span>'
+    ? ''
     : `<b>${rankLabel(card.rank)}</b><svg class="suit" viewBox="0 0 24 24"><path d="${SUIT_PATH[card.suit]}"/></svg>${ace != null ? `<i>${ace}</i>` : ''}`;
   const cls = `pcard ${down ? 'down' : ''} ${card && (card.suit === 'hearts' || card.suit === 'diamonds') ? 'redsuit' : ''} ${tap ? 'tap' : ''} ${turn ? 'turn' : ''}`;
   const style = `--w:${w}px`;

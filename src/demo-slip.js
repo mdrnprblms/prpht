@@ -1,4 +1,5 @@
 /* Demo only: a bet slip that settles itself, and the account page. */
+import { skinSection } from './skins.js';
 import { BRAND } from './brand.js';
 import { money } from './rules.js';
 import { HOOKS } from './hooks.js';
@@ -120,6 +121,7 @@ export function sheetAccount() {
     ${formSec('Balance', `<div class="block rw"><div class="big js-bal">${money(S.balance)}</div><div class="t12 bold mt4 ${prof >= 0 ? 'good' : 'bad'}">Profit / loss: ${money(prof)}</div></div>`, 'Demo only. £ here is pretend money: nothing can be paid in or taken out.')}
     ${formSec('Stats', `<div class="rw stats"><div><b>${S.history.length}</b><span>Placed</span></div><div><b>${won}</b><span>Won</span></div><div><b>${S.history.length ? Math.round((won / S.history.length) * 100) + '%' : '–'}</b><span>Win rate</span></div></div>`)}
     ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
+    ${skinSection()}
     ${formSec('Group bets', sw)}
     ${formSec('Bet history', (S.history.length ? '' : `<div class="t13 rw ter">No bets yet</div>`) + hist + `<button class="t17 rw destr" data-act="reset">Reset demo</button>`)}`;
 }

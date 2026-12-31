@@ -25,6 +25,7 @@ import {
 import { resetDemo, sheetAccount } from './demo-slip.js';
 import { convo, friendPager, useFriendPager, nowLabel, sheetShare } from './demo-friends.js';
 import { rebuildFeed, sheetOdds } from './demo-feed.js';
+import { useSkins } from './skins.js';
 
 S.me = 'Luke P';
 S.balance = 10;
@@ -36,6 +37,7 @@ Object.assign(PHOTOS, DEMO_PHOTOS);
 Object.assign(KICK, kickoffParser(D.fixtures.map(f => f.time)));
 HOOKS.mapHint = () =>
   `<button class="hint" data-act="custombet">${I.pluscirc}Add a custom bet to create a private event</button>`;
+useSkins();
 SHEETS.account.body = sheetAccount;
 SHEETS.newbet.body = sheetNewBet;
 SHEETS.share = { title: 'Send to', right: 'Done', label: 'Share bet', cls: 'half', body: sheetShare };

@@ -1292,7 +1292,7 @@ a.rw.inv {
   border-radius: 10px;
   background: #fff;
   color: #1b1b1b;
-  border: 2px solid #d8d8cc;
+  border: 2px solid var(--card-edge, #d8d8cc);
   font-size: var(--t22);
   line-height: 1.1;
 }
@@ -2605,8 +2605,8 @@ a.rw.inv {
 .tv-mini {
   display: block;
   border-radius: 22%;
-  background: linear-gradient(145deg, #fbf1d9, #d9c49a);
-  color: #2a170c;
+  background: var(--die-bg, linear-gradient(145deg, #fbf1d9, #d9c49a)); /* skins.js */
+  color: var(--die-ink, #2a170c);
 }
 .tv-die {
   position: absolute;

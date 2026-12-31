@@ -34,6 +34,8 @@ direction, as long as nothing imported is used until something is called.
 | `brand.js` | Name, address, server and keys: what changes between brands |
 | `rules.js` | Rules with no screen: games, odds, kick-off times. Tested in `test/rules.test.mjs` |
 | `games.js` | The five house games and head to head: a model and a view for each |
+| `finale.js` | How a game ends: the win, loss and tie animations, and which endings have been watched |
+| `skins.js` | Card backs and dice to choose from, and the founders set |
 | `hooks.js` | `HOOKS`, what the two versions do differently: blanks that each one fills in. And `ACTIONS`, what each tap does |
 | `types.d.ts` | The shapes of the main things, for the type check |
 | `helpers.js` | Shared by every file: finding elements, escaping text, prices, icons. |
