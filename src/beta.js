@@ -36,6 +36,7 @@ import { useMiniMenu } from './minis.js';
 import { useDuels } from './duels.js';
 import { useQuickGames } from './quick.js';
 import { useSolo } from './solo.js';
+import { useTavern } from './tavern.js';
 import { useBack } from './back.js';
 
 useUpdates();
@@ -417,6 +418,7 @@ useNews();
     const duels = useDuels({ rpc, refresh });
     const quick = useQuickGames({ rpc, refresh });
     useSolo({ rpc, refresh, duels, quick, table });
+    useTavern();
     renderAll();
     useBack();
     returnToPlace();

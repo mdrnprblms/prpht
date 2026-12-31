@@ -2463,3 +2463,337 @@ a.rw.inv {
 .edbets small {
   display: block;
 }
+
+/* ===== Farkle at the table (tavern.js). A lit room, so dark in either theme ===== */
+.tv-open {
+  align-self: center;
+  min-height: 36px;
+  margin-bottom: 6px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid var(--accent);
+  font-size: var(--t12);
+  font-weight: 700;
+  color: var(--brand-text);
+}
+.tv-open em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--label2);
+}
+.gw.tavern {
+  background: radial-gradient(circle at 50% 18%, #4a3320, #140d08 70%);
+  color: #f3e6cd;
+}
+.gw.tavern .gw-head button {
+  color: #e9c98a;
+}
+.tv {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 10px 8px;
+}
+.tv > * {
+  flex: none;
+}
+.tv-opp {
+  position: relative;
+  align-self: center;
+  width: 240px;
+  height: 150px;
+  animation: tvbreathe 5s ease-in-out infinite;
+}
+.tv-opp > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tv-face {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+.tv-face .av {
+  border-radius: 50%;
+  filter: sepia(0.25);
+}
+.tv-eyes {
+  display: flex;
+  gap: 12px;
+}
+.tv-eyes i {
+  width: 7px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e9c98a;
+  animation: tvblink 6s infinite;
+}
+.tv-name {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: 9px;
+  background: #140d08cc;
+  font-size: var(--t11);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.tv-bubble {
+  position: absolute;
+  left: 164px;
+  top: 14px;
+  width: max-content;
+  max-width: 108px;
+  padding: 6px 9px;
+  border-radius: 12px 12px 12px 2px;
+  background: #f3e6cd;
+  color: #2a170c;
+  font-size: var(--t11);
+  font-weight: 700;
+}
+.tv-score {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.tv-score div {
+  flex: 1;
+  max-width: 84px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: #0006;
+  text-align: center;
+}
+.tv-score dt {
+  font-size: min(var(--t11), 14px);
+  color: #cdb78e;
+}
+.tv-score dd {
+  margin: 0;
+  font-size: var(--t14);
+  font-weight: 900;
+}
+.tv .tv-table {
+  position: relative;
+  flex: 1 0 290px;
+  max-height: 460px;
+  border-radius: 14px;
+  border: 8px solid #3a2210;
+  background:
+    radial-gradient(circle at 50% 45%, #0000 40%, #0007),
+    repeating-linear-gradient(90deg, #0000 0 62px, #0005 62px 64px),
+    repeating-linear-gradient(90deg, #7a4f2b 0 21px, #74492a 21px 47px, #805430 47px 96px);
+  box-shadow: 0 10px 24px #000a;
+  overflow: hidden;
+}
+.tv-dice {
+  position: absolute;
+  inset: 0;
+}
+.tv-die,
+.tv-mini {
+  display: block;
+  border-radius: 22%;
+  background: linear-gradient(145deg, #fbf1d9, #d9c49a);
+  color: #2a170c;
+}
+.tv-die {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 50px;
+  height: 50px;
+  transform: translate(-50%, -50%) rotate(var(--r));
+  box-shadow: 2px 6px 8px #0008;
+  transition:
+    left 0.3s,
+    top 0.3s,
+    opacity 0.3s,
+    transform 0.2s;
+  animation: tvpour 0.62s cubic-bezier(0.2, 0.8, 0.35, 1.15) backwards;
+}
+.tv-die:disabled {
+  cursor: default;
+}
+.tv-die svg,
+.tv-mini svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.tv-die[aria-pressed='true'] {
+  transform: translate(-50%, -58%) rotate(var(--r)) scale(1.1);
+  box-shadow:
+    0 0 0 3px #ffd36a,
+    2px 12px 14px #0009;
+}
+.tv-die.dud,
+.tv-mini.dud {
+  filter: brightness(0.6) sepia(0.4);
+}
+.tv-die.gather {
+  left: 86%;
+  top: 86%;
+  opacity: 0;
+}
+.tv-mini {
+  width: 24px;
+  height: 24px;
+  box-shadow: 1px 3px 4px #0008;
+}
+.tv-theirs,
+.tv-kept {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tv-theirs {
+  top: 10px;
+  left: 50px;
+  right: 50px;
+  justify-content: center;
+}
+.tv-kept {
+  left: 10px;
+  bottom: 10px;
+  right: 96px;
+}
+.tv-cup {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 76px;
+  transform-origin: 50% 80%;
+  pointer-events: none;
+}
+.tv-cup svg {
+  display: block;
+  width: 100%;
+}
+.tv-cup.shake {
+  animation: tvshake 0.42s ease-in-out infinite;
+}
+.tv-candle {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 14px;
+  height: 30px;
+  border-radius: 3px;
+  background: #e8dcb8;
+  box-shadow: 0 0 60px 30px #ffb34722;
+}
+.tv-candle i {
+  position: absolute;
+  left: 3px;
+  top: -13px;
+  width: 8px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: radial-gradient(circle at 50% 70%, #fff6c0, #ff9d2e 70%);
+  box-shadow: 0 0 14px 6px #ff9d2e66;
+  animation: tvflame 1.3s ease-in-out infinite alternate;
+}
+.tv-say {
+  min-height: 1.4em;
+  margin: 8px 0 6px;
+  text-align: center;
+  font-size: var(--t13);
+  font-weight: 700;
+}
+.tv-controls {
+  display: flex;
+  gap: 8px;
+  min-height: 46px;
+}
+.tv-btn {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #e9c98a;
+  color: #2a170c;
+  text-align: center;
+  font-size: var(--t13);
+  font-weight: 900;
+}
+.tv-btn.plain {
+  background: none;
+  border: 1px solid #e9c98a88;
+  color: #f3e6cd;
+}
+.tv-btn.bank {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tv-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tv-rules {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: min(var(--t11), 14px);
+  color: #cdb78e;
+}
+@keyframes tvpour {
+  from {
+    left: 86%;
+    top: 82%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-320deg) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes tvshake {
+  25% {
+    transform: translate(-6px, -10px) rotate(-22deg);
+  }
+  75% {
+    transform: translate(3px, -6px) rotate(16deg);
+  }
+}
+@keyframes tvflame {
+  to {
+    transform: scale(0.85, 1.15) rotate(5deg);
+  }
+}
+@keyframes tvbreathe {
+  50% {
+    transform: translateY(3px);
+  }
+}
+@keyframes tvblink {
+  0%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-opp,
+  .tv-die,
+  .tv-cup.shake,
+  .tv-candle i,
+  .tv-eyes i {
+    animation: none;
+  }
+}
