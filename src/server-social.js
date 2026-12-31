@@ -5,12 +5,12 @@ import { pounds } from './rules.js';
 import { API } from './api.js';
 import { HOOKS, addActions } from './hooks.js';
 import { S, isPlaced } from './state.js';
-import { $, I, esc, frac, svg } from './helpers.js';
+import { $, $$, I, esc, frac, svg } from './helpers.js';
 import { REPORT, ask, fault, messageMenu, toast } from './dialogs.js';
 import { morph } from './pager.js';
 import { acctBtn, avatar, balance } from './page-foryou.js';
 import { renderAll, renderBalances, renderOverlays } from './pages.js';
-import { closeSheet } from './sheets.js';
+import { closeSheet, dismissSheet } from './sheets.js';
 import { GAMES, GI, H2H, cap } from './games.js';
 import { Challenge } from './challenges.js';
 import { News } from './news.js';
@@ -286,13 +286,23 @@ export function useServerSocial(rpc, refresh) {
   useServerMatches(rpc, refresh);
 
   /* ---- Keeping up to date ---- */
+  /* From wherever you are: what covers the game is closed first. Unsaved work stays, with the game behind it. */
+  function goToMatch(id) {
+    if (!match(id)) return; // it has gone since
+    for (const act of ['group.closestory', 'profile.shut', 'profile.close'])
+      $(`.device > :not([hidden]) [data-act="${act}"]`)?.click();
+    for (const box of $$('.device > .ov')) $('[data-gw="back"]', box)?.click();
+    if (S.sheet) dismissSheet();
+    H2H.play(id);
+  }
   function announce(next) {
     const unread = next.friends.reduce((t, f) => t + f.unread, 0),
       requests = next.incoming.length;
     const turns = next.matches.filter(m => open(m) && myMove(m)).map(m => m.id);
     if (seen) {
       const from = next.friends.find(f => f.unread && f.id !== S.thread);
-      if (turns.some(id => !seen.turns.includes(id))) toast('A head to head is waiting on you.');
+      const turn = turns.find(id => !seen.turns.includes(id));
+      if (turn) toast('A head-to-head is waiting for you.', 6000, null, () => goToMatch(turn));
       else if (requests > seen.requests) toast('You have a friend request.');
       else if (unread > seen.unread && from) toast(`New message from ${from.name}`);
     }

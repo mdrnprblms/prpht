@@ -7,24 +7,31 @@ import { renderSheet } from './sheets.js';
 import { scaleNow } from './main.js';
 
 let toastT;
-export function toast(msg, ms = Math.max(2600, msg.length * 65), undo = null) {
+/** With `go`, the message is a button that takes you to what it is about.
+    @param {string} msg @param {number} [ms] @param {(() => void) | null} [undo] @param {(() => void) | null} [go] */
+export function toast(msg, ms = Math.max(2600, msg.length * 65), undo = null, go = null) {
   const el = $('#toast'),
     box = $('div', el);
-  box.textContent = msg;
+  box.textContent = go ? '' : msg;
   el.classList.add('on');
   const done = () => {
     el.classList.remove('on');
-    $('button', box)?.remove();
+    const b = $('button', box);
+    if (go && b)
+      b.disabled = true; // the words stay while it fades
+    else b?.remove();
   };
-  if (undo) {
+  const act = undo || go;
+  if (act) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Undo';
+    b.textContent = undo ? 'Undo' : msg;
+    b.className = undo ? '' : 'leads';
     b.addEventListener('click', e => {
       e.stopPropagation();
       clearTimeout(toastT);
       done();
-      undo();
+      act();
     });
     box.append(b);
   }

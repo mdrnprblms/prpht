@@ -4730,6 +4730,18 @@ a.rw {
   position: absolute;
   inset: -12px -18px;
 }
+/* the whole message is the button */
+#toast div button.leads {
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  color: #fff;
+}
+#toast div button.leads::before {
+  content: '';
+  position: absolute;
+  inset: -10px -16px;
+}
 #toast:not(.on) button {
   pointer-events: none;
 }
