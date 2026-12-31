@@ -82,6 +82,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `outbox.js` | Messages waiting to be sent (`Outbox`) |
 | `server-social.js` | Friends and messages; `Social` is what it shares with the next two |
 | `server-matches.js` | Head to head |
+| `game-boards.js` | A leaderboard for each game, by wins or best score |
 | `tavern.js` | On trial: Farkle across a tavern table, another view of the same game |
 | `server-push.js` | Notifications |
 | `server-groups.js` | Group bets, watch parties and events: what is loaded, shared as `Groups` |

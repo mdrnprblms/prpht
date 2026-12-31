@@ -688,6 +688,7 @@ export function useDuels({ rpc, refresh }) {
     win = GameWindow.open({
       cls: 'du',
       title: TITLES[game],
+      game,
       body: '<p class="du-say" role="status"></p><div class="du-body"></div>',
       closed,
       back: () => {
@@ -740,6 +741,7 @@ export function useDuels({ rpc, refresh }) {
   });
 
   return {
+    titles: TITLES,
     open,
     solo: which => {
       open(which);

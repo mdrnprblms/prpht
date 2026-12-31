@@ -371,7 +371,7 @@ export function useServerMatches(rpc, refresh) {
     const { game: g, only, target, stake } = H2H.picker;
     return `<div class="ov picker-ov" data-key="picker"><button class="ov-scrim" data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close"></button>
       <div class="ov-panel" role="dialog" aria-modal="true" aria-label="Play a friend">
-        <div class="ov-h"><small>PLAY A FRIEND</small><button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
+        <div class="ov-h"><small>PLAY A FRIEND</small><span class="grow"></span>${HOOKS.boardButton(g)}<button data-act="g" data-g="h2h" data-a="cancel" data-v="" aria-label="Close">${I.x}</button></div>
         <div class="gpick">${['blackjack', 'farkle', 'liars'].map(k => `<button data-act="g" data-g="h2h" data-a="choose" data-v="${k}" aria-pressed="${g === k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
         <label class="slide"><span data-out="target">${Social.lengthName(g, target)}</span><input type="range" data-pick="target" min="0" max="${Social.TARGETS[g].length - 1}" step="1" value="${Social.TARGETS[g].indexOf(target)}" style="${Social.fill(Social.TARGETS[g].indexOf(target), 0, Social.TARGETS[g].length - 1)}" aria-label="Game length"></label>
         <label class="slide"><span data-out="stake">${Social.pot(stake)}</span><input type="range" data-pick="stake" min="50" max="500" step="50" value="${stake}" style="${Social.fill(stake, 50, 500)}" aria-label="Stake"></label><hr>

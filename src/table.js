@@ -160,6 +160,7 @@ export function useRouletteTable({ rpc }) {
     win = GameWindow.open({
       cls: 'rt',
       title: 'Roulette',
+      game: 'roulette',
       label: 'Roulette table',
       closed: () => {
         box = null;

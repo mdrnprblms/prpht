@@ -451,6 +451,7 @@ export function useQuickGames({ rpc, refresh }) {
       win = GameWindow.open({
         cls: 'qg',
         title: LIST[view.game].title,
+        game: view.game,
         body: '<div class="qg-body"></div>',
         closed,
         back: () => (view.id != null ? show({ game: view.game }) : win.close()),

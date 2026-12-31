@@ -53,6 +53,7 @@ export const HOOKS = {
   renderBar: () => {},
   renderForYou: () => {},
   gameCard: () => '',
+  boardButton: () => '', // to a game's leaderboard, where there are any
   mapNode: () => '',
   pageFixtures: () => '',
 };

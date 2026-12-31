@@ -94,6 +94,7 @@ interface Hooks {
   renderBar: () => void;
   renderForYou: () => void;
   gameCard: (game: string) => string;
+  boardButton: (game: string) => string;
   mapNode: (point: any) => string;
   pageFixtures: () => string;
 }

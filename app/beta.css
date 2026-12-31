@@ -2797,3 +2797,63 @@ a.rw.inv {
     animation: none;
   }
 }
+
+/* ===== A leaderboard for each game (game-boards.js) ===== */
+.rank-n {
+  min-width: 1.6em;
+  text-align: center;
+  color: var(--label2);
+}
+.rank small {
+  display: block;
+  font-size: var(--t11);
+  color: var(--label2);
+}
+.rank .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rank > b:last-child {
+  flex: none;
+}
+.rank.mine {
+  background: var(--accent-soft);
+}
+.rank.mine small {
+  color: var(--label);
+}
+.rank-b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -8px;
+  color: var(--brand-text);
+  font-size: var(--t18);
+}
+.gw-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gw-head .rank-b {
+  margin: 0;
+}
+.ov-h .rank-b {
+  margin: -14px 8px -14px 0;
+  color: var(--brand-text);
+  font-size: var(--t18);
+}
+.mm .rank-all {
+  grid-column: 1/-1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px;
+}
+.mm .rank-all svg {
+  width: 22px;
+  height: 22px;
+}

@@ -38,6 +38,7 @@ import { useDuels } from './duels.js';
 import { useQuickGames } from './quick.js';
 import { useSolo } from './solo.js';
 import { useTavern } from './tavern.js';
+import { useGameBoards } from './game-boards.js';
 import { useBack } from './back.js';
 
 useUpdates();
@@ -422,6 +423,7 @@ useNews();
     const quick = useQuickGames({ rpc, refresh });
     useSolo({ rpc, refresh, duels, quick, table });
     useTavern();
+    useGameBoards({ rpc, duels, quick });
     renderAll();
     useBack();
     returnToPlace();

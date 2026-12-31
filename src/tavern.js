@@ -183,6 +183,7 @@ export function useTavern() {
       GameWindow.open({
         cls: 'tavern',
         title: 'Farkle',
+        game: 'farkle',
         label: 'Farkle at the table',
         body: `<div class="tv" data-game="tavern-${v}" data-own></div>`,
       });
