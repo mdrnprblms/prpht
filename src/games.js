@@ -21,7 +21,8 @@ import {
   FLAT,
 } from './rules.js';
 import { S } from './state.js';
-import { $$, esc } from './helpers.js';
+import { $, $$, esc } from './helpers.js';
+import { finale } from './finale.js';
 import { morph } from './pager.js';
 import { gameOnScreen } from './page-foryou.js';
 import { gamesChanged, renderOverlays } from './pages.js';
@@ -83,6 +84,14 @@ export const GAMES = {
   },
 };
 
+/* Is this game what is on the screen? */
+function watching(game) {
+  const { left, top, width, height } = $('.device').getBoundingClientRect(),
+    at = document.elementFromPoint(left + width / 2, top + height * 0.45)?.closest('.slot, .gw, .match-ov');
+  if (!at?.matches('.slot')) return !!at;
+  const key = Object.keys(GAMES).find(k => GAMES[k].title === game);
+  return !!at.querySelector(`[data-game="${key}"]`);
+}
 /* ---- The wallet seam (GameBankroll.swift): one balance, shared history ---- */
 export const Bank = {
   can: () => S.balance + 1e-9 >= STAKE,
@@ -94,7 +103,13 @@ export const Bank = {
   credit(n) {
     if (n > 0) S.balance = pence(S.balance + n);
   },
-  record(game, detail, stake, returns, multiplier) {
+  /* `word` is how it ended, where the game has a better one than won or lost. */
+  record(game, detail, stake, returns, multiplier, word = '') {
+    // once the board shows the result, and only if you are still looking at it
+    setTimeout(() => {
+      const result = returns > stake ? 'won' : returns < stake ? 'lost' : 'tie';
+      if (watching(game)) finale({ result, word, stake, returns });
+    }, 250);
     S.history.unshift({
       label: game,
       match: detail,
@@ -108,6 +123,9 @@ export const Bank = {
 };
 export const NO_FUNDS = `Not enough balance for a ${money(STAKE)} stake.`;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* Cards: the wait before the next one leaves the deck, and for one to land, turn over and be read. */
+export const DEAL = 360,
+  TURN = 720;
 
 /* ---- Coin flip ---- */
 export const Coin = {
@@ -358,6 +376,8 @@ export class BlackjackGame {
     this.active = 0;
     this.dealer = [];
     this.hole = true;
+    this.shown = Infinity; // how many of the other side's cards are face up
+    this.flair = ''; // 'won' or 'lost' once a match is over
     this.commitment = null;
     this.lastPayout = null;
     this.note = null;
@@ -420,7 +440,7 @@ export class BlackjackGame {
     this.phase = 'dealing';
     gamesChanged();
     for (let step = 0; step < 4; step++) {
-      await sleep(280);
+      await sleep(DEAL);
       (step % 2 ? this.dealer : this.hands[0].cards).push(this.draw());
       gamesChanged();
     }
@@ -437,6 +457,9 @@ export class BlackjackGame {
     h.cards.push(this.draw());
     gamesChanged();
     if (boxTotal(h) > 21) {
+      this.phase = 'dealing';
+      await sleep(TURN);
+      this.phase = 'playerTurn';
       h.stood = true;
       await this.advance();
     } else if (boxTotal(h) === 21) await this.stand();
@@ -454,7 +477,7 @@ export class BlackjackGame {
     h.doubled = true;
     h.cards.push(this.draw());
     gamesChanged();
-    await sleep(350);
+    await sleep(TURN);
     h.stood = true;
     this.phase = 'playerTurn';
     await this.advance();
@@ -469,7 +492,7 @@ export class BlackjackGame {
     this.hands.push(this.box([moved], true));
     gamesChanged();
     for (const h of this.hands) {
-      await sleep(280);
+      await sleep(DEAL);
       h.cards.push(this.draw());
       gamesChanged();
     }
@@ -496,16 +519,16 @@ export class BlackjackGame {
     }
     this.phase = 'dealerTurn';
     gamesChanged();
-    await sleep(250);
+    await sleep(DEAL);
     this.hole = false;
     gamesChanged();
     if (this.hands.some(h => boxTotal(h) <= 21))
       while (handScore(this.dealer).total < 17) {
-        await sleep(280);
+        await sleep(TURN);
         this.dealer.push(this.draw());
         gamesChanged();
       }
-    await sleep(200);
+    await sleep(TURN);
     this.settle();
   }
   settle() {
@@ -549,6 +572,7 @@ export class BlackjackGame {
       staked,
       payout,
       staked > 0 ? pence(payout / staked) : 0,
+      this.hands.length > 1 ? '' : OUTCOMES[this.hands[0].result].headline,
     );
     gamesChanged();
   }
@@ -808,23 +832,27 @@ function rouletteView(m) {
 }
 
 const rankLabel = r => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[r] || String(r);
-function playingCard(card, { down = false, w = 58, ace = null, tap = null, key = '' } = {}) {
+/* `turn` is a card turned over where it lies; any other comes from the deck. An ace is a button from the start, so it is
+   the same element, and is not dealt again, when it can be switched. */
+function playingCard(card, { down = false, w = 58, ace = null, tap = null, key = '', turn = false } = {}) {
   const inner = down
     ? '<span class="logo-mask"></span>'
     : `<b>${rankLabel(card.rank)}</b><svg class="suit" viewBox="0 0 24 24"><path d="${SUIT_PATH[card.suit]}"/></svg>${ace != null ? `<i>${ace}</i>` : ''}`;
-  const cls = `pcard ${down ? 'down' : ''} ${card && (card.suit === 'hearts' || card.suit === 'diamonds') ? 'redsuit' : ''} ${tap ? 'tap' : ''}`;
+  const cls = `pcard ${down ? 'down' : ''} ${card && (card.suit === 'hearts' || card.suit === 'diamonds') ? 'redsuit' : ''} ${tap ? 'tap' : ''} ${turn ? 'turn' : ''}`;
   const style = `--w:${w}px`;
-  return tap
-    ? `<button class="${cls}" data-key="${key}" style="${style}" ${tap} aria-label="Ace counting as ${ace}. Switch it">${inner}</button>`
+  return ace != null
+    ? `<button class="${cls}" data-key="${key}" style="${style}" ${tap || 'disabled'} aria-label="Ace counting as ${ace}${tap ? '. Switch it' : ''}">${inner}</button>`
     : `<span class="${cls}" data-key="${key}" style="${style}">${inner}</span>`;
 }
 function blackjackView(m, g) {
   const header = (label, score, bust, result) =>
-    `<div class="hh"><small>${esc(label)}</small>${score != null ? `<span class="score ${bust ? 'bad' : ''}">${score}</span>` : ''}${result ? `<span class="res-tag ${OUTCOMES[result].win ? 'good' : result === 'push' ? 'sec' : 'bad'}">${OUTCOMES[result].short}</span>` : ''}</div>`;
+    `<div class="hh"><small>${esc(label)}</small>${score != null ? `<span class="score ${bust ? 'bad' : ''}" data-key="s${score}">${score}</span>` : ''}${result ? `<span class="res-tag ${OUTCOMES[result].win ? 'good' : result === 'push' ? 'sec' : 'bad'}">${OUTCOMES[result].short}</span>` : ''}</div>`;
   const backs = `<div class="cards backs">${playingCard(null, { down: true, key: 'b0' })}${playingCard(null, { down: true, key: 'b1' })}</div>`;
-  const dealerScore = handScore(m.hole ? m.dealer.slice(0, 1) : m.dealer).total;
+  const isDown = i => (m.hole && i === 1) || i >= m.shown,
+    faceUp = m.dealer.filter((_, i) => !isDown(i)),
+    dealerScore = handScore(faceUp).total;
   const dealer = m.dealer.length
-    ? `<div class="cards">${m.dealer.map((c, i) => playingCard(c, { down: m.hole && i === 1, key: `d${i}${m.hole && i === 1 ? 'x' : ''}` })).join('')}</div>`
+    ? `<div class="cards">${m.dealer.map((c, i) => playingCard(c, { down: isDown(i), key: `d${i}${isDown(i) ? 'x' : ''}`, turn: !isDown(i) && (m.match || i === 1) })).join('')}</div>`
     : backs;
   const split = m.hands.length > 1;
   const boxes =
@@ -833,7 +861,15 @@ function blackjackView(m, g) {
       : m.hands
           .map((h, hi) => {
             const aces = aceValues(h.cards, h.low);
-            return `<div class="pbox ${m.phase === 'playerTurn' && hi === m.active && split ? 'live' : ''}" data-key="h${h.id}">${header(split ? `HAND ${hi + 1}` : 'YOU', h.cards.length ? boxTotal(h) : null, boxTotal(h) > 21, h.result)}
+            const end =
+              m.phase !== 'settled' || h.result === 'push'
+                ? ''
+                : h.result
+                  ? OUTCOMES[h.result].win
+                    ? 'won'
+                    : 'lost'
+                  : m.flair;
+            return `<div class="pbox ${end} ${m.phase === 'playerTurn' && hi === m.active && split ? 'live' : ''}" data-key="h${h.id}">${header(split ? `HAND ${hi + 1}` : 'YOU', h.cards.length ? boxTotal(h) : null, boxTotal(h) > 21, h.result)}
         <div class="cards">${h.cards
           .map((c, i) =>
             playingCard(c, {
@@ -873,7 +909,9 @@ function blackjackView(m, g) {
           : m.phase === 'playerTurn'
             ? 'Stand'
             : m.phase === 'dealerTurn'
-              ? `${esc(m.label)} plays…`
+              ? m.match
+                ? 'Turning the cards…'
+                : `${esc(m.label)} plays…`
               : m.match
                 ? 'Hand over'
                 : 'Deal again';
@@ -886,7 +924,7 @@ function blackjackView(m, g) {
     <div class="grow2">${gbtn(g, 'hit', 'Hit', { cls: 'secondary' })}${primary}</div>
     <div class="grow2 means"><small>Take another card</small><small>Take no more cards</small></div>`;
   return `<div class="gstage table">${strip(m.commitment)}
-      <div class="dbox" data-key="dealer">${header(m.label.toUpperCase(), m.dealer.length ? dealerScore : null, dealerScore > 21 && !m.hole, null)}${dealer}</div>
+      <div class="dbox" data-key="dealer">${header(m.label.toUpperCase(), faceUp.length ? dealerScore : null, dealerScore > 21 && !m.hole, null)}${dealer}</div>
       <div class="mid" data-key="mid">${verdict}</div>
       <div class="pboxes" data-key="boxes">${boxes}</div></div>
     ${recent(

@@ -1296,6 +1296,39 @@ a.rw.inv {
   font-size: var(--t22);
   line-height: 1.1;
 }
+.qg-card.in {
+  position: relative;
+  animation: deal 0.62s var(--d, 0ms) both;
+}
+.qg-card.in::after {
+  inset: -2px;
+  animation-delay: var(--d, 0ms);
+}
+.late .qg-verdict,
+.late .qg-score b,
+.late .qg-big,
+.late .qg-sub {
+  animation: rise 0.35s var(--late, 0ms) backwards;
+}
+/* nothing says who won until the cards have */
+.late .qg-score .lit {
+  animation: latelit 0.35s var(--late, 0ms) backwards;
+}
+.late .gbtn {
+  animation: lateshow 0.35s var(--late, 0ms) backwards;
+}
+@keyframes latelit {
+  from {
+    background: rgba(var(--p), 0.06);
+    color: inherit;
+  }
+}
+@keyframes lateshow {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
 .qg-card.red {
   color: #c22f2f;
 }

@@ -14,6 +14,7 @@ import { Challenge } from './challenges.js';
 import { GameWindow } from './window.js';
 import { News } from './news.js';
 import { whoLink } from './who.js';
+import { finale, firstWatch, watchedBefore } from './finale.js';
 
 export function useQuickGames({ rpc, refresh }) {
   const svg = d =>
@@ -82,21 +83,44 @@ export function useQuickGames({ rpc, refresh }) {
     note = '',
     painted = '',
     seen = null;
+  let turnAt = 0; // when the first of their cards is turned over
   let timer = 0,
     /** @type {{ phase: string, at: number, id?: any, timer?: any }} */
     react = { phase: 'idle', at: 0 },
     askedHere = {};
 
+  /* ---- What is new since the last time a game was drawn ---- */
+  const laid = new Map(); // game id -> its cards as last shown
+  let fresh = new Map(), // card -> how long it waits to be dealt
+    ending = false; // this drawing is the first of how it ended
+  const dealing = c => fresh.get(c) ?? null;
+  function look(g) {
+    fresh = new Map();
+    const cards = g?.state?.cards;
+    if (cards) {
+      const had = laid.get(g.id) || [];
+      for (const c of cards.slice(-4)) if (!had.includes(c)) fresh.set(c, fresh.size * 160);
+      laid.set(g.id, cards);
+    }
+    ending = !!g && g.status === 'settled' && firstWatch('quick', g.id);
+    // the result waits for the cards that decide it
+    const mine = fresh.size ? (fresh.size - 1) * 160 + 650 : 300;
+    return { mine, all: mine + (g?.game === 'brag' && g.their_state ? 1650 : 300) };
+  }
+
   /* ---- Pieces ---- */
-  const card = (c, i, pick) => {
+  /* `wait` is how long before it is dealt; null for a card already on the table. */
+  const card = (c, i, pick, wait = dealing(c)) => {
     const rank = RANK[c % 13],
       suit = Math.floor(c / 13),
       red = suit === 1 || suit === 2;
     const inner = `<b>${rank}</b><span>${SUIT[suit]}</span>`,
-      label = `${rank} of ${SUIT_NAME[suit]}`;
+      label = `${rank} of ${SUIT_NAME[suit]}`,
+      come = wait == null ? '' : `style="--d:${wait}ms"`,
+      cls = `qg-card ${red ? 'red' : ''} ${come && 'in'}`;
     return pick
-      ? `<button class="qg-card ${red ? 'red' : ''}" data-pick="${i}" aria-pressed="${picks.has(i)}" aria-label="${label}">${inner}</button>`
-      : `<span class="qg-card ${red ? 'red' : ''}" role="img" aria-label="${label}">${inner}</span>`;
+      ? `<button class="${cls}" ${come} data-pick="${i}" aria-pressed="${picks.has(i)}" aria-label="${label}">${inner}</button>`
+      : `<span class="${cls}" ${come} role="img" aria-label="${label}">${inner}</span>`;
   };
   const die = (n, i, pick) =>
     pick
@@ -226,7 +250,7 @@ export function useQuickGames({ rpc, refresh }) {
         : g.game === 'dice'
           ? t.dice.map((n, i) => die(n, i)).join('')
           : g.game === 'brag'
-            ? t.cards.map((c, i) => card(c, i)).join('')
+            ? t.cards.map((c, i) => card(c, i, false, ending ? turnAt + i * 500 : null)).join('')
             : '';
     return `<p class="qg-sub">${pounds(g.stake)} each · winner takes ${pounds(g.stake * 2)}</p>
       <div class="qg-score">${side('You', scoreText(g.game, g.score, s), g.result === 'won')}<span>v</span>${side(g.with_name, theirs, g.result === 'lost')}</div>
@@ -255,10 +279,20 @@ export function useQuickGames({ rpc, refresh }) {
     ]);
     if (!force && sig === painted) return badge(); // nothing new, so typing and animations are left alone
     painted = sig;
+    const { mine, all } = look(g);
+    turnAt = mine;
     const typed = box.querySelector('input')?.value;
     win.head(LIST[g ? g.game : view.game].title, !!g);
     box.querySelector('.qg-body').innerHTML =
       (g ? match(g) : lobby(view.game)) + (note ? `<p class="fault" role="alert">${esc(note)}</p>` : '');
+    const body = box.querySelector('.qg-body');
+    body.classList.toggle('late', ending);
+    body.style.setProperty('--late', `${all}ms`);
+    if (ending)
+      setTimeout(() => {
+        if (box && view?.id === g.id)
+          finale({ result: g.result, stake: g.stake / 100, returns: g.result === 'won' ? (g.stake * 2) / 100 : 0 });
+      }, all);
     box.querySelector('.js-bal').textContent = money(S.balance);
     const input = box.querySelector('input');
     if (input && typed) input.value = typed;
@@ -327,6 +361,10 @@ export function useQuickGames({ rpc, refresh }) {
     await take(await rpc('quick_list'));
   }
   async function take(next) {
+    watchedBefore(
+      'quick',
+      next.games.filter(g => g.status === 'settled').map(g => g.id),
+    );
     const due = next.games.filter(myMove).map(g => g.id);
     if (seen) {
       const fresh = next.games.find(g => myMove(g) && !seen.includes(g.id));

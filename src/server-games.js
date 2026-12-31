@@ -7,6 +7,8 @@ import { S } from './state.js';
 import { gameOnScreen } from './page-foryou.js';
 import { gamesChanged } from './pages.js';
 import {
+  DEAL,
+  TURN,
   Bank,
   Blackjack,
   Coin,
@@ -232,15 +234,15 @@ export function useServerGames(rpc) {
     B.phase = 'dealerTurn';
     B.dealer = v.dealer.slice(0, 2).map(card);
     gamesChanged();
-    await sleep(250);
+    await sleep(DEAL);
     B.hole = false;
     gamesChanged();
     for (const c of v.dealer.slice(2)) {
-      await sleep(280);
+      await sleep(TURN);
       B.dealer.push(card(c));
       gamesChanged();
     }
-    await sleep(200);
+    await sleep(TURN);
     B.hands.forEach((h, i) => {
       h.result = v.hands[i].result;
       h.low = new Set();
@@ -260,6 +262,7 @@ export function useServerGames(rpc) {
       staked,
       payout,
       staked > 0 ? pence(payout / staked) : 0,
+      B.hands.length > 1 ? '' : OUTCOMES[B.hands[0].result].headline,
     );
     gamesChanged();
   }
@@ -288,7 +291,7 @@ export function useServerGames(rpc) {
     this.hands[0].cards = [];
     this.dealer = [];
     for (let step = 0; step < 4; step++) {
-      await sleep(280);
+      await sleep(DEAL);
       if (step % 2) this.dealer.push(step === 1 ? up : HIDDEN);
       else this.hands[0].cards.push(mine[step / 2]);
       gamesChanged();
@@ -314,7 +317,7 @@ export function useServerGames(rpc) {
     show(v);
     if (v.status === 'settled') {
       gamesChanged();
-      await sleep(350);
+      await sleep(TURN);
       return conclude(v);
     }
     B.phase = 'playerTurn';

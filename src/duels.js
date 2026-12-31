@@ -15,6 +15,7 @@ import { Social } from './server-social.js';
 import { GameWindow } from './window.js';
 import { News } from './news.js';
 import { whoLink, idOf } from './who.js';
+import { finale, firstWatch, watchedBefore } from './finale.js';
 
 export function useDuels({ rpc, refresh }) {
   const TITLES = { penalty: 'Penalty Shootout', plinko: 'Plinko', darts: 'Darts 101' };
@@ -69,6 +70,10 @@ export function useDuels({ rpc, refresh }) {
   async function load() {
     fetched = Date.now();
     list = (await rpc('duel_list')) || [];
+    watchedBefore(
+      'duel',
+      list.filter(d => d.status === 'settled').map(d => d.id),
+    );
     badges();
   }
 
@@ -508,7 +513,18 @@ export function useDuels({ rpc, refresh }) {
         (d.solo && game !== 'darts' && d.status === 'settled'
           ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · ${FLAT}</button></div>`
           : '');
-    if (at) sweep();
+    if (!at) return;
+    sweep();
+    ended(d);
+  }
+  /* The first time a finished one is on screen, once any kicks not yet seen have been replayed. */
+  function ended(d) {
+    if (d.status !== 'settled' || (!busy && d.pen && known(d) > seen(d)) || !firstWatch('duel', d.id)) return;
+    const stake = d.stake ?? BRAND.stake;
+    setTimeout(() => {
+      if (box && at === d.id)
+        finale({ result: d.result, stake: stake / 100, returns: d.result === 'won' ? (stake * 2) / 100 : 0 });
+    }, 500);
   }
 
   async function act(fn) {

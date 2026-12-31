@@ -299,6 +299,7 @@ export function useServerSocial(rpc, refresh) {
     const unread = next.friends.reduce((t, f) => t + f.unread, 0),
       requests = next.incoming.length;
     const turns = next.matches.filter(m => open(m) && myMove(m)).map(m => m.id);
+    H2H.listed(next.matches);
     if (seen) {
       const from = next.friends.find(f => f.unread && f.id !== S.thread);
       const turn = turns.find(id => !seen.turns.includes(id));
