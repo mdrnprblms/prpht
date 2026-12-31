@@ -124,12 +124,14 @@ export function useStories(ctx) {
   const outside = s => ['photo', 'text', 'bet', 'acca'].includes(s.kind);
   function sendOut(s) {
     if (s.kind === 'photo')
-      return openShare(plainWords(s.body || 'My story'), async () => {
-        const r = await fetch(await photo(s.photo));
-        if (!r.ok) throw new Error('no photo');
-        return r.blob();
+      return openShare(plainWords(s.body || 'My story'), {
+        picture: async () => {
+          const r = await fetch(await photo(s.photo));
+          if (!r.ok) throw new Error('no photo');
+          return r.blob();
+        },
       });
-    if (s.kind === 'acca') return openShare(accaWords(s));
+    if (s.kind === 'acca') return openShare(accaWords(s), { legs: openLegs(s) });
     if (s.kind === 'text') return openShare(plainWords(s.body));
     const f = fixture(s.event);
     openShare(
@@ -140,6 +142,7 @@ export function useStories(ctx) {
         price: s.price,
         starts: when(s),
       }),
+      { legs: f?.prices[s.selection] ? [{ event: s.event, selection: s.selection }] : null },
     );
   }
   function foot(s) {

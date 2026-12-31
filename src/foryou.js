@@ -475,11 +475,11 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
       const f = open().find(x => x.id === id),
         pick = f?.picks.find(x => x.name === v);
       if (!pick) return toast('Betting on that has closed');
-      openShare(betWords({ ...f, selection: v, price: pick.odds }));
+      openShare(betWords({ ...f, selection: v, price: pick.odds }), { legs: [{ event: id, selection: v }] });
     },
     sociallong({ id }) {
       const a = onCard(id);
-      if (a) openShare(accaWords(a));
+      if (a) openShare(accaWords(a), { legs: a.legs });
     },
   };
   addActions('foryou', actions, (name, data, button, e) => {

@@ -4,8 +4,8 @@ import { BRAND } from './brand.js';
 import { pounds } from './rules.js';
 import { API } from './api.js';
 import { HOOKS, addActions } from './hooks.js';
-import { S } from './state.js';
-import { $, I, esc, svg } from './helpers.js';
+import { S, isPlaced } from './state.js';
+import { $, I, esc, frac, svg } from './helpers.js';
 import { REPORT, ask, fault, messageMenu, toast } from './dialogs.js';
 import { morph } from './pager.js';
 import { acctBtn, avatar, balance } from './page-foryou.js';
@@ -19,6 +19,7 @@ import { useServerMatches } from './server-matches.js';
 import { useServerPush } from './server-push.js';
 import { groupCard, groupsHTML } from './group-bets.js';
 import { storiesHTML } from './group-actions.js';
+import { Groups } from './server-groups.js';
 
 /* What those files share. */
 export const Social = {
@@ -156,15 +157,28 @@ export function useServerSocial(rpc, refresh) {
     );
     HOOKS.renderThread();
   }
+  /* A bet a friend sent, at today's prices, or null once any match in it has closed. */
+  const openBet = m => {
+    const legs = m.legs.map(l => ({ ...l, price: Groups.fixtures.find(f => f.id === l.event)?.prices[l.selection] }));
+    return legs.every(l => l.price) ? legs : null;
+  };
+  const onSlip = legs => legs.every(l => isPlaced(l.event, l.selection));
+  function betButton(m) {
+    if (!m.legs || m.mine || m.deleted) return '';
+    const legs = openBet(m);
+    if (!legs) return '<small class="copybet ter">Betting closed</small>';
+    const odds = frac(legs.reduce((all, l) => all * Number(l.price), 1));
+    return `<button class="copybet" data-act="friends.copybet" data-id="${m.id}" ${onSlip(legs) ? 'disabled' : ''}>${onSlip(legs) ? 'On your slip' : `Copy at ${odds}`}</button>`;
+  }
   function photoCard(m) {
     const what = m.deleted
       ? '<i class="ter">Message deleted</i>'
       : !m.once
-        ? `<button class="shot" data-act="friends.view" data-id="${m.id}" aria-label="Photo. Tap to see it">${shots.has(m.photo) ? `<img src="${esc(shots.get(m.photo).url)}" alt="">` : '<span class="ter">Photo</span>'}</button>`
+        ? `<button class="shot" data-act="friends.view" data-id="${m.id}" aria-label="${esc(m.legs ? m.body : 'Photo')}. Tap to see it">${shots.has(m.photo) ? `<img src="${esc(shots.get(m.photo).url)}" alt="">` : '<span class="ter">Photo</span>'}</button>`
         : m.mine || m.opened
           ? `<span class="ter">View once photo · ${m.opened ? 'Opened' : 'Sent'}</span>`
           : `<button class="once" data-act="friends.view" data-id="${m.id}">View once photo<small>Tap to see it</small></button>`;
-    return `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="${m.once || m.deleted ? 'tb' : 'tb pic'}">${what}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`;
+    return `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="${m.once || m.deleted ? 'tb' : 'tb pic'}">${what}${betButton(m)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`;
   }
   /* A photo full screen. One to be viewed once is held only in this page, and dropped when closed. */
   function showPhoto(url, once) {
@@ -376,6 +390,18 @@ export function useServerSocial(rpc, refresh) {
       showPhoto(URL.createObjectURL(picture), true);
       await loadThread();
     },
+    copybet: id => {
+      const m = chat.msgs.find(x => String(x.id) === id),
+        legs = m?.legs && openBet(m);
+      if (!legs) toast('Betting on that has closed');
+      else {
+        for (const l of legs)
+          if (!isPlaced(l.event, l.selection)) HOOKS.placeBet(l.event, { name: l.selection, odds: l.price });
+        if (onSlip(legs))
+          toast(legs.length > 1 ? `All ${legs.length} added to your bet slip` : 'Added to your bet slip');
+      }
+      HOOKS.renderThread();
+    },
     shut: () => {
       const view = $('.photoview');
       if (!view) return;
@@ -397,7 +423,7 @@ export function useServerSocial(rpc, refresh) {
   addActions('friends', actions, async (name, { id }) => {
     try {
       await actions[name](id);
-      if (!['thread', 'match', 'pick', 'photo', 'view', 'shut'].includes(name)) {
+      if (!['thread', 'match', 'pick', 'photo', 'view', 'shut', 'copybet'].includes(name)) {
         Social.painted = '';
         await update();
         renderBalances();

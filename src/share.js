@@ -157,7 +157,8 @@ async function draw(words) {
 
 /* ---- The sheet ---- */
 /** @typedef {{ key: string, path: string, state: 'sending' | 'sent' | 'failed' }} Sending one friend's copy */
-/** @type {{ words: ReturnType<typeof plainWords>, file: File | null, url: string, sent: Map<string, Sending> } | null} */
+/** @typedef {{ event: string, selection: string }[]} Legs what a friend can put on their own slip */
+/** @type {{ words: ReturnType<typeof plainWords>, legs: Legs, file: File | null, url: string, sent: Map<string, Sending> } | null} */
 let now = null;
 let busy = false;
 const canSend = file => {
@@ -169,10 +170,11 @@ const canSend = file => {
 };
 /** Opens the sheet for a bet, or for a picture that already exists. The picture is made before the button can be
     pressed: a phone only opens its share menu straight from a tap.
-    @param {ReturnType<typeof plainWords>} words @param {() => Promise<Blob>} [picture] */
-export async function openShare(words, picture = () => draw(words)) {
+    @param {ReturnType<typeof plainWords>} words
+    @param {{ legs?: Legs | null, picture?: () => Promise<Blob> }} [more] legs: the bet, while it is still open */
+export async function openShare(words, { legs, picture = () => draw(words) } = {}) {
   if (now?.url) URL.revokeObjectURL(now.url);
-  const mine = (now = { words, file: null, url: '', sent: new Map() });
+  const mine = (now = { words, legs: legs || [], file: null, url: '', sent: new Map() });
   openSheet('social');
   try {
     const blob = await picture();
@@ -190,7 +192,7 @@ const LINKS = [
   ['Facebook', () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(HOME)}`],
   ['X', text => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(HOME)}`],
 ];
-/* Friends in prpht, sent it as a photo message. */
+/* Friends in prpht, sent it as a photo message. A bet goes with its selections, for them to copy. */
 const STATES = { sending: 'Sending…', sent: 'Sent', failed: 'Try again' };
 function friends() {
   const { file, sent } = now,
@@ -223,7 +225,10 @@ async function sendTo(id) {
       await API.upload(path, job.file, 'message-photos');
       one.path = path;
     }
-    await API.sure('send_photo', { p_to: id, p_photo: one.path, p_once: false, p_key: one.key });
+    const to = { p_to: id, p_photo: one.path, p_key: one.key };
+    if (job.legs.length)
+      await API.sure('send_bet', { ...to, p_legs: job.legs.map(({ event, selection }) => ({ event, selection })) });
+    else await API.sure('send_photo', { ...to, p_once: false });
     one.state = 'sent';
     Social.update?.().catch(() => {}); // the chat list; it catches up by itself if this fails
   } catch (e) {

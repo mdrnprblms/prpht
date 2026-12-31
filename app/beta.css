@@ -2053,6 +2053,24 @@ a.rw.inv {
   max-height: 266px;
   object-fit: cover;
 }
+.tb .copybet {
+  display: block;
+  width: 150px;
+  min-height: 44px;
+  padding: 8px;
+  font-size: var(--t13);
+  font-weight: 700;
+  text-align: center;
+  color: inherit;
+}
+.tb .copybet:enabled {
+  background: var(--accent);
+  color: #000;
+}
+.tb small.copybet {
+  min-height: 0;
+  font-weight: 400;
+}
 .tb .once {
   display: block;
   font-weight: 700;
