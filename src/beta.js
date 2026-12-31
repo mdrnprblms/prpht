@@ -40,6 +40,7 @@ import { useSolo } from './solo.js';
 import { useTavern } from './tavern.js';
 import { useGameBoards } from './game-boards.js';
 import { useGolf } from './golf.js';
+import { useLeaderboard } from './leaderboard.js';
 import { useBack } from './back.js';
 
 useUpdates();
@@ -426,6 +427,7 @@ useNews();
     useTavern();
     useGameBoards({ rpc, duels, quick });
     useGolf();
+    useLeaderboard(rpc);
     renderAll();
     useBack();
     returnToPlace();
