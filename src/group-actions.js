@@ -259,9 +259,18 @@ export function useGroupActions() {
     S.fault = '';
     try {
       const blob = await squarePhoto(file);
-      if (target === 'new') {
-        Object.assign(Groups.partyForm, { blob, path: null, preview: URL.createObjectURL(blob) });
+      // chosen on a form that is not saved yet: 'new' is an event, 'newbet' a group bet
+      const form = target === 'new' ? Groups.partyForm : target === 'newbet' ? S.newBet : null;
+      if (form) {
+        Object.assign(form, { blob, path: null, preview: URL.createObjectURL(blob) });
         renderSheet();
+      } else if (target.startsWith('sweep-')) {
+        const id = +target.slice(6);
+        await Groups.rpc('sweep_photo', { p_id: id, p_photo: await Groups.uploadPic(blob) });
+        await Groups.update();
+        await Groups.loadSweep(id);
+        Groups.redraw();
+        toast('Photo saved');
       } else {
         await Groups.rpc('party_photo', { p_id: +target, p_photo: await Groups.uploadPic(blob) });
         await Groups.update();

@@ -127,7 +127,7 @@ export function useGroups() {
     fill();
   }
   const sign = async () => {
-    await signPics(Groups.parties);
+    await signPics([...Groups.parties, ...Groups.views]);
     fill();
   };
   async function loadFixtures() {
@@ -163,6 +163,7 @@ export function useGroups() {
   async function takeSweep(v) {
     const id = v.id;
     Groups.views = view(id) ? Groups.views.map(x => (x.id === v.id ? v : x)) : [v, ...Groups.views];
+    await signPics([v]);
     fill();
     if (v.clip && !clips.has(v.clip)) clips.set(v.clip, await API.signed(v.clip).catch(() => ''));
   }

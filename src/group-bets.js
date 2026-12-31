@@ -39,7 +39,7 @@ export function useGroupBets() {
     return (
       (list.length
         ? `<div class="msg-h"><small>GROUP BETS</small></div>` +
-          list.map(v => row('open', v.id, v.name, stateOf(v), pounds(v.pot))).join('')
+          list.map(v => row('open', v.id, v.name, stateOf(v), pounds(v.pot), Groups.picOf(v))).join('')
         : '') +
       (Groups.parties.length
         ? `<div class="msg-h"><small>EVENTS</small></div>` +
@@ -161,6 +161,7 @@ export function useGroupBets() {
           )
           .join(''),
       ) +
+      sweepPhoto(v) +
       (v.joined
         ? formSec(
             '',
@@ -174,6 +175,13 @@ export function useGroupBets() {
         : '')
     );
   };
+  /* The host's picture for the bet; it is its face on the Friends page. */
+  const sweepPhoto = v =>
+    v.hosting
+      ? formSec('Photo', Groups.photoRow(Groups.picOf(v), `sweep-${v.id}`))
+      : Groups.picOf(v)
+        ? formSec('Photo', `<img class="evphoto" src="${esc(Groups.picOf(v))}" alt="">`)
+        : '';
   SHEETS.sweep = {
     title: 'Group bet',
     right: 'Done',
@@ -250,6 +258,7 @@ export function useGroupBets() {
           ? `You say what happened and the others agree. Without agreement in 48 hours, every ${FLAT} is returned.`
           : 'Settled automatically from the result.',
       ) +
+      formSec('Photo', Groups.photoRow(n.preview, 'newbet'), 'Shown on the Friends page to the people in the bet.') +
       formSec('Clip', video, 'Up to 25 MB. Seen only by people in this bet. Deleted after 30 days.') +
       formSec('Invite friends', invite, 'Numbers get a WhatsApp or text from your own phone once the bet is made.') +
       formSec(
@@ -287,6 +296,11 @@ export function useGroupBets() {
         p_video: file ? n.path : null,
         p_key: n.key,
       });
+      // the bet is made by now, so a picture that will not go up is only reported
+      if (n.blob)
+        await Groups.uploadPic(n.blob)
+          .then(path => Groups.rpc('sweep_photo', { p_id: id, p_photo: path }))
+          .catch(Groups.say);
       const phones = n.phones.slice(),
         invited = [...n.invited];
       S.newBet = null;

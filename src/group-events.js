@@ -330,5 +330,5 @@ export function useGroupEvents() {
     },
   };
 
-  Object.assign(Groups, { refilter, turnMonth, startForm, uploadPic, makeParty });
+  Object.assign(Groups, { refilter, turnMonth, startForm, uploadPic, photoRow, makeParty });
 }
