@@ -13,6 +13,7 @@ import { H2H, dieSVG } from './games.js';
 import { Challenge } from './challenges.js';
 import { GameWindow } from './window.js';
 import { News } from './news.js';
+import { Social } from './server-social.js';
 import { whoLink } from './who.js';
 import { finale, firstWatch, watchedBefore } from './finale.js';
 
@@ -369,12 +370,16 @@ export function useQuickGames({ rpc, refresh }) {
     if (seen) {
       const fresh = next.games.find(g => myMove(g) && !seen.includes(g.id));
       if (fresh && fresh.id !== view?.id)
-        toast(`${LIST[fresh.game].title}: ${fresh.with_name} is waiting on you. Open Mini Games.`);
+        toast(`${LIST[fresh.game].title}: ${fresh.with_name} is waiting on you.`, 6000, null, () => {
+          Social.clearWay();
+          show({ id: fresh.id, game: fresh.game });
+        });
       if (games.some(g => open(g) && next.games.some(n => n.id === g.id && !open(n)))) await settled();
     }
     seen = due;
     games = next.games;
     paint();
+    Social.othersChanged();
   }
   const challenge = (friend, game, amount) =>
     act(async () => {
@@ -524,7 +529,21 @@ export function useQuickGames({ rpc, refresh }) {
         .join(''),
   );
   menu.appendChild(all); // scrolling through the house games stays last
-  addActions('quick', { open: d => show({ game: d.v }) });
+  addActions('quick', {
+    open: d => show({ game: d.v }),
+    view: d => {
+      const g = games.find(x => x.id === +d.id);
+      if (g) show({ id: g.id, game: g.game });
+    },
+  });
+  // the server writes these challenges into the chat itself
+  Social.others.push({
+    act: 'quick',
+    chat: false,
+    list: () => games,
+    title: g => LIST[g.game].title,
+    icon: g => LIST[g.game].icon,
+  });
   function badge() {
     for (const b of menu.querySelectorAll('[data-act="quick.open"]')) {
       const n = games.filter(g => g.game === b.dataset.v && myMove(g)).length,

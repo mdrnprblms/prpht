@@ -27,6 +27,10 @@ export const Social = {
   box: { friends: [], incoming: [], outgoing: [], blocked: [], matches: [] },
   painted: '',
   subscription: null,
+  /* Games against friends kept in other files, which add themselves here so they show on this page too.
+     `chat` is for those the server puts no message in the chat about. */
+  /** @type {{ act: string, chat: boolean, list: () => any[], title: (g: any) => string, icon: (g: any) => string }[]} */
+  others: [],
 };
 const CAMERA = svg(
   '<path d="M4 8a2 2 0 0 1 2-2h1.5L9 4h6l1.5 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
@@ -40,6 +44,23 @@ export function useServerSocial(rpc, refresh) {
   const match = id => Social.box.matches.find(m => m.id === id);
   const title = m => GAMES[m.game].title;
   const { open, waitingOnMe: myMove, timeLeft } = Challenge;
+  /* Those other games waiting on you, and the ones to show in the chat with a friend. */
+  const othersWaiting = () =>
+    Social.others.flatMap(kind =>
+      kind
+        .list()
+        .filter(g => !g.solo && myMove(g))
+        .map(g => ({ kind, g })),
+    );
+  const inChat = id =>
+    Social.others.flatMap(kind =>
+      kind.chat
+        ? kind
+            .list()
+            .filter(g => !g.solo && g.with === id)
+            .map(g => ({ kind, g }))
+        : [],
+    );
   // length: points (Farkle) or hands won (Blackjack), 0 being a single round. Stake is chosen separately.
   const TARGETS = {
     farkle: [0, ...Array.from({ length: 19 }, (_, i) => 1000 + i * 500)],
@@ -88,16 +109,33 @@ export function useServerSocial(rpc, refresh) {
   const person = (p, buttons) =>
     `<div class="convo" data-key="p${p.id}">${whoLink(p.id, `${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>`, p.name)}${buttons}</div>`;
   const head = t => `<div class="msg-h"><small>${t}</small></div>`;
+  /* A challenge from them not yet answered, unless they have written since. */
+  const asked = f =>
+    inChat(f.id).find(
+      ({ g }) => g.status === 'invited' && !g.challenger && !(new Date(f.last_at || 0) > new Date(g.created_at)),
+    );
   const lastLine_ = f =>
-    f.last_at == null
-      ? 'Say hello'
-      : f.match_id
-        ? 'Head to head challenge'
-        : f.deleted
-          ? 'Message deleted'
-          : (f.mine ? 'You: ' : '') + f.body;
+    asked(f)
+      ? `${asked(f).kind.title(asked(f).g)} challenge`
+      : f.last_at == null
+        ? 'Say hello'
+        : f.match_id
+          ? 'Head to head challenge'
+          : f.deleted
+            ? 'Message deleted'
+            : (f.mine ? 'You: ' : '') + f.body;
   HOOKS.renderFriends = function () {
-    const waiting = Social.box.matches.filter(m => open(m) && myMove(m));
+    const waiting = [
+      ...Social.box.matches
+        .filter(m => open(m) && myMove(m))
+        .map(m => ({ g: m, act: 'friends.match', icon: GI[m.game], name: title(m) })),
+      ...othersWaiting().map(({ kind, g }) => ({
+        g,
+        act: `${kind.act}.view`,
+        icon: kind.icon(g),
+        name: kind.title(g),
+      })),
+    ];
     morph(
       $('#fr-msgs'),
       `<div class="fxhead" data-key="head"><button class="gb" data-act="friends.pick">+ Game</button><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
@@ -106,7 +144,7 @@ export function useServerSocial(rpc, refresh) {
       <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
       <div class="fill vscroll" data-key="list"><div class="above-bar">
         ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
-        ${waiting.length ? head('WAITING ON YOU') + waiting.map(m => `<div class="p4-14" data-key="w${m.id}"><button class="openm" data-act="friends.match" data-id="${m.id}"><i>${GI[m.game]}</i><span><b>${title(m)} · ${esc(m.with_name)}</b><small>${state(m)}</small></span><em>${m.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
+        ${waiting.length ? head('WAITING ON YOU') + waiting.map(({ g, act, icon, name }) => `<div class="p4-14" data-key="w${g.id}"><button class="openm" data-act="${act}" data-id="${g.id}"><i>${icon}</i><span><b>${esc(name)} · ${esc(g.with_name)}</b><small>${esc(state(g))}</small></span><em>${g.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${
           Social.box.friends.length
@@ -129,7 +167,8 @@ export function useServerSocial(rpc, refresh) {
     const n =
       Social.box.incoming.length +
       Social.box.friends.reduce((t, f) => t + f.unread, 0) +
-      Social.box.matches.filter(m => open(m) && myMove(m)).length;
+      Social.box.matches.filter(m => open(m) && myMove(m)).length +
+      othersWaiting().length;
     $('#bar [data-i="3"]')?.classList.toggle('has-news', n > 0);
   };
 
@@ -144,6 +183,32 @@ export function useServerSocial(rpc, refresh) {
           ? small('cancel', m.id, 'Cancel')
           : small('match', m.id, m.status === 'active' && m.my_turn ? 'Play' : 'View');
     return `<div class="bub ${msg.mine ? 'me' : ''}" data-key="m${msg.id}"><div class="bb"><div class="h">${GI[m.game]}${title(m)} · ${length(m)} · ${pounds(m.stake)} each</div><p>${esc(state(m))}</p><div class="f">${actions}</div></div></div>`;
+  }
+  /* The same card, for a game kept in another file. */
+  function otherCard({ kind, g }) {
+    const button = (act, label) =>
+        `<button class="gb" data-act="${kind.act}.${act}" data-id="${g.id}">${label}</button>`,
+      stake = pounds(g.stake ?? BRAND.stake);
+    const actions =
+      g.status === 'invited'
+        ? g.challenger
+          ? button('cancel', 'Cancel')
+          : button('yes', `Accept · ${stake}`) + button('no', 'Decline')
+        : g.status === 'active' || g.status === 'settled'
+          ? button('view', Challenge.myTurn(g) ? 'Play' : 'View')
+          : '';
+    return `<div class="bub ${g.challenger ? 'me' : ''}" data-key="g${g.id}"><div class="bb"><div class="h">${kind.icon(g)}${esc(kind.title(g))} · ${stake} each</div><p>${esc(state(g))}</p><div class="f">${actions}</div></div></div>`;
+  }
+  /* Where those cards go among the messages: when each was sent. One older than the messages loaded is left out, unless
+     it is still being played. */
+  function withGames(msgs, draw, id) {
+    const games = inChat(id).filter(
+      ({ g }) => open(g) || msgs.length < 100 || new Date(g.created_at) > new Date(msgs[0].created_at),
+    );
+    return [
+      ...msgs.map(m => ({ at: +new Date(m.created_at), html: draw(m) })),
+      ...games.map(x => ({ at: +new Date(x.g.created_at), html: otherCard(x) })),
+    ].sort((a, b) => a.at - b.at);
   }
   /* Photos kept in the chat: their places in storage, and short-lived addresses to see them by. */
   const shots = new Map();
@@ -199,18 +264,17 @@ export function useServerSocial(rpc, refresh) {
     }
     const msgs = chat.id === f.id ? chat.msgs : [],
       going = Outbox.html(f.id, msgs),
-      size = msgs.length + going.split('data-key="o').length - 1;
-    const list = msgs
-      .map(m =>
+      draw = m =>
         m.match_id
           ? matchCard(m)
           : (m.sweep_id || m.party_id) && groupCard
             ? groupCard(m)
             : m.once || m.photo
               ? photoCard(m)
-              : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`,
-      )
-      .join('');
+              : `<div class="bub ${m.mine ? 'me' : ''}" data-key="m${m.id}"><div class="tcol"><div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div><small class="ts">${clock(m.created_at)}${m.deleted ? '' : `<button class="dots" data-act="friends.more" data-id="${m.id}" aria-label="Message options">${I.dots}</button>`}</small></div></div>`;
+    const rows = withGames(msgs, draw, f.id),
+      list = rows.map(r => r.html).join(''),
+      size = rows.length + going.split('data-key="o').length - 1;
     const fresh = !$('.thread-v', host),
       old = $('[data-th]', host),
       grew = old && +old.dataset.n !== size;
@@ -287,14 +351,24 @@ export function useServerSocial(rpc, refresh) {
 
   /* ---- Keeping up to date ---- */
   /* From wherever you are: what covers the game is closed first. Unsaved work stays, with the game behind it. */
-  function goToMatch(id) {
-    if (!match(id)) return; // it has gone since
+  function clearWay() {
     for (const act of ['group.closestory', 'profile.shut', 'profile.close'])
       $(`.device > :not([hidden]) [data-act="${act}"]`)?.click();
     for (const box of $$('.device > .ov')) $('[data-gw="back"]', box)?.click();
     if (S.sheet) dismissSheet();
+  }
+  function goToMatch(id) {
+    if (!match(id)) return; // it has gone since
+    clearWay();
     H2H.play(id);
   }
+  /* Called by those other files when their games change. */
+  function othersChanged() {
+    HOOKS.renderFriends();
+    HOOKS.renderBar();
+    HOOKS.renderThread();
+  }
+  Object.assign(Social, { clearWay, othersChanged });
   function announce(next) {
     const unread = next.friends.reduce((t, f) => t + f.unread, 0),
       requests = next.incoming.length;

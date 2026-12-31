@@ -13,6 +13,7 @@ import { cap, sleep } from './games.js';
 import { Challenge } from './challenges.js';
 import { Social } from './server-social.js';
 import { GameWindow } from './window.js';
+import { toast } from './dialogs.js';
 import { News } from './news.js';
 import { whoLink, idOf } from './who.js';
 import { finale, firstWatch, watchedBefore } from './finale.js';
@@ -47,6 +48,7 @@ export function useDuels({ rpc, refresh }) {
     at = null,
     busy = false,
     fetched = 0,
+    due = null, // those waiting on you when last asked
     raf = 0;
   let aimX = 90,
     aim = null;
@@ -74,7 +76,29 @@ export function useDuels({ rpc, refresh }) {
       'duel',
       list.filter(d => d.status === 'settled').map(d => d.id),
     );
+    changed();
+  }
+  /* The menu, the Friends page and the chat all show these. */
+  function changed() {
     badges();
+    due = list.filter(d => !d.solo && mine(d)).map(d => d.id + d.status);
+    Social.othersChanged();
+  }
+  /* Says so when one has just started waiting on you. */
+  function announce(next) {
+    const d = due && next.find(d => !d.solo && mine(d) && d.id !== at && !due.includes(d.id + d.status));
+    if (d)
+      toast(
+        d.status === 'invited'
+          ? `${d.with_name} has challenged you to ${TITLES[d.game]}.`
+          : `${TITLES[d.game]}: your turn against ${d.with_name}.`,
+        6000,
+        null,
+        () => {
+          Social.clearWay();
+          view(d.id);
+        },
+      );
   }
 
   /* ---- the menu tiles ---- */
@@ -90,7 +114,32 @@ export function useDuels({ rpc, refresh }) {
       )
       .join('');
   menu.appendChild(tiles);
-  addActions('duels', { open: d => open(d.v) });
+  const answer = async (id, yes) => {
+    await rpc('duel_respond', { p_id: +id, p_accept: yes });
+    await load();
+    await money_();
+  };
+  const actions = {
+    open: d => open(d.v),
+    view: d => view(+d.id),
+    yes: d => answer(d.id, true).then(() => view(+d.id)),
+    no: d => answer(d.id, false),
+    cancel: d => rpc('duel_cancel', { p_id: +d.id }).then(load),
+  };
+  addActions('duels', actions, async (name, ...tap) => {
+    try {
+      await actions[name](...tap);
+    } catch (e) {
+      Social.say(e);
+    }
+  });
+  Social.others.push({
+    act: 'duels',
+    chat: true,
+    list: () => list,
+    title: d => TITLES[d.game],
+    icon: d => ICONS[d.game],
+  });
   new MutationObserver(() => {
     if (!menu.hidden && Date.now() - fetched > 20000) load().catch(() => {});
   }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
@@ -627,10 +676,15 @@ export function useDuels({ rpc, refresh }) {
     busy = false;
   }
 
-  function open(which) {
+  /* One game, from the Friends page, the chat or a message at the top. An invitation is answered in the list. */
+  function view(id) {
+    const d = found_(id);
+    if (d) open(d.game, d.status === 'invited' ? null : id);
+  }
+  function open(which, id = null) {
     if (box) return;
     game = which;
-    at = null;
+    at = id;
     win = GameWindow.open({
       cls: 'du',
       title: TITLES[game],
@@ -651,7 +705,13 @@ export function useDuels({ rpc, refresh }) {
       if (e.target.matches('.du-slide')) setAim(+e.target.value);
     });
     paint();
-    load().then(paint).catch(trouble);
+    load()
+      .then(() => {
+        if (taking() && busy) return;
+        paint();
+        if (at) catchUp();
+      })
+      .catch(trouble);
   }
   // their moves arrive by asking; never redraw under a turn being taken
   const taking = () => {
@@ -659,14 +719,22 @@ export function useDuels({ rpc, refresh }) {
     return busy || (d && d.status === 'active' && !d.done);
   };
   News.part('duel_list', {
-    every: () => (box && !taking() ? 8000 : 0),
+    every: () => (taking() ? 0 : box ? 8000 : 16000),
     take: next => {
-      if (!box || taking()) return false;
+      if (taking()) return false;
       if (JSON.stringify(next) === JSON.stringify(list)) return;
+      const first = !due,
+        moved = next.some(d => found_(d.id)?.status !== d.status);
+      watchedBefore(
+        'duel',
+        next.filter(d => d.status === 'settled').map(d => d.id),
+      );
+      announce(next);
       list = next;
-      badges();
+      changed();
+      if (!first && moved) money_();
+      if (!box) return;
       paint();
-      money_();
       catchUp();
     },
   });

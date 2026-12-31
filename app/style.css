@@ -977,6 +977,11 @@ hr {
   flex-direction: column;
   gap: 6px;
 }
+.bb .h svg {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+}
 .bb .h {
   display: flex;
   align-items: center;
