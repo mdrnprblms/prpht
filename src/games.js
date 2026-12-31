@@ -883,7 +883,8 @@ function blackjackView(m, g) {
     m.phase !== 'playerTurn'
       ? primary
       : `${m.canSplit || m.canDouble ? `<div class="grow2">${m.canSplit ? gbtn(g, 'split', GI.split + ' Split ' + money(STAKE), { cls: 'outline-g' }) : ''}${m.canDouble ? gbtn(g, 'double', GI.dblup + ' Double ' + money(STAKE), { cls: 'outline-g' }) : ''}</div>` : ''}
-    <div class="grow2">${gbtn(g, 'hit', 'Hit', { cls: 'secondary' })}${primary}</div>`;
+    <div class="grow2">${gbtn(g, 'hit', 'Hit', { cls: 'secondary' })}${primary}</div>
+    <div class="grow2 means"><small>Take another card</small><small>Take no more cards</small></div>`;
   return `<div class="gstage table">${strip(m.commitment)}
       <div class="dbox" data-key="dealer">${header(m.label.toUpperCase(), m.dealer.length ? dealerScore : null, dealerScore > 21 && !m.hole, null)}${dealer}</div>
       <div class="mid" data-key="mid">${verdict}</div>

@@ -2287,6 +2287,18 @@ canvas.chart {
   flex-direction: column;
   gap: 8px;
 }
+/* what each button above it does */
+.means {
+  margin-top: -2px;
+}
+.means small {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--t12);
+  color: var(--label2);
+}
 .recent {
   display: flex;
   align-items: center;
