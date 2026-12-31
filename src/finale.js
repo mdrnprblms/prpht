@@ -7,9 +7,9 @@ const LENGTH = { won: 2500, lost: 2100, tie: 1700 },
   WORDS = { won: 'You win', lost: 'You lose', tie: 'Tie' };
 let now = null; // the one playing
 
-/** `stake` and `returns` are in pounds. With no stake no amount is shown.
-    @param {{ result: string, word?: string, stake?: number, returns?: number }} what */
-export function finale({ result, word = '', stake = 0, returns = 0 }) {
+/** `stake` and `returns` are in pounds. With no stake no amount is shown, and `coins: false` throws plain confetti.
+    @param {{ result: string, word?: string, stake?: number, returns?: number, coins?: boolean }} what */
+export function finale({ result, word = '', stake = 0, returns = 0, coins: pounds = true }) {
   const part = result === 'lost' && returns > 0, // some of the stake came back: said quietly, like a tie
     kind = part ? 'tie' : result === 'won' || result === 'lost' ? result : 'tie',
     text = part ? `${money(returns)} back` : word || WORDS[kind],
@@ -36,7 +36,7 @@ export function finale({ result, word = '', stake = 0, returns = 0 }) {
   if (reduceMotion) return;
 
   const sum = amount ? $('.fin-sum', el) : null,
-    coins = coinsFor(kind, $('canvas', el)),
+    coins = coinsFor(kind, $('canvas', el), pounds),
     from = performance.now();
   const frame = t => {
     const s = Math.max(0, (t - from) / 1000);
@@ -52,7 +52,7 @@ export function finale({ result, word = '', stake = 0, returns = 0 }) {
 
 /* Coins, thrown up from the middle for a win or dropping out of the bottom for a loss. Each is where it would be after
    `s` seconds, so a slow phone skips frames rather than running long. */
-function coinsFor(kind, canvas) {
+function coinsFor(kind, canvas, pounds) {
   const w = canvas.offsetWidth,
     h = canvas.offsetHeight,
     dpr = Math.min(2, devicePixelRatio || 1),
@@ -91,9 +91,11 @@ function coinsFor(kind, canvas) {
       g.beginPath();
       g.arc(0, 0, c.size, 0, 7);
       g.fill();
-      g.fillStyle = 'rgba(0,0,0,.55)';
-      g.font = `900 ${c.size * 1.2}px 'Zalando Sans Expanded', system-ui, sans-serif`;
-      g.fillText('£', 0, 1);
+      if (pounds) {
+        g.fillStyle = 'rgba(0,0,0,.55)';
+        g.font = `900 ${c.size * 1.2}px 'Zalando Sans Expanded', system-ui, sans-serif`;
+        g.fillText('£', 0, 1);
+      }
       g.restore();
     }
   };

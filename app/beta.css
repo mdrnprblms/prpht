@@ -803,6 +803,10 @@ a.rw.inv {
   background: var(--accent);
   color: var(--on-accent);
 }
+/* across the whole row, so the pairs above stay pairs */
+.mm .mm-golf {
+  grid-column: 1/-1;
+}
 .mm .mm-all small {
   color: inherit;
 }
@@ -2856,4 +2860,90 @@ a.rw.inv {
 .mm .rank-all svg {
   width: 22px;
   height: 22px;
+}
+
+/* ===== Mini golf (golf.js) ===== */
+.golf-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 22px 8px;
+  font-size: var(--t13);
+  color: var(--label2);
+}
+.golf-head b {
+  font-size: var(--t17);
+  color: var(--label);
+}
+.gw.golf canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  outline: none;
+  cursor: crosshair;
+}
+.gw.golf canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.golf-say {
+  min-height: 1.4em;
+  margin: 6px 16px;
+  text-align: center;
+  font-size: var(--t13);
+  color: var(--label2);
+}
+.golf-foot {
+  min-height: 52px;
+  margin: 0 16px 14px;
+}
+.golf-foot .gbtn,
+.golf-card .gbtn {
+  width: 100%;
+}
+.golf-card {
+  display: none;
+}
+.golf.done .golf-head,
+.golf.done canvas,
+.golf.done .golf-foot {
+  display: none;
+}
+.golf.done .golf-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px;
+  text-align: center;
+}
+.golf-card h2 {
+  margin: 0;
+  font-size: var(--t26);
+  font-weight: 900;
+}
+.golf-card p {
+  margin: 0 0 8px;
+  font-size: var(--t13);
+  color: var(--label2);
+}
+.golf-card table {
+  border-collapse: collapse;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(var(--p), 0.06);
+  font-variant-numeric: tabular-nums;
+}
+.golf-card th,
+.golf-card td {
+  padding: 12px 6px;
+  font-size: var(--t14);
+  font-weight: 600;
+}
+.golf-card .yours {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.golf-card .yours > * {
+  font-weight: 900;
 }

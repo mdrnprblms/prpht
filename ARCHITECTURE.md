@@ -84,6 +84,8 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `server-matches.js` | Head to head |
 | `game-boards.js` | A leaderboard for each game, by wins or best score |
 | `tavern.js` | On trial: Farkle across a tavern table, another view of the same game |
+| `golf.js` | Mini golf, on trial: aiming, the picture and the scorecard |
+| `golf-course.js` | Mini golf's holes, how the ball moves, and the pretend player who sets par. No screen, and the same on every device |
 | `server-push.js` | Notifications |
 | `server-groups.js` | Group bets, watch parties and events: what is loaded, shared as `Groups` |
 | `group-bets.js` | The group bet page, its chat, and a new group bet |
