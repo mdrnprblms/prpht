@@ -32,6 +32,8 @@ export const HOOKS = {
   openThread: () => {},
   reloadThread: async () => {},
   photoMessage: id => {}, // the editor, for a photo to this person
+  makePost: what => {}, // the editor, for a photo with bets on it for your profile
+  openAccount: () => {},
   sendMessage: () => {},
   shareBet: () => {},
 

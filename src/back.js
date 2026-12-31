@@ -36,12 +36,17 @@ export function useBack() {
     add(S.thread && !$('.thread-v.out', device), quick =>
       quick ? ((S.thread = null), HOOKS.renderThread()) : closeThread(),
     );
+    const prof = $('.prof:not([hidden])', device),
+      leaveProfile = () => $('[data-act="profile.close"]', prof).click();
+    add(prof && !prof.matches('.over'), leaveProfile);
     add(H2H.open, () => H2H.close());
     add(H2H.picker, () => H2H.cancel());
     for (const box of $$('.ov', device)) if (box.parentElement === device) add(true, () => $(HEADS, box)?.click());
     const sheets = $('#sheets');
     add(S.sheet && !sheets.dataset.closing, quick => now(quick && $('.sheet', sheets), dismissSheet));
     add(S.sheet?.nav?.length && !$('.sheet-pushed.out', sheets), () => $('[data-act="subback"]', sheets)?.click());
+    add(prof?.matches('.over'), leaveProfile);
+    add($('.pview:not([hidden])', device), () => $('[data-act="profile.shut"]', device).click());
     add($('.qb:not([hidden]) .qbcard', device), () => $('.qb button[data-act="foryou.cancel"]', device).click());
     add($('.story:not([hidden])', device), () => $('[data-act="group.closestory"]', device)?.click());
     add($('.ed:not([hidden])', device), () => $('.ed [data-act="editor.close"]', device).click());

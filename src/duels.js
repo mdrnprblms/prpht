@@ -14,6 +14,7 @@ import { Challenge } from './challenges.js';
 import { Social } from './server-social.js';
 import { GameWindow } from './window.js';
 import { News } from './news.js';
+import { whoLink, idOf } from './who.js';
 
 export function useDuels({ rpc, refresh }) {
   const TITLES = { penalty: 'Penalty Shootout', plinko: 'Plinko', darts: 'Darts 101' };
@@ -117,7 +118,7 @@ export function useDuels({ rpc, refresh }) {
           : d.status === 'settled'
             ? btn('play', 'Result')
             : '';
-    return `<li>${avatar(d.with_name, 34)}<div><b>${esc(d.with_name)}</b><small>${status(d)}${open_(d) ? ' · ' + timeLeft(d) : ''}</small></div>${acts && `<span class="du-btns">${acts}</span>`}</li>`;
+    return `<li>${whoLink(idOf(d.with_name), avatar(d.with_name, 34), d.with_name)}<div><b>${esc(d.with_name)}</b><small>${status(d)}${open_(d) ? ' · ' + timeLeft(d) : ''}</small></div>${acts && `<span class="du-btns">${acts}</span>`}</li>`;
   };
 
   function lobby() {
@@ -133,7 +134,7 @@ export function useDuels({ rpc, refresh }) {
         friends.length
           ? `<ul>${friends
               .map(
-                f => `<li>${avatar(f.name, 34)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
+                f => `<li>${whoLink(f.id, avatar(f.name, 34), f.name)}<div><b>${esc(f.name)}</b><small>${esc(f.username)}</small></div>
           <button class="gb" data-du="new" data-id="${f.id}">Challenge · ${money(STAKE)}</button></li>`,
               )
               .join('')}</ul>`

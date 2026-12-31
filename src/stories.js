@@ -2,7 +2,7 @@
    A friend's open bets show in their story too. */
 import { FLAT, STAKE } from './rules.js';
 import { API } from './api.js';
-import { HOOKS } from './hooks.js';
+import { ACTIONS, HOOKS } from './hooks.js';
 import { isPlaced } from './state.js';
 import { $, I, KICK, esc, frac, svg } from './helpers.js';
 import { REPORT, ask, fault, toast } from './dialogs.js';
@@ -10,6 +10,7 @@ import { avatar } from './page-foryou.js';
 import { SHEETS, closeSheet, formSec, openSheet, renderSheet } from './sheets.js';
 import { cap } from './games.js';
 import { useEditor } from './editor.js';
+import { whoLink } from './who.js';
 import { accaWords, betWords, openShare, plainWords } from './share.js';
 
 export function useStories(ctx) {
@@ -59,7 +60,7 @@ export function useStories(ctx) {
 
   /* ---- The row of bubbles ---- */
   const bubble = (who, face, label, ring, extra = '') =>
-    `<span class="stb"><button data-act="group.story" data-v="${esc(who)}" aria-label="${esc(label)}"><span class="ring ${ring}">${face}</span></button>${extra}<small>${esc(label)}</small></span>`;
+    `<span class="stb"><button data-act="group.story" data-v="${esc(who)}" aria-label="${esc(label)}"><span class="ring ${ring}">${face}</span></button>${extra}<small>${who === 'me' ? esc(label) : whoLink(who, esc(label), label)}</small></span>`;
   const html = () => {
     const mine = slides('me').length;
     const list = [...ctx.friends()].sort((a, b) => rank(b.id) - rank(a.id));
@@ -192,7 +193,7 @@ export function useStories(ctx) {
     const run = !still.matches && !(s.kind === 'photo' && !urls.get(s.photo));
     layer.setAttribute('aria-label', `${name === 'You' ? 'Your' : name + '’s'} story`);
     layer.innerHTML = `<div class="stbars">${list.map((_, k) => `<i class="${k < story.i ? 'done' : k === story.i ? (run ? 'run' : 'done') : ''}"><b></b></i>`).join('')}</div>
-      <div class="sthead">${avatar(name, 32)}<b>${esc(name)}</b>${run ? `<button data-act="group.pausestory" aria-label="Pause">${PAUSE}</button>` : ''}<button data-act="group.closestory" aria-label="Close">${I.x}</button></div>
+      <div class="sthead">${whoLink(story.who === 'me' ? ctx.uid() : story.who, `${avatar(name, 32)}<b>${esc(name)}</b>`, name)}${run ? `<button data-act="group.pausestory" aria-label="Pause">${PAUSE}</button>` : ''}<button data-act="group.closestory" aria-label="Close">${I.x}</button></div>
       <button class="sttap l" data-act="group.prevstory" aria-label="Previous"></button><button class="sttap r" data-act="group.nextstory" aria-label="Next"></button>
       <div class="stcard">${body(s)}</div><div class="stfoot">${foot(s)}</div>`;
     paused = false;
@@ -372,6 +373,7 @@ export function useStories(ctx) {
     },
   });
 
+  HOOKS.makePost = what => editor.openBets(what);
   /* A photo for one person, from the same editor. */
   let ready = null;
   HOOKS.photoMessage = id =>
@@ -444,7 +446,7 @@ export function useStories(ctx) {
   Object.assign(ctx.actions, {
     story: who => {
       if (who === 'me' && !slides('me').length) return compose();
-      if (who !== 'me' && !slides(who).length) return HOOKS.openThread(who);
+      if (who !== 'me' && !slides(who).length) return ACTIONS['profile.open']({ id: who });
       story = { who };
       layer.hidden = false;
       const first = slides(who).findIndex(s => !seen.has(key(s)));

@@ -6,7 +6,7 @@ import { human } from './human.js';
 import { Saved } from './saved.js';
 import { ACTIONS, HOOKS, addActions } from './hooks.js';
 import { S, accaStake, single } from './state.js';
-import { PHOTOS, esc, squarePhoto, takeFile } from './helpers.js';
+import { I, PHOTOS, esc, squarePhoto, takeFile } from './helpers.js';
 import { ask, fault, toast } from './dialogs.js';
 import { FRAMES, avatar } from './page-foryou.js';
 import { renderAll, renderBalances } from './pages.js';
@@ -27,6 +27,8 @@ import { useGroupActions, useServerGroups } from './group-actions.js';
 import { useForYou } from './foryou.js';
 import { setInviteCode, useInvites } from './invites.js';
 import { useShare } from './share.js';
+import { useProfiles } from './profile.js';
+import { whoLink } from './who.js';
 import { useSaferPlay } from './safer.js';
 import { useRouletteTable } from './table.js';
 import { useNews } from './news.js';
@@ -198,6 +200,7 @@ useNews();
     useGroupActions();
     useInvites();
     useShare();
+    useProfiles();
   }
 
   /* ---- Profile pictures ---- */
@@ -570,7 +573,7 @@ useNews();
       <div class="r"><b class="${b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : ''}">${b.status === 'won' ? '+' + pounds(b.payout) : pounds(b.stake)}</b><span>${cap(b.status)}</span></div></div>`,
       )
       .join('');
-    return `<div class="mt16 group"><div class="p14-16 rw">${avatar('You', 60)}<div><b class="t17">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></div></div></div>
+    return `<div class="mt16 group"><div class="p14-16 rw">${whoLink(API.signedInAs(), `${avatar('You', 60)}<span><b class="t17">${esc(me.display_name)}</b><small>@${esc(me.username)} · Member since ${new Date(me.joined).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</small></span>${I.chevR}`, 'You')}</div></div>
       ${
         faceList.length
           ? formSec(
@@ -728,6 +731,7 @@ useNews();
         .then(renderAll)
         .catch(() => {});
     };
+    HOOKS.openAccount = () => ACTIONS.account();
   }
 
   (async () => {

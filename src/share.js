@@ -20,11 +20,12 @@ const W = 1080,
 const HOME = `https://${BRAND.site}`;
 
 /* The date itself: "Today" would be wrong by the time most people see it. */
-const day = at =>
+export const day = at =>
   new Date(at)
     .toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     .replace(/,/g, '');
 
+/** @typedef {{ small: string, title: string, under: string, odds: string, legs: string[][], text: string, result?: string }} CardWords */
 /** What goes on the picture, and the words that go with a link.
     @param {{ selection: string, match: string, league?: string, price: number, starts?: string, market?: string }} b */
 export const betWords = b => {
@@ -80,15 +81,25 @@ function fit(g, text, weight, px, least, most) {
       return { rows, px, weight, high: rows.length * px * 1.15 };
   }
 }
-async function draw(words) {
+/* What the card needs before it can be drawn. */
+export const cardParts = async () => {
   const [shapes] = await Promise.all([
     loadLogo(),
     ...[400, 600, 900].map(w => document.fonts?.load(font(w, 60)).catch(() => {})),
   ]);
+  return shapes;
+};
+async function draw(words) {
+  const shapes = await cardParts();
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const g = canvas.getContext('2d');
+  paintCard(canvas.getContext('2d'), words, shapes);
+  return photoBlob(canvas);
+}
+/** The card, 1080 by 1920. `result` is only for a bet on a profile: how it came out.
+    @param {CanvasRenderingContext2D} g @param {CardWords} words @param {Path2D[]} shapes */
+export function paintCard(g, words, shapes) {
   // the app icon's colours: pale at the top left, dark at the bottom right
   g.fillStyle = '#a6c154';
   g.fillRect(0, 0, W, H);
@@ -121,12 +132,13 @@ async function draw(words) {
     title.rows.length === 1 ? title : fit(g, words.title, 900, legs.length ? 88 : 112, 44, legs.length ? 2 : 5),
     words.under && fit(g, words.under, 600, 46, 30, 2),
   ].filter(Boolean);
-  const leg = legs.length > 8 ? 62 : 80,
+  const leg = legs.length > 12 ? 744 / legs.length : legs.length > 8 ? 62 : 80,
     oddsPx = legs.length ? 120 : 190;
   const high =
     parts.reduce((all, p) => all + p.high + 34, 0) +
     (legs.length ? legs.length * leg + 34 : 0) +
-    (words.odds ? oddsPx * 1.3 : 0);
+    (words.odds ? oddsPx * 1.3 : 0) +
+    (words.result ? 90 : 0);
   let y = 1000 - high / 2;
   for (const p of parts) {
     g.font = font(p.weight, p.px);
@@ -148,11 +160,16 @@ async function draw(words) {
     g.textAlign = 'center';
     g.font = font(900, oddsPx);
     g.fillText(words.odds, W / 2, y + oddsPx * 0.65);
+    y += oddsPx * 1.3;
+  }
+  if (words.result) {
+    g.textAlign = 'center';
+    g.font = font(900, 64);
+    g.fillText(words.result, W / 2, y + 45, W - EDGE * 2);
   }
   g.textAlign = 'center';
   g.font = font(600, 40);
   g.fillText(`${BRAND.site} · 18+`, W / 2, 1540);
-  return photoBlob(canvas);
 }
 
 /* ---- The sheet ---- */

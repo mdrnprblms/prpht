@@ -1,10 +1,11 @@
 /* The story editor: a photo or a colour behind, and words on top that can be dragged, pinched, turned and restyled.
    Drawing goes over the photo and under the words. What is on the canvas is exactly what gets posted. */
 import { addActions } from './hooks.js';
-import { $, I, openPhoto, photoBlob, svg, takeFile } from './helpers.js';
+import { $, I, esc, openPhoto, photoBlob, svg, takeFile } from './helpers.js';
 import { ask, fault } from './dialogs.js';
 import { STYLES } from './fancy.js';
 import { STICKERS } from './stickers.js';
+import { DESIGNS, betOdds, betResult, betTitle, drawBubble, legName } from './bet-art.js';
 
 const W = 1080,
   H = 1920,
@@ -52,6 +53,10 @@ const ICONS = {
   bin: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
 };
 
+/** A post for your profile: a photo with bets on it. The bubbles go separately, in `marks`, and are not in the picture.
+    @typedef {import('./bet-art.js').PlacedBet} PlacedBet
+    @typedef {{ picture: Blob, thumb: Blob, marks: { bet: number, look: import('./bet-art.js').Look }[], words: string, key: string }} Made
+    @typedef {{ image: any, bets: PlacedBet[], chosen: PlacedBet[], send: (made: Made) => Promise<void> }} BetPost */
 /** It makes a story, or a photo to send someone in a private message (open it with where that one goes).
     @typedef {(picture: Blob, once: boolean, key: string) => Promise<void>} Send
     @param {{ post: (picture: Blob, words: string, key: string) => Promise<void>, other: () => void }} ctx */
@@ -64,6 +69,7 @@ export function useEditor(ctx) {
   layer.setAttribute('aria-label', 'Make a story');
   layer.innerHTML = `<div class="edtop">
       <button data-act="editor.close" aria-label="Close">${I.x}</button><span class="grow"></span>
+      <button data-act="editor.bets" aria-label="Bets on this photo">${I.ticket}</button>
       <button data-act="editor.stickers" aria-label="Add a sticker">${ICONS.sticker}</button>
       <button data-act="editor.pen" aria-label="Draw">${ICONS.pen}</button>
       <button data-act="editor.background" aria-label="Change the background colour"><i class="edswatch"></i></button>
@@ -75,8 +81,12 @@ export function useEditor(ctx) {
     <div class="edbrush" hidden><input type="range" min="6" max="70" step="2" value="18" aria-label="Thickness of the pen">
       <div class="edcolours">${COLOURS.map(([name, hex], i) => `<button data-act="editor.ink" data-v="${i}" style="background:${hex}" aria-label="${name}"></button>`).join('')}</div></div>
     <div class="edfoot"><button class="quiet" data-act="editor.other">Share a bet instead</button><button class="go" data-act="editor.post">Post to your story</button>
+      <button class="go" data-act="editor.profile">Post to your profile</button>
       <button class="go alt" data-act="editor.once">View once</button><button class="go" data-act="editor.keep">Keep in chat</button></div>
-    <div class="edtray" hidden role="group" aria-label="Stickers">
+    <div class="edtray betlist" hidden role="group" aria-label="Your bets">
+      <div class="edtools"><span class="grow"></span><button data-act="editor.betsdone">Done</button></div><div class="edbets"></div>
+    </div>
+    <div class="edtray stickers" hidden role="group" aria-label="Stickers">
       <div class="edtools"><span class="grow"></span><button data-act="editor.traydone">Done</button></div>
       <div class="edgrid">${STICKERS.map(s => `<button data-act="editor.sticker" data-v="${s}" aria-label="${s.replace(/-/g, ' ')}"><img src="${art(s)}" alt="" loading="lazy" width="64" height="64"></button>`).join('')}</div>
     </div>
@@ -94,7 +104,8 @@ export function useEditor(ctx) {
     g = canvas.getContext('2d'),
     bin = $('.edbin', layer),
     panel = $('.edtype', layer),
-    tray = $('.edtray', layer),
+    tray = $('.edtray.stickers', layer),
+    betTray = $('.edtray.betlist', layer),
     words = $('textarea', layer),
     size = $('.edtype input[type=range]', layer),
     nib = $('.edbrush input', layer),
@@ -102,7 +113,8 @@ export function useEditor(ctx) {
     file = $('input[type=file]', layer),
     post = $('[data-act="editor.post"]', layer),
     once = $('[data-act="editor.once"]', layer),
-    keep = $('[data-act="editor.keep"]', layer);
+    keep = $('[data-act="editor.keep"]', layer),
+    profile = $('[data-act="editor.profile"]', layer);
 
   const blank = () => ({ back: 0, photo: null, strokes: [], texts: [], key: crypto.randomUUID() });
   let drawing = false,
@@ -110,6 +122,8 @@ export function useEditor(ctx) {
     stroke = null; // the line being drawn
   /* What is being made is kept for each place it is going: your story, or one person. */
   const drafts = new Map();
+  /** @type {BetPost | null} */
+  let betting = null; // set while making a post for your profile
   let to = null, // who a message photo is for; null for your story
     doc = blank(),
     typing = null, // the words being typed
@@ -213,7 +227,10 @@ export function useEditor(ctx) {
     image.onerror = () => fault("That sticker didn't load. Check your connection.");
     image.src = art(slug);
   }
-  function draw() {
+  /* Bets go over everything else, as they do on the finished post. */
+  const bubbles = () => doc.texts.filter(t => t.bet);
+  const stack = () => [...doc.texts.filter(t => !t.bet), ...bubbles()];
+  function draw(plain = false) {
     const [top, bottom] = BACKGROUNDS[doc.back],
       fill = g.createLinearGradient(0, 0, W * 0.4, H);
     fill.addColorStop(0, top);
@@ -230,8 +247,10 @@ export function useEditor(ctx) {
         p.image.height * p.k,
       );
     for (const s of doc.strokes) drawStroke(s);
-    for (const t of doc.texts)
-      if (t.image) drawSticker(t);
+    for (const t of stack())
+      if (t.bet) {
+        if (!plain) Object.assign(t, drawBubble(g, t, t.bet));
+      } else if (t.image) drawSticker(t);
       else if (t !== typing) drawText(t);
     $('.edhint', layer).hidden = dirty() || drawing;
     $('.edtop', layer).hidden = $('.edfoot', layer).hidden = drawing;
@@ -242,8 +261,11 @@ export function useEditor(ctx) {
     post.disabled = once.disabled = keep.disabled = busy || !dirty();
     post.textContent = busy ? 'Posting…' : 'Post to your story';
     keep.textContent = busy ? 'Sending…' : 'Keep in chat';
-    post.hidden = $('[data-act="editor.other"]', layer).hidden = !!to;
+    post.hidden = $('[data-act="editor.other"]', layer).hidden = !!to || !!betting;
     once.hidden = keep.hidden = !to;
+    profile.hidden = $('[data-act="editor.bets"]', layer).hidden = !betting;
+    profile.disabled = busy || !bubbles().length;
+    profile.textContent = busy ? 'Posting…' : 'Post to your profile';
   }
 
   /* ---- Typing ---- */
@@ -300,7 +322,7 @@ export function useEditor(ctx) {
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   };
   const hit = p =>
-    doc.texts.findLast(t => {
+    stack().findLast(t => {
       const dx = p.x - t.x,
         dy = p.y - t.y,
         cos = Math.cos(-t.r),
@@ -366,6 +388,12 @@ export function useEditor(ctx) {
       held.k = Math.min(Math.max(it.k * (s.far / start.far), it.k * 0.2), it.k * 6);
       if (held !== doc.photo) held.r = it.r + s.turn - start.turn;
     }
+    if (held.bet) {
+      // what the server keeps a bubble to, so it is never shown anywhere but where it was put
+      held.x = Math.min(Math.max(held.x, 0), W);
+      held.y = Math.min(Math.max(held.y, 0), H);
+      held.k = Math.min(Math.max(held.k, 0.3), 3);
+    }
     if (held !== doc.photo && moved > 30) {
       bin.hidden = false;
       bin.classList.toggle('over', overBin(e));
@@ -384,7 +412,8 @@ export function useEditor(ctx) {
     bin.hidden = true;
     if (tap) {
       const t = hit(point(e));
-      if (t && !t.image) edit(t);
+      if (t?.bet) t.style = (t.style + 1) % DESIGNS.length;
+      else if (t && !t.image) edit(t);
       else if (!t && !doc.photo) add(point(e).y);
     }
     held = start = null;
@@ -396,13 +425,15 @@ export function useEditor(ctx) {
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove'])
     layer.addEventListener(type, e => e.stopPropagation(), { passive: true });
 
+  function placed(image) {
+    // a tall photo fills the screen; a wide one is shown whole, to be pinched larger if wanted
+    const k = image.width / image.height < 0.75 ? Math.max(W / image.width, H / image.height) : W / image.width;
+    return { image, x: W / 2, y: H / 2, k };
+  }
   file.addEventListener('change', async () => {
     if (!file.files[0]) return;
     try {
-      const image = await openPhoto(takeFile(file));
-      // a tall photo fills the screen; a wide one is shown whole, to be pinched larger if wanted
-      const k = image.width / image.height < 0.75 ? Math.max(W / image.width, H / image.height) : W / image.width;
-      doc.photo = { image, x: W / 2, y: H / 2, k };
+      doc.photo = placed(await openPhoto(takeFile(file)));
       draw();
     } catch (e) {
       fault(e.message);
@@ -420,6 +451,7 @@ export function useEditor(ctx) {
     if (e.key !== 'Escape' || layer.hidden || $('.ask')) return;
     if (typing) done();
     else if (!tray.hidden) tray.hidden = true;
+    else if (!betTray.hidden) betTray.hidden = true;
     else if (drawing) pen(false);
     else close();
   });
@@ -437,7 +469,8 @@ export function useEditor(ctx) {
     if (typing) return done();
     if (drawing) return pen(false);
     if (!tray.hidden) return void (tray.hidden = true);
-    const what = to ? 'Discard this photo?' : 'Discard this story?';
+    if (!betTray.hidden) return void (betTray.hidden = true);
+    const what = betting ? 'Discard this post?' : to ? 'Discard this photo?' : 'Discard this story?';
     if (dirty() && !(await ask({ title: what, action: 'Discard', destructive: true }))) return;
     doc = blank();
     hide();
@@ -451,13 +484,13 @@ export function useEditor(ctx) {
       .trim()
       .slice(0, 300);
   /* Posts or sends the picture as it stands. It stays on screen until that has worked. */
-  async function finish(go) {
+  async function finish(go, make = () => photoBlob(canvas)) {
     done();
     if (busy || !dirty()) return;
     busy = true;
     draw();
     try {
-      await go(await photoBlob(canvas));
+      await go(await make());
       doc = blank();
       hide();
     } catch (e) {
@@ -465,6 +498,48 @@ export function useEditor(ctx) {
     }
     busy = false;
     draw();
+  }
+
+  /* ---- Bets, on a photo for your profile ---- */
+  function putBet(bet, x = W / 2, y = 1380, k = 1) {
+    doc.texts.push({ bet, text: '', x, y, k, r: 0, style: 0, w: 0, h: 0 });
+  }
+  /* One sits low, clear of a face. A few go down the page, and more than four in two columns. */
+  function putAll(bets) {
+    const two = bets.length > 4,
+      rows = Math.ceil(bets.length / (two ? 2 : 1));
+    bets.forEach((bet, i) => {
+      const row = two ? Math.floor(i / 2) : i;
+      if (bets.length === 1) putBet(bet);
+      else
+        putBet(
+          bet,
+          two ? W * (i % 2 ? 0.75 : 0.25) : W / 2,
+          (H * (row + 0.5)) / rows,
+          Math.min(two ? 0.7 : 0.9, 3.4 / rows),
+        );
+    });
+  }
+  function listBets() {
+    const on = new Set(bubbles().map(t => t.bet.id));
+    $('.edbets', layer).innerHTML = betting.bets
+      .map(
+        b =>
+          `<button data-act="editor.bet" data-v="${b.id}" aria-pressed="${on.has(b.id)}"><b>${esc(b.legs.length > 1 ? b.legs.map(legName).join(' / ') : betTitle(b))}</b><small>${esc(b.legs.length > 1 ? betTitle(b) : b.legs[0].match)} at ${betOdds(b)} · ${betResult(b)}</small></button>`,
+      )
+      .join('');
+  }
+  /* The photo without its bubbles, and a small copy for the board. */
+  async function shoot() {
+    draw(true);
+    const little = document.createElement('canvas');
+    little.width = W / 3;
+    little.height = H / 3;
+    little.getContext('2d').drawImage(canvas, 0, 0, little.width, little.height);
+    const both = Promise.all([photoBlob(canvas), photoBlob(little)]);
+    draw();
+    const [picture, thumb] = await both;
+    return { picture, thumb };
   }
 
   addActions('editor', {
@@ -514,6 +589,34 @@ export function useEditor(ctx) {
       ctx.other();
     },
     post: () => finish(blob => ctx.post(blob, said(), doc.key)),
+    profile: () => {
+      const { send } = betting,
+        marks = bubbles().map(({ bet, x, y, k, r, style }) => ({ bet: bet.id, look: { x, y, k, r, style } }));
+      if (marks.length) finish(made => send({ ...made, marks, words: said(), key: doc.key }), shoot);
+    },
+    bets() {
+      listBets();
+      betTray.hidden = false;
+    },
+    betsdone() {
+      betTray.hidden = true;
+    },
+    bet({ v }) {
+      const has = doc.texts.findIndex(t => t.bet?.id === +v),
+        n = bubbles().length;
+      if (has >= 0) doc.texts.splice(has, 1);
+      else {
+        const [dx, dy] = SPOTS[n % SPOTS.length];
+        putBet(
+          betting.bets.find(b => b.id === +v),
+          W / 2 + dx * 0.6,
+          H / 2 + dy,
+          0.8,
+        );
+      }
+      listBets();
+      draw();
+    },
     once: () => finish(blob => to.send(blob, true, `${doc.key}-once`)),
     keep: () => finish(blob => to.send(blob, false, doc.key)),
   });
@@ -521,12 +624,34 @@ export function useEditor(ctx) {
   return {
     /** @param {{ id: string, send: Send } | null} [whom] */
     open(whom = null) {
-      drafts.set(to?.id ?? '', doc);
+      if (!betting) drafts.set(to?.id ?? '', doc);
+      betting = null;
       to = whom;
+      layer.setAttribute('aria-label', 'Make a story');
       doc = drafts.get(to?.id ?? '') || blank();
       layer.hidden = false;
       draw();
-      document.fonts?.load(font(0, SIZE)).then(draw, () => {});
+      document.fonts?.load(font(0, SIZE)).then(
+        () => draw(),
+        () => {},
+      );
+    },
+    /** A photo with bets on it, for your profile.
+        @param {BetPost} what */
+    openBets(what) {
+      if (!betting) drafts.set(to?.id ?? '', doc);
+      to = null;
+      betting = what;
+      doc = blank();
+      doc.photo = placed(what.image);
+      putAll(what.chosen);
+      layer.setAttribute('aria-label', 'Make a post');
+      layer.hidden = false;
+      draw();
+      document.fonts?.load("600 40px 'Zalando Sans Expanded'").then(
+        () => draw(),
+        () => {},
+      );
     },
   };
 }

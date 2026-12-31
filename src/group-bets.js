@@ -11,6 +11,7 @@ import { SHEETS, closeSheet, formSec, kv, renderSheet } from './sheets.js';
 import { Outbox } from './outbox.js';
 import { Groups } from './server-groups.js';
 import { offerSweep } from './invites.js';
+import { hostRow, idOf, whoLink } from './who.js';
 
 export let groupsHTML, groupCard;
 export function useGroupBets() {
@@ -137,7 +138,7 @@ export function useGroupBets() {
       formSec(
         'Details',
         kv('Question', v.question) +
-          kv('Host', v.hosting ? 'You' : v.host) +
+          hostRow(v.hosting ? 'You' : v.host, v.entrants) +
           kv('Pot', pounds(v.pot)) +
           kv('Status', status) +
           (v.starts ? kv('Entries close', KICK.label(v.starts)) : ''),
@@ -157,7 +158,7 @@ export function useGroupBets() {
         v.entrants
           .map(
             e =>
-              `<div class="rw">${avatar(e.name, 28)}<span class="grow">${esc(e.id === Groups.uid ? 'You' : e.name)}</span><span class="t13 val">${esc(e.pick)}${e.won ? ' · ' + pounds(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
+              `<div class="rw">${whoLink(e.id, `${avatar(e.name, 28)}<span class="grow">${esc(e.id === Groups.uid ? 'You' : e.name)}</span>`, e.id === Groups.uid ? 'You' : e.name)}<span class="t13 val">${esc(e.pick)}${e.won ? ' · ' + pounds(e.won) : e.confirmed === true ? ' · agreed' : e.confirmed === false ? ' · disputed' : ''}</span></div>`,
           )
           .join(''),
       ) +
@@ -199,7 +200,7 @@ export function useGroupBets() {
     const going = Outbox.html(chatPlace(), chatMessages());
     const list = chatMessages()
       .map(
-        m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${esc(m.name)}</small>`}
+        m => `<div class="bub ${m.mine ? 'me' : ''}" data-key="c${m.id}"><div class="tcol">${m.mine ? '' : `<small class="who">${whoLink(idOf(m.name, Groups.chat.kind === 'sweep' ? Groups.view(Groups.chat.id)?.entrants : undefined), esc(m.name), m.name)}</small>`}
       <div class="tb" ${m.deleted ? '' : 'data-hold'}>${m.deleted ? '<i class="ter">Message deleted</i>' : esc(m.body)}</div>${m.deleted ? '' : `<small class="ts"><button class="dots" data-act="group.more" data-v="${m.id}" aria-label="Message options">${I.dots}</button></small>`}</div></div>`,
       )
       .join('');

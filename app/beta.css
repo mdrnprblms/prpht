@@ -2167,3 +2167,266 @@ a.rw.inv {
 .socialto .failed {
   color: var(--red, #e5484d);
 }
+
+/* ===== Profiles (profile.js), and names and pictures that lead to one (who.js) ===== */
+.whol {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  text-align: inherit;
+  color: inherit;
+  font: inherit;
+  position: relative;
+}
+/* a small face or name still takes a finger */
+.whol::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.convo > .whol:not(:only-of-type) {
+  gap: 12px;
+}
+.convo > .whol:has(.m),
+.rw > .whol:has(.grow),
+.qg-line > .whol {
+  flex: 1;
+}
+.convo .cv {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+}
+.nav h2 .whol {
+  gap: 8px;
+}
+.rw > .whol {
+  gap: 12px;
+  text-align: left;
+}
+.p14-16 > .whol {
+  flex: 1;
+}
+.p14-16 > .whol > span:not(.av, .framed) {
+  flex: 1;
+}
+.stb small .whol {
+  max-width: 100%;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stb small .whol::after {
+  height: 30px;
+}
+.sthead .whol {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+  font-size: inherit;
+}
+.fywho .faces > .whol {
+  border-radius: 50%;
+}
+.fywho .faces > .whol + .whol {
+  margin-left: -10px;
+}
+.prof {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-over);
+  display: flex;
+  flex-direction: column;
+  background: var(--sys-bg);
+  padding-top: var(--safe-top);
+  animation: pushin 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.prof.over {
+  z-index: var(--z-story);
+}
+.prof[hidden],
+.pview[hidden] {
+  display: none;
+}
+.pbody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--safe-bot) + 24px);
+}
+.phead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+.phead h3,
+.phead p {
+  margin: 0;
+  line-height: 1.35;
+}
+.phead h3 {
+  font-size: var(--t22);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.phead p {
+  font-size: var(--t13);
+  color: var(--label2);
+}
+.pstats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0 16px 12px;
+  font-size: var(--t13);
+  color: var(--label2);
+}
+.pstats b {
+  font-size: var(--t17);
+  color: var(--label);
+}
+.pacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.pacts .gb {
+  flex: 1;
+  min-height: 44px;
+  font-size: var(--t14);
+  text-align: center;
+  justify-content: center;
+}
+.pacts .gb.solid {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pempty {
+  padding: 32px 28px;
+  text-align: center;
+  font-size: var(--t14);
+  color: var(--label2);
+}
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.ptile,
+.ppic {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  background: rgba(var(--p), 0.08);
+  overflow: hidden;
+}
+.ptile:focus-visible {
+  outline-offset: -3px;
+}
+.ptile > *,
+.ppic > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pview {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-story);
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #fff;
+  padding: calc(var(--safe-top) + 2px) 14px calc(var(--safe-bot) + 10px);
+}
+.pview .sthead {
+  padding: 0 0 8px;
+}
+.pview .sthead small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--t12);
+  opacity: 0.75;
+}
+.pstage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.ppic {
+  width: min(100cqw, 56.25cqh);
+  border-radius: 14px;
+}
+.pstage .sttap {
+  top: 0;
+  bottom: 0;
+  width: 35%;
+}
+.pcap {
+  padding-top: 10px;
+  font-size: var(--t14);
+  overflow-wrap: anywhere;
+}
+.pview .stfoot {
+  padding-top: 10px;
+}
+.pbet {
+  text-align: left;
+}
+.pbet .grow {
+  min-width: 0;
+}
+.pbet b {
+  display: block;
+  font-size: var(--t14);
+}
+.pbet .tick {
+  flex: none;
+}
+.rw.pick.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.socialpic canvas {
+  height: min(38dvh, 360px);
+  aspect-ratio: 9 / 16;
+  border-radius: 16px;
+}
+.edbets {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(12px + env(safe-area-inset-bottom));
+}
+.edbets button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border-radius: 14px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.edbets button[aria-pressed='true'] {
+  background: #fff;
+  color: #111;
+}
+.edbets b,
+.edbets small {
+  display: block;
+}

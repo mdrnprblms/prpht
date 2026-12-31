@@ -7,6 +7,7 @@ import { gamesChanged, renderAll, renderBalances, renderOverlays } from './pages
 import { BlackjackGame, FarkleGame, GAMES, GAME_VIEWS, GI, H2H, cap, dieSVG } from './games.js';
 import { Challenge } from './challenges.js';
 import { Social } from './server-social.js';
+import { whoLink } from './who.js';
 
 export function useServerMatches(rpc, refresh) {
   const { open } = Challenge;
@@ -244,7 +245,7 @@ export function useServerMatches(rpc, refresh) {
             : '';
     return `<div class="ov match-ov" data-key="match-${m.id}" role="dialog" aria-modal="true" aria-label="${Social.title(m)} against ${esc(m.with_name)}">
       <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${Social.title(m)}</b><span>${Social.length(m)} · ${pounds(m.stake)} each · pot ${pounds(m.stake * 2)}</span></div></div>
-      <div class="board2">${side('You', mine, Social.face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, Social.face(m.with_name, 30), m.result === 'lost')}</div>
+      <div class="board2">${side('You', mine, Social.face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, whoLink(m.with, Social.face(m.with_name, 30), m.with_name), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${esc(Social.state(m))}</b></div>
       ${long && m.last ? `<p class="centred t13 sec">${esc(Social.lastText(m))}</p>${blankThrow(m)}` : ''}
       ${actions ? `<div class="match-acts">${actions}</div>` : ''}<hr>

@@ -12,6 +12,7 @@ import { renderAll } from './pages.js';
 import { SHEETS, formSec, kv, renderSheet } from './sheets.js';
 import { Groups } from './server-groups.js';
 import { calendarHTML, dayCardHTML, dayKey, monthKey, shiftMonth } from './calendar.js';
+import { hostRow, idOf, whoLink } from './who.js';
 
 export function useGroupEvents() {
   /* ---- Fixtures map and watch parties: real fixtures ---- */
@@ -63,7 +64,7 @@ export function useGroupEvents() {
       .map(b => {
         const now = r.info.prices?.[b.selection],
           on = isPlaced(r.id, b.selection);
-        return `<div class="fb">${avatar(b.who, 24)}<div class="m"><b>${esc(b.who)}</b><span>${esc(b.selection)}</span></div>
+        return `<div class="fb">${whoLink(idOf(b.who), avatar(b.who, 24), b.who)}<div class="m"><b>${whoLink(idOf(b.who), esc(b.who), b.who)}</b><span>${esc(b.selection)}</span></div>
         <b class="t11 good">${frac(b.price)}</b>${now ? `<button class="mini ${on ? 'done' : ''}" data-act="group.copy" data-id="${esc(r.id)}" data-v="${esc(b.selection)}">${on ? 'Copied' : 'Copy'}</button>` : ''}</div>`;
       })
       .join('')}</div>`;
@@ -301,7 +302,7 @@ export function useGroupEvents() {
           kv(p.own ? 'Name' : 'Match', p.match) +
             (p.venue ? kv('Where', p.venue) : '') +
             kv('When', KICK.label(p.starts)) +
-            kv('Host', p.hosting ? 'You' : p.host),
+            hostRow(p.hosting ? 'You' : p.host),
         ) +
         (p.hosting
           ? formSec('Photo', photoRow(Groups.picOf(p), p.id))
@@ -315,7 +316,12 @@ export function useGroupEvents() {
         ) +
         formSec(
           `Going (${p.going.length} of ${p.invited})`,
-          p.going.map(n => `<div class="rw">${avatar(n, 28)}<span class="grow">${esc(n)}</span></div>`).join(''),
+          p.going
+            .map(
+              n =>
+                `<div class="rw">${whoLink(idOf(n), `${avatar(n, 28)}<span class="grow">${esc(n)}</span>`, n)}</div>`,
+            )
+            .join(''),
         ) +
         inviteMore(p) +
         formSec(

@@ -14,6 +14,7 @@ import { accaWords, betWords, openShare } from './share.js';
 import { LIKES, accaKey, likes, loadLikes, syncLikes, toggleLike } from './likes.js';
 import { inOrder, readTaste, theirSide } from './taste.js';
 import { scaleNow } from './main.js';
+import { whoLink, idOf } from './who.js';
 
 export function useForYou({ rpc, events, bets, friendBets, placed }) {
   const REPOST =
@@ -240,7 +241,7 @@ export function useForYou({ rpc, events, bets, friendBets, placed }) {
     const whose = f.who.length
       ? `<div class="fywho"><span class="faces">${f.who
           .slice(0, 3)
-          .map(n => avatar(n, 30))
+          .map(n => whoLink(idOf(n), avatar(n, 30), n))
           .join(
             '',
           )}<i aria-hidden="true">${REPOST}</i></span><b>${esc(names(f.who))} bet ${main.name === f.selection ? 'this' : `on ${esc(f.selection)}`}</b></div>`

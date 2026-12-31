@@ -30,6 +30,8 @@ export const Saved = (() => {
     'invite_for_message',
     'message_privacy', // part of the refresh that makes the app live: waiting here would wait on itself
     'name_prompt',
+    'profile',
+    'bets_to_post',
     'push_subscribe',
   ]);
   const { rpc, get, save } = API;

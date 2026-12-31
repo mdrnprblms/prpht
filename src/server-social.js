@@ -20,6 +20,7 @@ import { useServerPush } from './server-push.js';
 import { groupCard, groupsHTML } from './group-bets.js';
 import { storiesHTML } from './group-actions.js';
 import { Groups } from './server-groups.js';
+import { whoLink } from './who.js';
 
 /* What those files share. */
 export const Social = {
@@ -85,7 +86,7 @@ export function useServerSocial(rpc, refresh) {
   const small = (act, id, label, cls = '') =>
     `<button class="gb ${cls}" data-act="friends.${act}" data-id="${id}">${label}</button>`;
   const person = (p, buttons) =>
-    `<div class="convo" data-key="p${p.id}">${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>${buttons}</div>`;
+    `<div class="convo" data-key="p${p.id}">${whoLink(p.id, `${face(p.name, 36)}<div class="m"><b>${esc(p.name)}</b><span>@${esc(p.username)}</span></div>`, p.name)}${buttons}</div>`;
   const head = t => `<div class="msg-h"><small>${t}</small></div>`;
   const lastLine_ = f =>
     f.last_at == null
@@ -111,8 +112,8 @@ export function useServerSocial(rpc, refresh) {
           Social.box.friends.length
             ? Social.box.friends
                 .map(
-                  f => `<button class="convo" data-key="${f.id}" data-act="friends.thread" data-id="${f.id}">${face(f.name, 44)}<div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
-          ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button>`,
+                  f => `<div class="convo" data-key="${f.id}">${whoLink(f.id, face(f.name, 44), f.name)}<button class="cv" data-act="friends.thread" data-id="${f.id}"><div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
+          ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button></div>`,
                 )
                 .join('')
             : `<p class="p8-14 t13 sec">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
@@ -216,7 +217,7 @@ export function useServerSocial(rpc, refresh) {
     const draft = $('#msg-in')?.value;
     morph(
       host,
-      `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${face(f.name, 28)}${esc(f.name)}</h2><span></span></div>
+      `<div class="push thread-v"><div class="nav"><button class="nb l" data-act="back" aria-label="Back">${I.chevL}</button><h2>${whoLink(f.id, `${face(f.name, 28)}${esc(f.name)}`, f.name)}</h2><span></span></div>
       <div class="tgames" data-key="games"><div class="chips-row"><small>PLAY</small>${['blackjack', 'farkle', 'liars'].map(k => `<button class="friend" data-act="g" data-g="h2h" data-a="with" data-v="${f.id}|${k}">${GI[k]}${GAMES[k].title}</button>`).join('')}</div>
         <div class="chips-row"><small>RECORD</small><span class="fill t12 sec">${f.won} won · ${f.lost} lost · ${f.tied} tied</span>${small('report', f.id, 'Report')}${small('block', f.id, 'Block')}</div></div>
       <div class="fill p0 sheet-body" data-key="msgs" data-th data-n="${size}"><div class="thread">${list}${going}</div></div>

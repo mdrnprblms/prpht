@@ -13,6 +13,7 @@ import { H2H, dieSVG } from './games.js';
 import { Challenge } from './challenges.js';
 import { GameWindow } from './window.js';
 import { News } from './news.js';
+import { whoLink } from './who.js';
 
 export function useQuickGames({ rpc, refresh }) {
   const svg = d =>
@@ -192,7 +193,7 @@ export function useQuickGames({ rpc, refresh }) {
           ? friends
               .map(
                 f =>
-                  `<div class="qg-line">${avatar(f.name, 36)}<b>${esc(f.name)}</b><button class="gb" data-challenge="${f.id}" ${busy ? 'disabled' : ''}>Challenge · ${pounds(stake)}</button></div>`,
+                  `<div class="qg-line">${whoLink(f.id, `${avatar(f.name, 36)}<b>${esc(f.name)}</b>`, f.name)}<button class="gb" data-challenge="${f.id}" ${busy ? 'disabled' : ''}>Challenge · ${pounds(stake)}</button></div>`,
               )
               .join('')
           : '<p class="qg-sub">Add a friend on the Friends page first.</p>'
