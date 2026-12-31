@@ -16,7 +16,7 @@ HOOKS.renderBar = function renderBar() {
     `<button class="tab" data-act="tab" data-i="${i}" ${S.page === i ? 'aria-current="page"' : ''}><span>${TABS[i]}</span></button>`;
   morph(
     $('#bar'),
-    `<div class="row">${t(0)}${t(1)}<button class="plus squish" data-act="newbet" aria-label="Create group bet"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`,
+    `<div class="row">${t(0)}${t(1)}<button class="plus squish" data-act="add" aria-label="Create"><b>${I.plus}</b></button>${t(2)}${t(3)}</div>`,
   );
 };
 HOOKS.goPage = function goPage(i) {

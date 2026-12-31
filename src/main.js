@@ -12,6 +12,7 @@ import { closeThread, renderAll } from './pages.js';
 import { closeSheet, dismissSheet, openSheet, renderSheet, useSheetDrag, useSheetFaults } from './sheets.js';
 import { Crash, H2H, gameAction } from './games.js';
 import { Background } from './background.js';
+import { useCreate } from './create.js';
 
 /* ===== Events ===== */
 Object.assign(ACTIONS, {
@@ -254,6 +255,7 @@ function fit() {
 
 /* ===== Boot ===== */
 function boot() {
+  useCreate();
   addEventListener('resize', () => {
     fit();
     feedPager.layout(0);

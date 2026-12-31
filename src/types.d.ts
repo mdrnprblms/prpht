@@ -83,8 +83,8 @@ interface Hooks {
   photoMessage: (id: string) => void;
   makePost: (what: import('./editor.js').BetPost) => void;
   openAccount: () => void;
-  newPost: (() => void) | null;
   shareBet: (bet: { matchId?: string; selection?: string; [more: string]: any }) => any; // one selection, or acca: a ready-made one
+  newPost: (() => any) | null;
   sheetSweep: (id: any) => string;
   createGroupBet: () => boolean;
   matchHTML: () => string;

@@ -167,6 +167,11 @@ export function useGroupActions() {
     },
     organise: (v, id) => Groups.startForm(id),
     newevent: day => Groups.startForm(null, day),
+    place: v => {
+      Groups.partyForm.online = v === 'online';
+      Groups.partyForm.venue = '';
+      renderSheet();
+    },
     pickguest: v => {
       Groups.partyForm.invited.has(v) ? Groups.partyForm.invited.delete(v) : Groups.partyForm.invited.add(v);
       renderSheet();
@@ -244,6 +249,10 @@ export function useGroupActions() {
     const k = e.target.dataset.gin;
     if (k === 'chat') Groups.draft = e.target.value;
     if (Groups.partyForm && ['title', 'when', 'venue'].includes(k)) Groups.partyForm[k] = e.target.value;
+    if (Groups.partyForm && k === 'event') {
+      Groups.partyForm.event = e.target.value || null;
+      renderSheet();
+    }
     if (['eventId', 'pick'].includes(e.target.dataset.in) && S.newBet) renderSheet();
   });
   document.addEventListener('keydown', e => {
