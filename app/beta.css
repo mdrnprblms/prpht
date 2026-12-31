@@ -193,9 +193,9 @@
   color: #000;
   font-size: var(--t22);
 }
-.stadd {
+.stb .stadd {
   position: absolute;
-  right: -2px;
+  right: -5px;
   top: 40px;
   display: grid;
   place-items: center;
