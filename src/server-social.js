@@ -145,7 +145,6 @@ export function useServerSocial(rpc, refresh) {
       <div class="fill vscroll" data-key="list"><div class="above-bar">
         ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
         ${waiting.length ? head('WAITING ON YOU') + waiting.map(({ g, act, icon, name }) => `<div class="p4-14" data-key="w${g.id}"><button class="openm" data-act="${act}" data-id="${g.id}"><i>${icon}</i><span><b>${esc(name)} · ${esc(g.with_name)}</b><small>${esc(state(g))}</small></span><em>${g.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
-        ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${Social.box.friends.length ? foldHead('messages', 'MESSAGES', Social.box.friends.reduce((t, f) => t + f.unread, 0) || '') : ''}
         ${
           Social.box.friends.length
@@ -157,6 +156,7 @@ export function useServerSocial(rpc, refresh) {
                 .join('')
             : `<p class="p8-14 t13 sec">No friends yet. Add someone by their username. Yours is <b>@${esc(Social.box.username || '')}</b>.</p>`
         }
+        ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
         ${Social.box.outgoing.length ? head('SENT') + Social.box.outgoing.map(p => person(p, '<small class="ter">Waiting</small>')).join('') : ''}
         ${Social.box.blocked.length ? head('BLOCKED') + Social.box.blocked.map(p => person(p, small('unblock', p.id, 'Unblock'))).join('') : ''}
       </div></div>`,
