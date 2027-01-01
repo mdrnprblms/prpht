@@ -37,36 +37,6 @@ const DIE =
 const CHIPS =
   'M16 96.7l11 .7l12.9 .1l7.9 0l13.8-2.6l10.6 1.2l11.3 0l11.1 .5M96.4 89.7l.7-12.2l.2-14l2.8-11.3l-2.3-9l-.2-13.8l-.7-10.7';
 const PIP = 'M-9.2 -4.4l8.6-6.6l10.1 7.1l-2.6 9.6l-7.3 4.6l-8-4.2z';
-/* The table's grain: a path, how thick it is cut, and where the cuts break. */
-/* prettier-ignore */
-const GRAIN = [
-  ['M0 14l36 4.2l36-1.1l36-1l36-.3l36-4.4l36-2.8l36 3.2l36 2.4l36 .6l36 3.3', 2.2, '60 8 30 6'],
-  ['M0 34.2l36 1l36-2.1l36-.2l36-2.4l36-4.5l36 1l36 3.9l36 .8l36 1.8l36 2.6', 1.1, '77 15 41 6'],
-  ['M0 52.7l36-1.8l36-1.3l36-.7l36-4.3l36-1.9l36 3.8l36 2.5l36 .5l36 2.8l36-.2', 1.1, '94 22 52 6'],
-  ['M0 69.2l36-2.6l36-.4l36-2.6l36-3.9l36 1.9l36 4.1l36 .7l36 1.5l36 1.9l36-3.7', 2.2, '111 13 63 6'],
-  ['M0 84.5l36-1.6l36-.9l36-4l36-1l36 4.4l36 2.3l36 .3l36 2.3l36-1.1l36-5.4', 1.1, '128 20 74 6'],
-  ['M0 100l36-.6l36-2.6l36-3.2l36 2.8l36 4.2l36 .4l36 1.2l36 1.1l36-4.3l36-4.1', 1.1, '145 11 35 6'],
-  ['M0 116.1l36-.9l36-3.7l36 0l36 4.9l36 2l36 0l36 1.7l36-1.8l36-5.4l36-1', 2.2, '72 18 46 6'],
-  ['M0 132.6l36-2.4l36-2.5l36 3.6l36 4.2l36-.1l36 .8l36 .4l36-4.7l36-3.5l36 1.7', 1.1, '89 9 57 6'],
-  ['M0 148.5l36-3.2l36 .9l36 5.2l36 1.6l36-.5l36 1.2l36-2.4l36-5.3l36-.1l36 2.4', 1.1, '106 16 68 6'],
-  ['M0 163.7l36-1.6l36 4.2l36 4l36-.6l36 .3l36-.2l36-4.9l36-2.9l36 2.5l36 1.4', 2.2, '123 23 79 6'],
-  ['M0 179.3l36 1.8l36 5.3l36 1l36-.9l36 .6l36-2.9l36-4.9l36 .8l36 2.8l36 .5', 1.1, '140 14 40 6'],
-  ['M0 196.7l36 4.7l36 3.5l36-1.1l36-.2l36-.7l36-4.9l36-2.1l36 3.2l36 1.5l36 1.1', 1.1, '67 21 51 6'],
-  ['M0 216.1l36 5.2l36 .4l36-1.5l36 .2l36-3.2l36-4.4l36 1.7l36 3.1l36 .6l36 2.7', 2.2, '84 12 62 6'],
-  ['M0 236.5l36 2.9l36-1.8l36-.5l36-1.2l36-4.7l36-1.2l36 3.8l36 1.6l36 1.1l36 3.3', 1.1, '101 19 73 6'],
-  ['M0 256.1l36-.4l36-1.9l36-.2l36-3.4l36-3.6l36 2.4l36 3.5l36 .5l36 2.3l36 1.7', 1.1, '118 10 34 6'],
-  ['M0 273.7l36-2.4l36-.9l36-1.4l36-4.5l36-.2l36 4.3l36 1.6l36 .9l36 2.7l36-1.9', 2.2, '135 17 45 6'],
-  ['M0 289.5l36-2.3l36-.4l36-3.4l36-2.9l36 3.3l36 3.5l36 .3l36 2l36 .8l36-4.8', 1.1, '62 8 56 6'],
-  ['M0 304.8l36-1.1l36-1.6l36-4l36 .7l36 4.7l36 1.4l36 .6l36 2l36-2.5l36-5.2', 1.1, '79 15 67 6'],
-  ['M0 320.5l36-.5l36-3.3l36-2l36 4l36 3.4l36 0l36 1.6l36 0l36-5.2l36-2.8', 2.2, '96 22 78 6'],
-  ['M0 336.9l36-1.5l36-3.5l36 1.7l36 4.9l36 1l36 .2l36 1.4l36-3.2l36-4.9l36 .4', 1.1, '113 13 39 6'],
-  ['M0 353.2l36-3l36-1.1l36 4.6l36 3.2l36-.5l36 1.1l36-.7l36-5.3l36-2.1l36 2.3', 1.1, '130 20 50 6'],
-  ['M0 368.7l36-2.7l36 2.5l36 4.9l36 .5l36-.2l36 .8l36-3.7l36-4.5l36 1.2l36 2.1', 2.2, '147 11 61 6'],
-  ['M0 384l36-.3l36 5.1l36 2.7l36-1l36 .7l36-1.4l36-5.2l36-1.3l36 2.9l36 .9', 1.1, '74 18 72 6'],
-  ['M0 400.2l36 3.3l36 4.8l36-.1l36-.7l36 .3l36-4l36-3.9l36 2l36 2.4l36 .6', 1.1, '91 9 33 6'],
-  ['M0 418.5l36 5.3l36 2.2l36-1.5l36 .1l36-1.8l36-5l36-.4l36 3.4l36 1.1l36 1.7', 2.2, '108 16 44 6'],
-  ['M0 438.5l36 4.5l36-.8l36-1l36-.2l36-4.2l36-3.2l36 2.9l36 2.6l36 .6l36 3.1', 1.1, '125 23 55 6'],
-];
 // prettier-ignore
 const PIPS = {
   1: [[0, 0]],
@@ -139,7 +109,6 @@ export const SKULL = `<svg class="tv-skull" viewBox="140 32 80 98" aria-hidden="
 /* The other face the House has: a prophet, eyes shut but for the third. */
 export const PROPHET = `<svg class="tv-skull" viewBox="140 32 80 98" aria-hidden="true"><path class="bone" d="${SAGE}"/><path class="nick" d="${LINES}"/><path class="ink" d="${THIRD}"/><circle class="eye" cx="180" cy="54" r="4.5"/></svg>`;
 export const GOBLET = `<svg viewBox="0 0 80 104" aria-hidden="true"><path class="bone edge" d="${CUP}"/><path class="nick" d="${CUTS}"/><path class="ink" d="${GEM}"/></svg>`;
-export const BOARD = `<svg class="tv-grain" viewBox="0 0 360 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${GRAIN.map(([d, w, gaps]) => `<path d="${d}" stroke-width="${w}" stroke-dasharray="${gaps}"/>`).join('')}</svg>`;
 export const woodDie = face =>
   `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="side" d="${CHIPS}"/><path class="top" d="${DIE}"/>${(PIPS[face] || []).map(([x, y]) => `<path class="pip" transform="translate(${50 + x * 25} ${50 + y * 25})" d="${PIP}"/>`).join('')}</svg>`;
 
@@ -160,3 +129,5 @@ export const cutCard = (rank, suit) =>
   `<svg viewBox="0 0 62 88" aria-hidden="true"><path class="bone edge" d="${CARD}"/><g class="face"><text x="8" y="24">${rank}</text><path transform="translate(14 32) scale(1.700)" d="${suit}"/></g></svg>`;
 export const CARD_BACK = `<svg viewBox="0 0 62 88" aria-hidden="true"><path class="bone edge" d="${CARD}"/><path class="ink" d="${INSET}"/><path class="bone" d="${EYE}"/><circle class="ink" cx="31" cy="44" r="7.500"/><circle class="lime" cx="31" cy="44" r="3"/><path class="cut" d="${LASH}"/></svg>`;
 export const HIDDEN_DIE = `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="top hid" d="${DIE}"/><text class="q" x="50" y="71">?</text></svg>`;
+/* Half dark, half light: the button that swaps the two. */
+export const HALF = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="cut" cx="12" cy="12" r="9"/><path class="bone" d="M12 3a9 9 0 0 1 0 18z"/></svg>`;

@@ -1,8 +1,8 @@
 /* What the backs of the cards and the dice look like, in every game that has them. The choice is kept on this device and
    put on the page as custom properties: --back, --card-edge, --die-bg, --die-flat (for Farkle's table view),
    --die-ink and --die-edge. */
-import { addActions } from './hooks.js';
-import { formSec } from './sheets.js';
+import { HOOKS, addActions } from './hooks.js';
+import { SHEETS, formSec, openSheet } from './sheets.js';
 import { renderAll } from './pages.js';
 
 const LOGO =
@@ -161,24 +161,41 @@ const inline = style =>
     .join(';');
 const PIPS = [[24, 24], [76, 24], [50, 50], [24, 76], [76, 76]]; // prettier-ignore
 const cardArt = id => `<span class="skcard" style="${inline(cardStyle(CARDS[id]))}"></span>`;
-const dieArt = id =>
-  `<span class="die" style="${inline(dieStyle(DICE[id]))}"><svg viewBox="0 0 100 100" aria-hidden="true">${PIPS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</svg></span>`;
+const FIVE = `<svg viewBox="0 0 100 100" aria-hidden="true">${PIPS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</svg>`;
+const dieArt = id => `<span class="die" style="${inline(dieStyle(DICE[id]))}">${FIVE}</span>`;
 
 /* The two rows of choices, for the account page. */
-export function skinSection() {
-  const row = (label, kind, all, art) =>
-    `<div class="skins" role="radiogroup" aria-label="${label}">${Object.keys(all)
-      .filter(id => allowed(all, id))
-      .map(
-        id =>
-          `<button role="radio" aria-checked="${worn[kind] === id}" data-act="skins.${kind}" data-v="${id}">${art(id)}<span>${all[id].name}</span></button>`,
-      )
-      .join('')}</div>`;
-  return formSec(
-    'Cards and dice',
-    row('Card backs', 'card', CARDS, cardArt) + row('Dice', 'die', DICE, dieArt),
-    'Only you see these. They are kept on this device.',
-  );
+const row = (label, kind, all, art) =>
+  `<div class="skins" role="radiogroup" aria-label="${label}">${Object.keys(all)
+    .filter(id => allowed(all, id))
+    .map(
+      id =>
+        `<button role="radio" aria-checked="${worn[kind] === id}" data-act="skins.${kind}" data-v="${id}">${art(id)}<span>${all[id].name}</span></button>`,
+    )
+    .join('')}</div>`;
+const diceRow = () => row('Dice', 'die', DICE, dieArt);
+const ONLY_YOU = 'Only you see these. They are kept on this device.';
+export const skinSection = () =>
+  formSec('Cards and dice', row('Card backs', 'card', CARDS, cardArt) + diceRow(), ONLY_YOU);
+
+/* A die to tap in each game played with dice, to change them without leaving the game: beside its leaderboard button,
+   and at the top of a match against a friend. */
+const DICE_GAMES = ['farkle', 'liars', 'dice'];
+export const diceButton = game =>
+  DICE_GAMES.includes(game)
+    ? `<button class="rank-b dice-b" data-act="dice.open" aria-label="Change your dice"><span class="die">${FIVE}</span></button>`
+    : '';
+export function useDicePicker() {
+  SHEETS.dice = {
+    title: 'Your dice',
+    right: 'Done',
+    label: 'Your dice',
+    cls: 'half',
+    body: () => formSec('', diceRow(), ONLY_YOU),
+  };
+  addActions('dice', { open: () => openSheet('dice') });
+  const button = HOOKS.boardButton;
+  HOOKS.boardButton = game => diceButton(game) + button(game);
 }
 
 export function useSkins({ founders = false } = {}) {

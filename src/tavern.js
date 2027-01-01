@@ -1,15 +1,15 @@
-/* Beta only, on trial: Farkle seen across a table, drawn as a woodcut, with a goblet, the dice where they land, and whoever you are
+/* Beta only, on trial: Farkle seen across a table, drawn as a woodcut, dark or light, with a goblet, the dice where they land, and whoever you are
    playing sat opposite. It is another view of the same game: the models in games.js and server-matches.js still play
    it, and the taps are the same ones. Opened from a button on the ordinary screens. The other games' tables are in
    tavern-games.js. */
 import { money, STAKE } from './rules.js';
 import { HOOKS, addActions } from './hooks.js';
-import { esc } from './helpers.js';
+import { esc, isDark } from './helpers.js';
 import { Bank, Farkle, GAME_VIEWS, H2H, renderGames } from './games.js';
 import { avatar } from './page-foryou.js';
 import { GameWindow } from './window.js';
 import { Social } from './server-social.js';
-import { BOARD, FIGURE, GOBLET, PROPHET, SKULL, woodDie } from './tavern-art.js';
+import { FIGURE, HALF, GOBLET, PROPHET, SKULL, woodDie } from './tavern-art.js';
 import { flyCrow, useTableGames } from './tavern-games.js';
 
 /* What the table remembers between drawings, which the game itself does not: which throw this is, and what was kept. */
@@ -69,11 +69,20 @@ try {
   if (localStorage.getItem(FACE) === 'prophet') houseFace = 'prophet';
 } catch {} // private browsing: it lasts until the app is closed
 
+/* The woodcut is bone on black or black on bone: as the rest of the app is, until the button says otherwise. */
+const SHADE = 'prpht-woodcut';
+let shade = '';
+try {
+  shade = localStorage.getItem(SHADE) || '';
+} catch {}
+const isLight = () => (shade ? shade === 'light' : !isDark());
+
 /* ---- What every table has: somebody across it, the board, then the words and buttons under it ---- */
 export const seat = ({ name, face = '', say = '' }) =>
-  `<div class="tv-opp" data-key="opp">${FIGURE}${face ? `<span class="tv-face">${face}</span>` : `<button class="tv-face" data-act="tavern.face" aria-label="Change the face of the House">${faces[houseFace]}</button>`}
+  `<button class="tv-shade" data-key="shade" data-act="tavern.shade" aria-label="${isLight() ? 'Dark' : 'Light'} table">${HALF}</button>
+    <div class="tv-opp" data-key="opp">${FIGURE}${face ? `<span class="tv-face">${face}</span>` : `<button class="tv-face" data-act="tavern.face" aria-label="Change the face of the House">${faces[houseFace]}</button>`}
       <span class="tv-name">${esc(name)}</span>${say ? `<span class="tv-bubble">${esc(say)}</span>` : ''}</div>`;
-export const board = (inner, cls = '') => `<div class="tv-table ${cls}" data-key="table">${BOARD}${inner}</div>`;
+export const board = (inner, cls = '') => `<div class="tv-table ${cls}" data-key="table">${inner}</div>`;
 export const words = (score, say) =>
   `<dl class="tv-score" data-key="score">${score.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="tv-say" data-key="say" aria-live="polite">${esc(say || '')}</p>`;
@@ -227,12 +236,20 @@ export function useTavern() {
       } catch {}
       renderGames();
     },
+    shade() {
+      shade = isLight() ? 'dark' : 'light';
+      try {
+        localStorage.setItem(SHADE, shade);
+      } catch {}
+      document.querySelector('.gw.tavern')?.classList.toggle('light', isLight());
+      renderGames();
+    },
     open({ v }) {
       const [title, game] = TITLES[v],
         name = `tavern-${v}`;
       let stop = null;
       GameWindow.open({
-        cls: 'tavern',
+        cls: isLight() ? 'tavern light' : 'tavern',
         title,
         game,
         label: `${title} at the table`,

@@ -403,7 +403,7 @@ a.rw.inv {
   display: grid;
   place-items: center;
   font-weight: 900;
-  color: var(--label2);
+  color: var(--die-ink, var(--label2));
 }
 .ld-k,
 .ld-last small {
@@ -2468,8 +2468,8 @@ a.rw.inv {
   display: block;
 }
 
-/* ===== Farkle at the table (tavern.js), drawn as a woodcut. Bone on black whatever the app's theme, with lime for what
-   is picked or comes next. No gradients, glows or soft shadows. ===== */
+/* ===== Farkle at the table (tavern.js), drawn as a woodcut. Bone on black, or black on bone
+   (.light, further down), with lime for what is picked or comes next. No gradients, glows or soft shadows. ===== */
 .tv-open {
   align-self: center;
   min-height: 36px;
@@ -2501,6 +2501,7 @@ a.rw.inv {
   color: var(--bone);
 }
 .tv {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -2616,15 +2617,6 @@ button.tv-face {
   border-block: 5px solid var(--bone);
   overflow: hidden;
 }
-.tv-grain {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--bone);
-  opacity: 0.4;
-}
 .tv-dice {
   position: absolute;
   inset: 0;
@@ -2658,7 +2650,7 @@ button.tv-face {
   height: 100%;
   overflow: visible;
 }
-/* an ink edge all round keeps the grain off it */
+/* an ink edge all round keeps what is behind it off it */
 .tv .top {
   fill: currentColor;
   stroke: var(--ink);
@@ -2916,6 +2908,73 @@ button.tv-face {
 }
 .tv-score dd {
   white-space: nowrap;
+}
+/* black on bone. What lies on the table keeps its own colours, with an ink edge to stand out from the paper. */
+.tv-shade {
+  position: absolute;
+  z-index: 2;
+  left: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+}
+.gw.tavern.light {
+  --bone: #14110f;
+  --ink: #efe7d5;
+  --label2: #5b5347;
+  --blood: #a82a1e;
+  color-scheme: light;
+}
+.tavern.light
+  :is(
+    .tv-face,
+    .tv-bubble,
+    .tv-name,
+    .tv-hands,
+    .tv-die,
+    .tv-mini,
+    .tv-cup,
+    .tb-card,
+    .tc-coin,
+    .tl-die,
+    .tl-face,
+    .tw-wheel,
+    .tv-btn:not(.plain, .bank)
+  ) {
+  --bone: #fbf6ea;
+  --ink: #14110f;
+}
+.tavern.light .tv-body .ink {
+  fill: var(--bone);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.tavern.light .tv-body .cut {
+  stroke: var(--ink);
+}
+.tavern.light :is(.tv-hands, .tv-skull) .bone,
+.tavern.light .tc-coin svg > .bone:first-child {
+  stroke: var(--ink);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.tavern.light .side {
+  stroke: var(--ink);
+}
+.tavern.light .tb-hand.live > b {
+  color: var(--bone);
+}
+.tavern.light .tm-line {
+  stroke: #5d7a12;
+}
+.tavern.light .tm-crashed .tm-line {
+  stroke: var(--blood);
+}
+.tavern.light .tm-cashed .tm-x {
+  color: #4a620d;
+}
+.tavern.light .tv-btn.tw-red:not([aria-pressed='true']) {
+  color: var(--ink);
 }
 /* coin flip */
 .tc-toss {
@@ -3411,6 +3470,21 @@ button.tv-face {
 }
 .gw-head .rank-b {
   margin: 0;
+}
+.mhead .dice-b .die {
+  color: var(--die-ink, var(--ink));
+}
+.mhead .dice-b {
+  margin: 0 4px 0 auto;
+}
+.dice-b .die {
+  width: 24px;
+  height: 24px;
+}
+.tavern .dice-b .die {
+  background: var(--die-flat, #e8e0cd);
+  color: var(--die-ink, #0b0a09);
+  border-color: var(--bone);
 }
 .ov-h .rank-b {
   margin: -14px 8px -14px 0;
