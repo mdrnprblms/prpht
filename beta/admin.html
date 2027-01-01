@@ -23,7 +23,17 @@
 <p><a href="./">Back to the app</a></p>
 <h1>Admin</h1>
 <div id="msg" role="status"></div>
+<form id="two-factor" hidden>
+  <div id="enrol" hidden>
+    <p>Scan this with an authenticator app, or type the key into it. Then enter the six digits it shows.</p>
+    <img id="qr" alt="QR code for your authenticator app" width="200" height="200">
+    <p>Key: <code id="secret"></code></p>
+  </div>
+  <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+  <p><button type="submit">Confirm</button></p>
+</form>
 <main id="main" hidden>
+  <p id="offer" hidden><button type="button">Set up two-factor sign-in</button></p>
   <section><h2>Waiting for a result</h2><div id="pending"></div></section>
   <section><h2>Reports</h2><div id="reports"></div></section>
   <section>
@@ -50,6 +60,6 @@
     </form>
   </section>
 </main>
-<script src="../app/admin.js?v=85441c0c"></script>
+<script src="../app/admin.js?v=8aec21d2"></script>
 </body>
 </html>

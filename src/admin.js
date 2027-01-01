@@ -10,6 +10,52 @@ import { API } from './api.js';
   };
   const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 
+  /* Two-factor sign-in: asked for once a factor exists, offered until then. */
+  const second = document.getElementById('two-factor'),
+    offer = document.getElementById('offer');
+  let factor = null;
+  const auth = async (path, body) => API.call('/auth/v1/factors' + path, body, await API.token());
+  async function open() {
+    const two = await API.rpc('admin_two_factor');
+    if (two?.factor && !two.passed) {
+      factor = two.factor;
+      second.hidden = false;
+      return;
+    }
+    offer.hidden = !two || !!two.factor;
+    await load();
+  }
+  offer.querySelector('button').addEventListener('click', async () => {
+    try {
+      // a new name each time, as an earlier attempt that was not finished keeps its own
+      const made = await auth('', { factor_type: 'totp', friendly_name: 'prpht admin ' + Date.now() });
+      factor = made.id;
+      /** @type {HTMLImageElement} */ (document.getElementById('qr')).src = made.totp.qr_code;
+      document.getElementById('secret').textContent = made.totp.secret;
+      document.getElementById('enrol').hidden = false;
+      second.hidden = false;
+      document.getElementById('main').hidden = true;
+    } catch (err) {
+      say(err.message);
+    }
+  });
+  second.addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const challenge = await auth(`/${factor}/challenge`, {});
+      API.save(
+        await auth(`/${factor}/verify`, { challenge_id: challenge.id, code: second.elements.code.value.trim() }),
+      );
+      second.hidden = true;
+      second.reset();
+      say('');
+      await open();
+    } catch (err) {
+      say(err.message);
+      second.reset();
+    }
+  });
+
   async function load() {
     const rows = await API.rpc('admin_pending');
     document.getElementById('main').hidden = false;
@@ -138,5 +184,5 @@ import { API } from './api.js';
   });
 
   if (!API.restore()) say('Sign in on the app first, then come back.');
-  else load().catch(e => say(e.message));
+  else open().catch(e => say(e.message));
 })();
