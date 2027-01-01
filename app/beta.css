@@ -2568,8 +2568,14 @@ a.rw.inv {
   background: var(--bone);
   color: var(--ink);
 }
+button.tv-face {
+  width: 110px;
+  height: 124px;
+  pointer-events: auto;
+}
 .tv-skull {
   display: block;
+  overflow: visible;
   width: 68px;
 }
 .tv-skull .eye {
@@ -2885,6 +2891,481 @@ a.rw.inv {
   .tv-die,
   .tv-cup.shake,
   .tv-skull .eye {
+    animation: none;
+  }
+}
+
+/* ---- The other games' tables (tavern-games.js). Blood red is only for red suits, red pockets and a struck crow. ---- */
+.gw.tavern {
+  --blood: #c0392b;
+}
+.tv .lime {
+  fill: var(--lime);
+}
+.tv-btn[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--ink);
+}
+.tv-controls.tw-bets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+}
+.tv-controls .tv-wide {
+  grid-column: 1/-1;
+}
+.tv-score dd {
+  white-space: nowrap;
+}
+/* coin flip */
+.tc-toss {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 176px;
+  height: 176px;
+  margin: -88px;
+  perspective: 800px;
+}
+.tc-toss.up {
+  animation: tctoss 1.9s both;
+}
+.tc-coin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 1.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tc-coin span {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tc-coin .back {
+  transform: rotateX(180deg);
+}
+.tc-coin svg {
+  display: block;
+  overflow: visible;
+}
+@keyframes tctoss {
+  35% {
+    transform: translateY(-44px) scale(1.16);
+  }
+  75%,
+  100% {
+    transform: none;
+  }
+}
+/* multiplier */
+.tm-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.tm-line {
+  stroke: var(--lime);
+  stroke-width: 5;
+  stroke-linejoin: bevel;
+}
+.tm-cuts {
+  stroke: var(--bone);
+  stroke-width: 2.4;
+}
+.tm-crashed .tm-line {
+  stroke: var(--blood);
+}
+.tm-x {
+  position: absolute;
+  left: 18px;
+  top: 30px;
+  padding: 2px 8px;
+  background: var(--ink);
+  font-size: min(2.4rem, 54px);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tm-cashed .tm-x {
+  color: var(--lime);
+}
+.tm-crow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.tm-crow > div {
+  position: absolute;
+  left: -26px;
+  top: -44px;
+  width: 84px;
+}
+.tm-crow svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.tm-crow svg:first-child {
+  position: absolute;
+  left: 22px;
+  top: -74px;
+  width: 50px;
+  visibility: hidden;
+}
+.tm-running .tm-crow svg:last-child {
+  animation: tmflap 0.5s ease-in-out infinite alternate;
+}
+.tm-crashed .tm-crow svg:first-child {
+  visibility: visible;
+}
+.tm-crashed .tm-crow svg:last-child {
+  transform: rotate(128deg);
+  transition: transform 0.35s;
+}
+@keyframes tmflap {
+  to {
+    transform: translateY(-5px) rotate(-5deg);
+  }
+}
+/* roulette */
+.tv .tw-wheel {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: 230px;
+  height: 230px;
+  margin: -115px;
+}
+.tw-rim {
+  position: absolute;
+  inset: -15px;
+  width: 260px;
+  height: 260px;
+  overflow: visible;
+}
+.tw-wheel .rim {
+  fill: var(--ink);
+}
+.tw-wheel .spinner path {
+  stroke: var(--bone);
+  stroke-width: 1.6;
+}
+.tw-wheel .w-red {
+  fill: var(--blood);
+}
+.tw-wheel .w-black {
+  fill: var(--ink);
+}
+.tw-wheel .w-green {
+  fill: #5d7a12;
+}
+.tw-wheel text {
+  fill: var(--bone);
+  font-size: 8px;
+}
+.tw-wheel .track {
+  display: none;
+}
+.tw-wheel .ballring span {
+  background: var(--bone);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.tw-wheel .hub {
+  background: var(--ink);
+  border: 4px solid var(--bone);
+  color: var(--bone);
+  overflow: hidden;
+}
+.tw-eye {
+  width: 82px;
+}
+.tw-eye svg {
+  display: block;
+}
+.tw-eye .edge {
+  fill: none;
+  stroke: none;
+}
+.tv-btn i {
+  font-style: normal;
+  font-weight: 400;
+}
+.tv-btn.tw-red:not([aria-pressed='true']) {
+  background: var(--blood);
+}
+/* blackjack */
+.tb-board {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 26px 8px 12px;
+}
+.tb-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tb-hand > b {
+  padding: 1px 10px;
+  border-radius: 2px;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: var(--t14);
+  font-weight: 900;
+}
+.tb-hand.live > b {
+  background: var(--lime);
+}
+.tb-mine {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.tb-mine .tb-hand {
+  flex: 1;
+  flex-direction: column-reverse;
+}
+.tb-cards {
+  --w: 74px;
+  display: flex;
+  justify-content: center;
+  padding-right: var(--lap, 0px);
+}
+.tb-card {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--w);
+  margin: 0 calc(-1 * var(--lap, 0px)) 0 4px;
+  animation: tbdeal 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.tb-card:disabled {
+  cursor: default;
+}
+.tb-card.turn {
+  animation: tbturn 0.4s both;
+}
+.tb-card svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.tb-cards:is(.n4, .n5) {
+  --lap: 16px;
+}
+.tb-cards:is(.n6, .n7) {
+  --lap: 34px;
+}
+.split .tb-cards {
+  --w: 58px;
+}
+.split .tb-cards:is(.n3, .n4) {
+  --lap: 24px;
+}
+.split .tb-cards:is(.n5, .n6, .n7) {
+  --lap: 38px;
+}
+.tb-card .face {
+  fill: var(--ink);
+}
+.tb-card.red .face {
+  fill: var(--blood);
+}
+.tb-card text {
+  font-size: 20px;
+  font-weight: 900;
+}
+.tb-card i {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--bone);
+  font-size: var(--t11);
+  font-style: normal;
+  font-weight: 900;
+}
+.tb-card:not(:disabled) i {
+  background: var(--lime);
+  color: var(--ink);
+}
+@keyframes tbdeal {
+  from {
+    opacity: 0;
+    transform: translate(120px, -60px) rotate(24deg);
+  }
+}
+@keyframes tbturn {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Liar's Dice */
+.tl-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 10px 14px;
+}
+.tl-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.tl-die {
+  width: 52px;
+  color: var(--bone);
+}
+.tl-mine .tl-die,
+.tl-new .tl-die {
+  color: var(--die-flat, var(--bone));
+}
+.tl-board .tl-die.hit {
+  color: var(--lime);
+}
+.tl-board .tl-die.hit .pip {
+  fill: var(--ink);
+}
+.tl-theirs .pip {
+  fill: var(--ink);
+}
+.tl-die svg,
+.tl-face svg {
+  display: block;
+  overflow: visible;
+}
+.tl-die .hid {
+  fill: var(--ink);
+  stroke: var(--bone);
+  stroke-width: 6;
+}
+.tl-die .q {
+  fill: var(--bone);
+  font-size: 58px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+.tl-bid {
+  position: relative;
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 3px;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: var(--t22);
+  font-weight: 900;
+  text-align: center;
+  transform: rotate(-2deg);
+}
+.tl-bid small {
+  display: block;
+  font-size: var(--t11);
+}
+.tl-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.tl-new .tl-die {
+  width: 28px;
+}
+.tl-go {
+  flex-wrap: wrap;
+}
+.tl-go .tv-btn {
+  flex: 1 0 40%;
+}
+.tl-pick {
+  justify-content: center;
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 6px;
+}
+.tl-pick .tv-btn {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  font-size: var(--t18);
+}
+.tl-pick b {
+  min-width: 1.3em;
+  text-align: center;
+  font-size: var(--t18);
+}
+.tl-face {
+  flex: 1;
+  max-width: 48px;
+  color: var(--bone);
+}
+.tl-face[aria-pressed='true'] {
+  color: var(--lime);
+}
+.tl-face .pip {
+  fill: var(--ink);
+}
+@media (min-height: 760px) {
+  .tc-toss {
+    zoom: 1.25;
+  }
+  .tv .tw-wheel {
+    zoom: 1.04;
+  }
+}
+@media (max-height: 640px) {
+  .tc-toss {
+    zoom: 0.84;
+  }
+  .tv .tw-wheel {
+    zoom: 0.7;
+  }
+  .tb-cards {
+    --w: 52px;
+  }
+  .split .tb-cards {
+    --w: 44px;
+  }
+  .tb-board {
+    padding: 16px 8px 8px;
+  }
+  .tl-board {
+    padding: 18px 10px 10px;
+  }
+  .tl-die {
+    width: 40px;
+  }
+  .tm-x {
+    top: 18px;
+  }
+  .tv .tw-board {
+    flex-basis: 194px;
+  }
+  .tw-bets .tv-btn {
+    min-height: 38px;
+  }
+  .tw-bets {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-toss.up,
+  .tm-running .tm-crow svg:last-child,
+  .tb-card,
+  .tb-card.turn {
     animation: none;
   }
 }

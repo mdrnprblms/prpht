@@ -51,7 +51,7 @@ export const GI = {
   dblup:
     '<svg class="i s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16V8M8.500 11.500L12 8l3.500 3.500"/></svg>',
 };
-const SUIT_PATH = {
+export const SUIT_PATH = {
   spades:
     'M12 2C9 6 3.500 9 3.500 13.500a4.300 4.300 0 0 0 7.300 3.1c-.2 2-1 3.800-2.3 5.400h7c-1.3-1.6-2.1-3.400-2.3-5.400a4.300 4.300 0 0 0 7.300-3.100C20.500 9 15 6 12 2z',
   hearts: 'M12 21S2.500 15 2.500 8.500A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.500C21.500 15 12 21 12 21z',
@@ -833,7 +833,7 @@ function rouletteView(m) {
     ${gbtn('roulette', 'spin', action, { disabled: m.busy || !Bank.can(), busy: m.phase === 'committing' })}${noteLine(m.note)}`;
 }
 
-const rankLabel = r => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[r] || String(r);
+export const rankLabel = r => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[r] || String(r);
 /* `turn` is a card turned over where it lies; any other comes from the deck. An ace is a button from the start, so it is
    the same element, and is not dealt again, when it can be switched. */
 function playingCard(card, { down = false, w = 58, ace = null, tap = null, key = '', turn = false } = {}) {

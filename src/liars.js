@@ -5,6 +5,9 @@ import { esc } from './helpers.js';
 import { gamesChanged } from './pages.js';
 import { GAMES, GAME_VIEWS, GI, H2H, cap, dieSVG } from './games.js';
 
+/* What the table view (tavern-games.js) needs to know of the bid being made. */
+export const LIARS = { turn: _match => ({ q: 0, f: 0, most: 0, ok: false, busy: false, note: '' }) };
+
 export function useLiarsDice({ rpc }) {
   GI.liars =
     '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8.5 8V6a3 3 0 0 1 3-3H18a3 3 0 0 1 3 3v6.500a3 3 0 0 1-3 3h-2" stroke-linejoin="round"/><circle cx="7" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg>';
@@ -66,6 +69,11 @@ export function useLiarsDice({ rpc }) {
       <p class="ld-rule">Bids count every die on the table, yours and theirs. Ones are wild.</p>`;
   }
   GAME_VIEWS['h2h-liars'] = view;
+  LIARS.turn = m => {
+    const most = m.dice.length + m.their_total,
+      { q, f } = choice(m, most);
+    return { q, f, most, ok: above(q, f, m.bid), busy, note };
+  };
 
   async function play(q, f) {
     const m = H2H.open;

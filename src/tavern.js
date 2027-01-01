@@ -1,14 +1,16 @@
 /* Beta only, on trial: Farkle seen across a table, drawn as a woodcut, with a goblet, the dice where they land, and whoever you are
    playing sat opposite. It is another view of the same game: the models in games.js and server-matches.js still play
-   it, and the taps are the same ones. Opened from a button on the ordinary Farkle screens. */
+   it, and the taps are the same ones. Opened from a button on the ordinary screens. The other games' tables are in
+   tavern-games.js. */
 import { money, STAKE } from './rules.js';
-import { addActions } from './hooks.js';
+import { HOOKS, addActions } from './hooks.js';
 import { esc } from './helpers.js';
 import { Bank, Farkle, GAME_VIEWS, H2H, renderGames } from './games.js';
 import { avatar } from './page-foryou.js';
 import { GameWindow } from './window.js';
 import { Social } from './server-social.js';
-import { BOARD, FIGURE, GOBLET, SKULL, woodDie } from './tavern-art.js';
+import { BOARD, FIGURE, GOBLET, PROPHET, SKULL, woodDie } from './tavern-art.js';
+import { flyCrow, useTableGames } from './tavern-games.js';
 
 /* What the table remembers between drawings, which the game itself does not: which throw this is, and what was kept. */
 const tables = new Map();
@@ -59,6 +61,27 @@ function place(throwNo, i) {
 const die = (face, cls = '') => `<span class="tv-mini ${cls}">${woodDie(face)}</span>`;
 const count = n => n.toLocaleString('en-GB');
 
+/* The House has two faces. Tapping it changes between them, and this device remembers. */
+const FACE = 'prpht-house',
+  faces = { skull: SKULL, prophet: PROPHET };
+let houseFace = 'skull';
+try {
+  if (localStorage.getItem(FACE) === 'prophet') houseFace = 'prophet';
+} catch {} // private browsing: it lasts until the app is closed
+
+/* ---- What every table has: somebody across it, the board, then the words and buttons under it ---- */
+export const seat = ({ name, face = '', say = '' }) =>
+  `<div class="tv-opp" data-key="opp">${FIGURE}${face ? `<span class="tv-face">${face}</span>` : `<button class="tv-face" data-act="tavern.face" aria-label="Change the face of the House">${faces[houseFace]}</button>`}
+      <span class="tv-name">${esc(name)}</span>${say ? `<span class="tv-bubble">${esc(say)}</span>` : ''}</div>`;
+export const board = (inner, cls = '') => `<div class="tv-table ${cls}" data-key="table">${BOARD}${inner}</div>`;
+export const words = (score, say) =>
+  `<dl class="tv-score" data-key="score">${score.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <p class="tv-say" data-key="say" aria-live="polite">${esc(say || '')}</p>`;
+/* A button that calls the game's own model, as the ordinary screens do. */
+export const press = (g, a, label, ok, cls = '', v = '') =>
+  `<button class="tv-btn ${cls}" data-act="g" data-g="${g}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
+export const friend = match => ({ name: match.with_name, face: avatar(match.with_name, 56) });
+
 /* `who` is { name, face, say, throwDice, goal, mine, theirs, live, note }. */
 function table(id, g, m, who) {
   const t = remember(id, m),
@@ -91,8 +114,7 @@ function table(id, g, m, who) {
                 : m.hot
                   ? 'All six scored. Throw the lot again.'
                   : `${count(m.total)} this turn.`;
-  const button = (a, label, ok, cls = '') =>
-    `<button class="tv-btn ${cls}" data-act="g" data-g="${g}" data-a="${a}" data-v="" ${ok ? '' : 'disabled'}>${label}</button>`;
+  const button = (a, label, ok, cls = '') => press(g, a, label, ok, cls);
   const controls = !who.live
     ? ''
     : m.phase === 'choosing'
@@ -113,23 +135,32 @@ function table(id, g, m, who) {
     ['Turn', count(m.setAside)],
     ['Picked', m.selectionScore ? count(m.selectionScore) : '–'],
   ].filter(x => x && x[1] !== undefined);
-  return `<div class="tv-opp" data-key="opp">${FIGURE}<span class="tv-face">${who.face}</span>
-      <span class="tv-name">${esc(who.name)}</span>${who.say ? `<span class="tv-bubble">${esc(who.say)}</span>` : ''}</div>
-    <div class="tv-table" data-key="table">
-      ${BOARD}
+  return `${seat(who)}
+    ${board(`
       <div class="tv-theirs" data-key="theirs">${(who.throwDice || []).map(f => die(f)).join('')}</div>
       ${m.phase === 'farkled' ? '<p class="tv-call" data-key="call" role="alert">You farkled!</p>' : ''}
       <div class="tv-dice" data-key="dice">${dice}</div>
       <div class="tv-kept" data-key="kept" aria-label="Kept this turn">${t.kept.map(f => die(f)).join('')}</div>
-      <span class="tv-cup${rolling ? ' shake' : ''}" data-key="cup">${GOBLET}</span>
-    </div>
-    <dl class="tv-score" data-key="score">${score.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <p class="tv-say" data-key="say" aria-live="polite">${esc(m.note || say || '')}</p>
+      <span class="tv-cup${rolling ? ' shake' : ''}" data-key="cup">${GOBLET}</span>`)}
+    ${words(score, m.note || say)}
     <div class="tv-controls" data-key="controls">${controls}</div>
     <p class="tv-rules" data-key="rules"><button class="gb" data-act="g" data-g="${g}" data-a="scores" data-v="">Scoring</button></p>`;
 }
 
+/* By the name of its view, without the "tavern-": what the window says, and whose leaderboard it has. */
+const TITLES = {
+  farkle: ['Farkle', 'farkle'],
+  h2h: ['Farkle', 'farkle'],
+  coinFlip: ['Coin Flip', 'coinFlip'],
+  multiplier: ['Multiplier', 'multiplier'],
+  roulette: ['Roulette', 'roulette'],
+  blackjack: ['Blackjack', 'blackjack'],
+  'h2h-blackjack': ['Blackjack', 'blackjack'],
+  'h2h-liars': ['Liar’s Dice', 'liars'],
+};
+
 export function useTavern() {
+  useTableGames();
   GAME_VIEWS['tavern-farkle'] = () => {
     const m = Farkle;
     const say =
@@ -142,7 +173,7 @@ export function useTavern() {
             : m.phase === 'idle'
               ? 'Sit. Throw when ready.'
               : '';
-    return table('solo', 'farkle', m, { name: 'The House', face: SKULL, say, live: true });
+    return table('solo', 'farkle', m, { name: 'The House', say, live: true });
   };
   GAME_VIEWS['tavern-h2h'] = () => {
     const match = H2H.open,
@@ -153,8 +184,7 @@ export function useTavern() {
       theirs = last && !last.mine ? last : null,
       live = match.status === 'active' && (!long || match.my_turn || m.phase !== 'idle');
     return table(match.id, 'h2hF', m, {
-      name: match.with_name,
-      face: avatar(match.with_name, 56),
+      ...friend(match),
       say: theirs ? (theirs.points ? `I banked ${count(theirs.points)}.` : 'I farkled.') : '',
       throwDice: theirs?.dice,
       goal: match.target,
@@ -167,26 +197,50 @@ export function useTavern() {
   };
 
   /* The way in, at the top of the ordinary screens. */
-  const offer = (view, which) => {
+  const way = which =>
+    `<button class="tv-open" data-key="table" data-act="tavern.open" data-v="${which}">Table view <em>trial</em></button>`;
+  const offer = (view, which, stage) => {
     const before = GAME_VIEWS[view];
-    GAME_VIEWS[view] = () =>
-      before().replace(
-        '<div class="gstage fstage">',
-        `<div class="gstage fstage"><button class="tv-open" data-key="table" data-act="tavern.open" data-v="${which}">Table view <em>trial</em></button>`,
-      );
+    GAME_VIEWS[view] = () => before().replace(stage, stage + way(which));
   };
-  offer('farkle', 'farkle');
-  offer('h2h-farkle', 'h2h');
+  offer('farkle', 'farkle', '<div class="gstage fstage">');
+  offer('h2h-farkle', 'h2h', '<div class="gstage fstage">');
+  offer('blackjack', 'blackjack', '<div class="gstage table">');
+  offer('h2h-blackjack', 'h2h-blackjack', '<div class="gstage table">');
+  const liars = GAME_VIEWS['h2h-liars'];
+  GAME_VIEWS['h2h-liars'] = () => {
+    const html = liars();
+    return html && way('h2h-liars') + html;
+  };
+  // the others are one screen high, so theirs goes in the line over the title
+  const card = HOOKS.gameCard;
+  HOOKS.gameCard = id =>
+    ['coinFlip', 'multiplier', 'roulette'].includes(id)
+      ? card(id).replace('<span class="mk">Instant</span>', way(id))
+      : card(id);
+
   addActions('tavern', {
+    face() {
+      houseFace = houseFace === 'skull' ? 'prophet' : 'skull';
+      try {
+        localStorage.setItem(FACE, houseFace);
+      } catch {}
+      renderGames();
+    },
     open({ v }) {
+      const [title, game] = TITLES[v],
+        name = `tavern-${v}`;
+      let stop = null;
       GameWindow.open({
         cls: 'tavern',
-        title: 'Farkle',
-        game: 'farkle',
-        label: 'Farkle at the table',
-        body: `<div class="tv" data-game="tavern-${v}" data-own></div>`,
+        title,
+        game,
+        label: `${title} at the table`,
+        body: `<div class="tv" data-game="${name}" data-own></div>`,
+        closed: () => stop?.(),
       });
-      renderGames(`tavern-${v}`);
+      renderGames(name);
+      if (v === 'multiplier') stop = flyCrow();
     },
   });
 }
