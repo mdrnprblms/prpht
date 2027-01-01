@@ -175,19 +175,8 @@ const tally = dice => {
   });
   return c;
 };
-const shape = counts =>
-  counts
-    .filter(n => n > 0)
-    .sort()
-    .join('');
-export function farkleScore(dice) {
-  if (!dice.length || !dice.every(d => d >= 1 && d <= 6)) return null;
-  const counts = tally(dice);
-  if (dice.length === 6) {
-    const s = shape(counts);
-    if (s === '111111' || s === '222') return 1500;
-    if (s === '33') return 2500;
-  }
+/* Kingdom Come: Deliverance's scoring. Singles and sets; no three pairs or two triplets. */
+function farkleSets(counts) {
   let total = 0;
   for (let face = 1; face <= 6; face++) {
     const k = counts[face - 1];
@@ -199,9 +188,24 @@ export function farkleScore(dice) {
   }
   return total;
 }
+export function farkleScore(dice) {
+  if (!dice.length || !dice.every(d => d >= 1 && d <= 6)) return null;
+  const counts = tally(dice);
+  if (dice.length === 6 && counts.every(n => n === 1)) return 1500;
+  // a run of five, 1 to 5 or 2 to 6, with whatever is left over scoring by itself
+  for (const [from, points] of [
+    [0, 500],
+    [1, 750],
+  ]) {
+    if (!counts.slice(from, from + 5).every(Boolean)) continue;
+    const rest = farkleSets(counts.map((n, i) => (i >= from && i < from + 5 ? n - 1 : n)));
+    if (rest != null) return points + rest;
+  }
+  return farkleSets(counts);
+}
 export function farkleHasScoring(dice) {
   const counts = tally(dice);
-  return counts[0] > 0 || counts[4] > 0 || counts.some(n => n >= 3) || (dice.length === 6 && shape(counts) === '222');
+  return counts[0] > 0 || counts[4] > 0 || counts.some(n => n >= 3);
 }
 /* Highest-scoring legal selection; ties go to fewer dice. */
 export function farkleBestKeep(dice) {

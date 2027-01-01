@@ -126,7 +126,7 @@ function table(id, g, m, who) {
     <dl class="tv-score" data-key="score">${score.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="tv-say" data-key="say" aria-live="polite">${esc(m.note || say || '')}</p>
     <div class="tv-controls" data-key="controls">${controls}</div>
-    <p class="tv-rules" data-key="rules">1 = 100 · 5 = 50 · three of a kind = face × 100 (1s: 1,000), doubling for each extra · straight or three pairs 1500</p>`;
+    <p class="tv-rules" data-key="rules"><button class="gb" data-act="g" data-g="${g}" data-a="scores" data-v="">Scoring</button></p>`;
 }
 
 export function useTavern() {

@@ -26,6 +26,7 @@ import { finale } from './finale.js';
 import { morph } from './pager.js';
 import { gameOnScreen } from './page-foryou.js';
 import { gamesChanged, renderOverlays } from './pages.js';
+import { SHEETS, formSec, openSheet } from './sheets.js';
 
 export const GI = {
   coinFlip:
@@ -973,6 +974,28 @@ const PIPS = {
 };
 export const dieSVG = face =>
   `<svg viewBox="0 0 100 100" aria-hidden="true">${(PIPS[face] || []).map(([x, y]) => `<circle cx="${50 + x * 26}" cy="${50 + y * 26}" r="8"/>`).join('')}</svg>`;
+/* The scoresheet, pulled up from either view of the table. */
+function scoresheet() {
+  const row = (faces, points) =>
+    `<div class="rw"><span class="farkle-dice" role="img" aria-label="${faces.join(', ')}">${faces.map(f => `<span class="die tiny">${dieSVG(f)}</span>`).join('')}</span><span class="grow"></span><span class="val">${points.toLocaleString('en-GB')}</span></div>`;
+  return (
+    formSec('Single dice', row([1], 100) + row([5], 50)) +
+    formSec(
+      'Three of a kind',
+      [1, 2, 3, 4, 5, 6].map(f => row([f, f, f], f === 1 ? 1000 : f * 100)).join(''),
+      'Four, five and six of a kind: each extra die doubles it.',
+    ) +
+    formSec(
+      'Runs',
+      row([1, 2, 3, 4, 5], 500) + row([2, 3, 4, 5, 6], 750) + row([1, 2, 3, 4, 5, 6], 1500),
+      'A run has to come in one throw. Every die you keep has to score. Three pairs score nothing.',
+    )
+  );
+}
+function showScores() {
+  SHEETS.scores = { title: 'Farkle scoring', right: 'Done', label: 'Farkle scoring', body: scoresheet };
+  openSheet('scores');
+}
 function farkleView(m, g) {
   const status =
     m.phase === 'idle'
@@ -1019,7 +1042,6 @@ function farkleView(m, g) {
       ? `${gbtn(g, 'takeAll', GI.wand + ' Take everything that scores', { cls: 'outline-g', disabled: m.tumbling })}
        <div class="grow2">${gbtn(g, 'act', action, { cls: 'secondary', disabled: !m.canAct })}${gbtn(g, 'bank', `Bank ${money(m.bankValue)}`, { disabled: !m.canAct })}</div>`
       : gbtn(g, 'act', action, { disabled: !idleCan, busy: m.phase === 'committing' });
-  const die = f => `<span class="die tiny">${dieSVG(f)}</span>`;
   return `<div class="gstage fstage">${strip(m.commitment)}
       <div class="freadout ${m.phase}" data-key="readout"><b class="${m.total > 0 ? '' : 'zero'}">${m.total}</b><span>${status}</span>${worth}</div>
       ${m.phase === 'farkled' ? '<p class="farkle-call" data-key="call" role="alert">You farkled!</p>' : ''}
@@ -1029,18 +1051,7 @@ function farkleView(m, g) {
       'No turns yet',
     )}
     <div class="controls">${controls}</div>
-    <div class="scoring mgcard" role="img" aria-label="Scoring. A single one is 100, a single five is 50. Three of a kind: three ones are 1000, any other face is that face times one hundred. Each die after the third doubles the set. A straight is 1500, three pairs 1500, two triplets 2500.">
-      <div class="shead"><small>SCORING</small><em></em>${die(1)}<b>100</b>${die(5)}<b>50</b></div>
-      ${[
-        [1, 2, 3],
-        [4, 5, 6],
-      ]
-        .map(
-          row =>
-            `<div class="srow">${row.map(f => `<span>${die(f)}${die(f)}${die(f)}<b>${f === 1 ? 1000 : f * 100}</b></span>`).join('')}</div>`,
-        )
-        .join('')}
-      <p>Each die after the third doubles the set · straight 1500 · three pairs 1500 · two triplets 2500</p></div>${noteLine(m.note)}`;
+    <button class="gb farkle-scores" data-act="g" data-g="${g}" data-a="scores" data-v="">Scoring</button>${noteLine(m.note)}`;
 }
 
 /* ===== Head to head (HeadToHead.swift + HeadToHeadViews.swift) ===== */
@@ -1081,6 +1092,7 @@ export function renderGames(only) {
   drawCurves();
 }
 export function gameAction(g, a, v) {
+  if (a === 'scores') return showScores();
   const arg = ['toggle', 'toggleAce'].includes(a) ? +v : v;
   const m = {
     coin: Coin,

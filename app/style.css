@@ -3287,52 +3287,19 @@ canvas.curve {
 .die:disabled {
   cursor: default;
 }
-.scoring {
-  padding: 10px;
+/* Farkle's scoresheet, and the button that pulls it up */
+.farkle-scores {
+  align-self: center;
+  margin: 8px auto;
+}
+.farkle-dice {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.shead,
-.srow,
-.srow span {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.shead small {
-  font-size: var(--t11);
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--label2);
-}
-.shead em {
-  flex: 1;
-}
-.shead b {
-  margin-right: 6px;
-}
-.scoring b {
-  font-size: var(--t11);
-  font-weight: 900;
-}
-.srow {
-  justify-content: space-between;
-}
-.srow b {
-  margin-left: 3px;
+  gap: 4px;
 }
 .die.tiny {
   width: 13px;
   height: 13px;
 }
-.scoring p {
-  margin: 0;
-  font-size: var(--t11);
-  line-height: 1.4;
-  color: var(--label2);
-}
-
 /* ===== Head to head ===== */
 #overlays {
   position: absolute;
@@ -5305,4 +5272,8 @@ img.evphoto {
 }
 .tick.on {
   color: var(--accent);
+}
+.farkle-dice .die.tiny {
+  width: 22px;
+  height: 22px;
 }

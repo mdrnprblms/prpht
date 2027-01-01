@@ -6,7 +6,11 @@ import * as R from '../src/rules.js';
 const hand = (...ranks) => ranks.map(rank => ({ rank, suit: 'spades' }));
 
 test('Farkle scoring', () => {
-  const scores = { 1: 100, 5: 50, 111: 1000, 222: 200, 2222: 400, 123456: 1500, 223344: 1500, 222333: 2500 };
+  const scores = { 1: 100, 5: 50, 111: 1000, 222: 200, 2222: 400, 123456: 1500, 222333: 500 };
+  Object.assign(scores, { 12345: 500, 23456: 750, 123451: 600, 123455: 550, 234565: 800 });
+  for (const dice of ['223344', '123452', '234566', '1234'])
+    assert.equal(R.farkleScore([...dice].map(Number)), null, dice);
+  assert.equal(R.farkleHasScoring([2, 2, 3, 3, 4, 4]), false);
   for (const [dice, score] of Object.entries(scores)) assert.equal(R.farkleScore([...dice].map(Number)), score, dice);
   assert.equal(R.farkleScore([2, 3]), null, 'dice that do not score cannot be kept');
   assert.equal(R.farkleHasScoring([2, 3, 4, 6]), false);
