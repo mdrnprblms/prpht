@@ -3565,3 +3565,65 @@ button.msg-h.fold {
 .om .gw-head b {
   white-space: nowrap;
 }
+
+/* ===== The day's tarot card (tarot.js) ===== */
+.tarot-table {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  margin: 6px 0 14px;
+  perspective: 1100px;
+}
+.tarot-card {
+  position: relative;
+  height: 100%;
+  max-height: 500px;
+  aspect-ratio: 4 / 7;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.tarot.up .tarot-card {
+  transform: rotateY(180deg);
+  cursor: default;
+}
+.card.tarot:not(.up) .tarot-card:active {
+  transform: scale(0.97);
+}
+.tarot-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4% / 2.3%;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tarot-face {
+  transform: rotateY(180deg);
+}
+.tarot-face.down {
+  transform: rotateY(180deg) rotateZ(180deg);
+}
+.tarot-say {
+  min-height: 7.2em;
+  text-align: center;
+}
+.tarot-say .pitch {
+  max-width: 30em;
+  margin-inline: auto;
+  font-size: var(--t14);
+}
+/* the words wait for the card to land */
+.tarot-say [data-key='name'],
+.tarot-say [data-key='says'] {
+  animation: tarot-say 0.5s 0.55s backwards;
+}
+@keyframes tarot-say {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

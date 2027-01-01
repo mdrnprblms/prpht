@@ -87,6 +87,8 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `tavern.js` | On trial: Farkle across a tavern table, another view of the same game |
 | `golf.js` | Mini golf, on trial: aiming, the picture and the scorecard |
 | `golf-course.js` | Mini golf's holes, how the ball moves, and the pretend player who sets par. No screen, and the same on every device |
+| `tarot.js` | The day's tarot card in For You |
+| `tarot-cards.js` | What each tarot card says, and the dealing of one a day. Pictures are in `app/cards/` |
 | `server-push.js` | Notifications |
 | `server-groups.js` | Group bets, watch parties and events: what is loaded, shared as `Groups` |
 | `group-bets.js` | The group bet page, its chat, and a new group bet |
