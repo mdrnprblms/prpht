@@ -3033,3 +3033,18 @@ a.rw.inv {
 #fixscroll > .map {
   margin-top: auto;
 }
+.calrow .calpick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--t12);
+}
+.calpick .av {
+  flex: none;
+}
+.calpick em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--brand-text);
+}

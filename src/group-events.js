@@ -84,7 +84,7 @@ export function useGroupEvents() {
     <h3>${esc(g.match)}</h3>${g.members
       .map(
         m =>
-          `<button class="calrow" data-act="fx" data-id="${esc(m.id)}"><i class="${followOf(m.info) ? 'follow' : 'fixture'}"></i><span><b>${esc(m.match)}</b><small>${esc(KICK.label(m.info.time))}${m.bets.length ? ` · ${m.bets.length} ${m.bets.length === 1 ? 'bet' : 'bets'}` : ''}</small></span></button>`,
+          `<button class="calrow" data-act="fx" data-id="${esc(m.id)}"><i class="${followOf(m.info) ? 'follow' : 'fixture'}"></i><span><b>${esc(m.match)}</b><small>${esc(KICK.label(m.info.time))}</small>${m.bets.map(b => `<span class="calpick">${avatar(b.who, 22)}<span><em>${esc(b.who)}</em> · ${esc(b.selection)} ${frac(b.price)}</span></span>`).join('')}</span></button>`,
       )
       .join('')}<button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
   const demoNode = HOOKS.mapNode;
