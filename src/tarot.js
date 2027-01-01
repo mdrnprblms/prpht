@@ -4,13 +4,15 @@ import { HOOKS, addActions } from './hooks.js';
 import { S } from './state.js';
 import { renderAll } from './pages.js';
 import { TAROT, dealDay } from './tarot-cards.js';
+import { useTilt } from './tilt.js';
 
 const KEY = 'prpht-tarot';
 
 /** @param {{ again?: () => boolean }} [can] again: an admin can deal more than one a day, to look at the cards */
 export function useTarot({ again = () => false } = {}) {
   const place = 2 + Math.floor(Math.random() * 4); // how many cards come before it, this visit
-  let kept = null;
+  let kept = null,
+    dealt = false; // a new card has been asked for this visit
   try {
     kept = JSON.parse(localStorage.getItem(KEY) || 'null');
   } catch {} // private browsing: a new card each visit
@@ -48,7 +50,7 @@ export function useTarot({ again = () => false } = {}) {
           ? '<button class="badge tarot-again" data-act="tarot.again">New card</button>'
           : '<span class="mk">One a day</span>'
       }</div>
-      <div class="tarot-table"><button class="tarot-card" data-act="tarot.turn" aria-label="${t.turned ? title : 'Turn over your card for today'}">
+      <div class="tarot-table"><button class="tarot-card ${dealt ? 'dealt' : ''}" data-key="${t.card}" data-act="tarot.turn" aria-label="${t.turned ? title : 'Turn over your card for today'}">
         <img class="tarot-back" src="../app/cards/back.jpg" alt="" draggable="false">
         <img class="tarot-face ${t.down ? 'down' : ''}" src="../app/cards/${t.card}.jpg" alt="" draggable="false"></button></div>
       <div class="tarot-say" role="status">${
@@ -57,6 +59,7 @@ export function useTarot({ again = () => false } = {}) {
           : '<h2 class="gtitle" data-key="ask">Your card for today</h2><p class="pitch" data-key="tap">Tap it to turn it over.</p>'
       }</div></article>`;
   };
+  useTilt('.tarot-card');
   addActions('tarot', {
     turn() {
       if (today().turned) return;
@@ -65,8 +68,9 @@ export function useTarot({ again = () => false } = {}) {
     },
     again() {
       if (!again()) return;
-      const { day, turned } = today();
-      keep({ ...dealDay({ ...kept, day: '' }, day), turned }); // face up if the last one was, to go through them quickly
+      const { day } = today();
+      dealt = true;
+      keep(dealDay({ ...kept, day: '' }, day));
       renderAll();
     },
   });
