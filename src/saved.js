@@ -14,6 +14,7 @@ export const Saved = (() => {
     'faces',
     'inbox',
     'my_groups',
+    'my_follows', // asked during the refresh that makes the app live, so it must not wait for it
     'friends_bets',
     'stories_feed',
     'safer_play',
