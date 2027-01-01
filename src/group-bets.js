@@ -1,4 +1,5 @@
 /* Beta only: group bets on the Friends page, the group bet page, its chat, and the form for a new one. */
+import { withoutLocation } from './strip-video.js';
 import { pounds, FLAT } from './rules.js';
 import { API } from './api.js';
 import { HOOKS } from './hooks.js';
@@ -302,7 +303,7 @@ export function useGroupBets() {
     try {
       if (file && !n.path) {
         const path = `${Groups.uid}/${crypto.randomUUID()}.${file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4'}`;
-        await API.upload(path, file);
+        await API.upload(path, await withoutLocation(file));
         n.path = path;
       }
       const answers = custom ? n.responses : Groups.fixtures.find(f => f.id === n.eventId)?.answers || [];
