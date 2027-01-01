@@ -17,7 +17,7 @@ import { News } from './news.js';
 import { Outbox } from './outbox.js';
 import { useServerMatches } from './server-matches.js';
 import { useServerPush } from './server-push.js';
-import { groupCard, groupsHTML } from './group-bets.js';
+import { foldHead, groupCard, groupsHTML, isFolded, toggleFold } from './group-bets.js';
 import { storiesHTML } from './group-actions.js';
 import { Groups } from './server-groups.js';
 import { whoLink } from './who.js';
@@ -141,14 +141,15 @@ export function useServerSocial(rpc, refresh) {
       `<div class="fxhead" data-key="head"><div class="left"><button class="gb" data-act="friends.pick">+ Game</button><button class="gb" data-act="board.open" aria-label="Leaderboard">${I.trophy}</button></div><img class="logo" src="../logo.svg" alt="${BRAND.name}"><div class="right">${balance()}${acctBtn()}</div></div>
       ${Social.pushButton() ? `<div class="msg-h" data-key="push"><span>${Social.pushButton()}</span></div>` : ''}
       ${typeof storiesHTML === 'function' ? storiesHTML() : ''}
-      <form class="composer" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
+      <form class="composer add-friend" data-soc-form="add" data-key="add"><input name="username" placeholder="Add a friend by username" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button type="submit" class="gb">Add</button></form>${addError ? `<p class="fault" role="alert" data-key="adderr">${esc(addError)}</p>` : ''}
       <div class="fill vscroll" data-key="list"><div class="above-bar">
         ${Social.box.incoming.length ? head('REQUESTS') + Social.box.incoming.map(p => person(p, small('accept', p.id, 'Accept') + small('decline', p.id, 'Decline'))).join('') : ''}
         ${waiting.length ? head('WAITING ON YOU') + waiting.map(({ g, act, icon, name }) => `<div class="p4-14" data-key="w${g.id}"><button class="openm" data-act="${act}" data-id="${g.id}"><i>${icon}</i><span><b>${esc(name)} · ${esc(g.with_name)}</b><small>${esc(state(g))}</small></span><em>${g.status === 'invited' ? 'See' : 'Play'}</em></button></div>`).join('') : ''}
         ${typeof groupsHTML === 'function' ? groupsHTML() : ''}
+        ${Social.box.friends.length ? foldHead('messages', 'MESSAGES', Social.box.friends.reduce((t, f) => t + f.unread, 0) || '') : ''}
         ${
           Social.box.friends.length
-            ? Social.box.friends
+            ? (isFolded('messages') ? [] : Social.box.friends)
                 .map(
                   f => `<div class="convo" data-key="${f.id}">${whoLink(f.id, face(f.name, 44), f.name)}<button class="cv" data-act="friends.thread" data-id="${f.id}"><div class="m"><b>${esc(f.name)}</b><span>${esc(lastLine_(f))}</span></div>
           ${f.unread ? `<em class="unread">${f.unread}</em>` : `<small class="ter">${f.last_at ? clock(f.last_at) : ''}</small>`}${I.chevR}</button></div>`,
@@ -419,6 +420,10 @@ export function useServerSocial(rpc, refresh) {
   /* ---- Actions ---- */
   const reason = () => ask(REPORT);
   const actions = {
+    fold: key => {
+      toggleFold(key);
+      HOOKS.renderFriends();
+    },
     thread: id => HOOKS.openThread(id),
     match: id => H2H.play(id),
     pick: () => H2H.pick(),
@@ -509,7 +514,7 @@ export function useServerSocial(rpc, refresh) {
   addActions('friends', actions, async (name, { id }) => {
     try {
       await actions[name](id);
-      if (!['thread', 'match', 'pick', 'photo', 'view', 'shut', 'copybet'].includes(name)) {
+      if (!['thread', 'match', 'pick', 'photo', 'view', 'shut', 'copybet', 'fold'].includes(name)) {
         Social.painted = '';
         await update();
         renderBalances();

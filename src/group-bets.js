@@ -14,6 +14,21 @@ import { offerSweep } from './invites.js';
 import { hostRow, idOf, whoLink } from './who.js';
 
 export let groupsHTML, groupCard;
+
+/* The sections of the Friends page fold away, and stay that way on this device. */
+const FOLDED = 'prpht-folded';
+const folds = () => new Set((localStorage.getItem(FOLDED) || '').split(',').filter(Boolean));
+export const isFolded = key => folds().has(key);
+export function toggleFold(key) {
+  const set = folds();
+  if (!set.delete(key)) set.add(key);
+  localStorage.setItem(FOLDED, [...set].join());
+}
+/** @param {string} key @param {string} title @param {string | number} [note] shown while folded */
+export const foldHead = (key, title, note = '') => {
+  const shut = isFolded(key);
+  return `<button class="msg-h fold" data-key="fold-${key}" data-act="friends.fold" data-id="${key}" aria-expanded="${!shut}"><small>${title}</small><span>${shut ? `<small>${note}</small>` : ''}${shut ? I.chevR : I.chevD}</span></button>`;
+};
 export function useGroupBets() {
   /* ---- Friends page and messages ---- */
   const stateOf = v =>
@@ -39,25 +54,28 @@ export function useGroupBets() {
     const list = [...Groups.views].sort((a, b) => +open(b) - +open(a) || b.id - a.id).slice(0, 12);
     return (
       (list.length
-        ? `<div class="msg-h"><small>GROUP BETS</small></div>` +
-          list.map(v => row('open', v.id, v.name, stateOf(v), pounds(v.pot), Groups.picOf(v))).join('')
+        ? foldHead('bets', 'GROUP BETS', list.length) +
+          (isFolded('bets')
+            ? ''
+            : list.map(v => row('open', v.id, v.name, stateOf(v), pounds(v.pot), Groups.picOf(v))).join(''))
         : '') +
       (Groups.parties.length
-        ? `<div class="msg-h"><small>EVENTS</small></div>` +
-          Groups.parties
-            .map(p =>
-              row(
-                'party',
-                p.id,
-                p.match,
-                [p.venue, KICK.label(p.starts)].filter(Boolean).join(' · '),
-                `${p.going.length} going`,
-                Groups.picOf(p),
-              ),
-            )
-            .join('')
-        : '') +
-      (list.length || Groups.parties.length ? `<div class="msg-h"><small>FRIENDS</small></div>` : '')
+        ? foldHead('events', 'EVENTS', Groups.parties.length) +
+          (isFolded('events')
+            ? ''
+            : Groups.parties
+                .map(p =>
+                  row(
+                    'party',
+                    p.id,
+                    p.match,
+                    [p.venue, KICK.label(p.starts)].filter(Boolean).join(' · '),
+                    `${p.going.length} going`,
+                    Groups.picOf(p),
+                  ),
+                )
+                .join(''))
+        : '')
     );
   };
   groupCard =

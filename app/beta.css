@@ -3048,3 +3048,19 @@ a.rw.inv {
   font-weight: 800;
   color: var(--brand-text);
 }
+
+/* ===== Friends page: sections that fold, and the add-a-friend row without its own block ===== */
+button.msg-h.fold {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+}
+.msg-h.fold > span {
+  align-items: center;
+  color: var(--label2);
+}
+.composer.add-friend {
+  padding: 10px 12px 2px;
+  border-top: 0;
+  background: transparent;
+}
