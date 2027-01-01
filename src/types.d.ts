@@ -60,6 +60,7 @@ interface MapRow {
   match: string;
   info: any;
   bets: any[];
+  members?: MapRow[]; // the fixtures gathered into one day, week or month
 }
 /** What a tap does: the button's data, the button, and the event. */
 type Action = (data?: Record<string, any>, button?: any, event?: any) => any;

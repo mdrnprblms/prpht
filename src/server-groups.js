@@ -29,6 +29,7 @@ export const Groups = {
   asking: new Set(), // invites to an event on their way, as "event:friend"
   sports: [],
   friendBets: [],
+  follows: [],
   hideBets: false,
   friendsOnly: false,
   calendar: false, // the fixtures page as a month, in place of the map
@@ -130,7 +131,13 @@ export function useGroups() {
     await signPics([...Groups.parties, ...Groups.views]);
     fill();
   };
+  /* Followed clubs, each with the picture chosen for it. */
+  async function loadFollows() {
+    Groups.follows = await Groups.rpc('my_follows').catch(() => Groups.follows);
+    await signPics(Groups.follows);
+  }
   async function loadFixtures() {
+    await loadFollows();
     const [rows, all] = await Promise.all([Fixtures.load(), Groups.get('sports?select=sport')]);
     Groups.sports = [...new Set(all.map(s => s.sport))].sort();
     // the map draws the next 300
@@ -139,6 +146,8 @@ export function useGroups() {
       match: r.match,
       league: r.league,
       sport: r.sport,
+      home: r.home,
+      away: r.away,
       time: r.starts,
       prices: Object.fromEntries(r.prices.map(p => [p.name, p.odds])),
       answers: r.prices.map(p => p.name), // favourite first
@@ -204,6 +213,7 @@ export function useGroups() {
     view,
     update,
     loadFixtures,
+    loadFollows,
     redraw,
     reload,
     takeBets,

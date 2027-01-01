@@ -33,7 +33,7 @@ const byDay = items => {
   return days;
 };
 const long = d => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const KINDS = { own: 'Event', party: 'Watch party', bets: 'Friends have bet', fixture: 'Fixture' };
+const KINDS = { own: 'Event', party: 'Watch party', bets: 'Friends have bet', follow: 'Your club', fixture: 'Fixture' };
 
 /* `items` are { id, title, kind, at }. */
 export function calendarHTML(month, items, today = new Date()) {

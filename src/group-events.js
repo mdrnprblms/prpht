@@ -12,36 +12,94 @@ import { renderAll } from './pages.js';
 import { SHEETS, formSec, kv, renderSheet } from './sheets.js';
 import { Groups } from './server-groups.js';
 import { calendarHTML, dayCardHTML, dayKey, monthKey, shiftMonth } from './calendar.js';
+import { FX, GROUPS, filterCount, gather, passes, useFixtureFilters } from './fixture-filters.js';
 import { hostRow, idOf, whoLink } from './who.js';
 
 export function useGroupEvents() {
+  useFixtureFilters();
   /* ---- Fixtures map and watch parties: real fixtures ---- */
   const betsOn = id =>
     Groups.friendBets
-      .filter(b => b.event === id)
+      .filter(b => b.event === id && (!FX.who.length || FX.who.includes(b.name)))
       .map(b => ({ who: b.name, selection: b.selection, price: Number(b.price) }));
-  HOOKS.clusters = () => {
-    const wanted = Groups.fixtures.filter(f => !Groups.off.has(f.sport));
-    // the map is the next few; the calendar has room for all of them
+  /* The followed club playing in a fixture, if any. */
+  const followOf = f => Groups.follows.find(x => x.team === f?.home || x.team === f?.away);
+  /* An event you typed in yourself for a followed club's game gives way to the real fixture on the same day. */
+  const replaced = p =>
+    p.own &&
+    p.invited <= 1 &&
+    Groups.fixtures.some(f => {
+      const team = followOf(f)?.team;
+      return team && p.match.includes(team) && dayKey(new Date(f.time)) === dayKey(new Date(p.starts));
+    });
+  /* Your own events have no league or price, so those filters put them away; a club filter goes by their name. */
+  const ownShown = p =>
+    (!FX.following || Groups.follows.some(f => p.match.includes(f.team))) &&
+    !FX.leagues.length &&
+    !FX.odds &&
+    !FX.who.length &&
+    (!FX.clubs.length || FX.clubs.some(c => p.match.includes(c)));
+  const rowsShown = () => {
+    const wanted = Groups.fixtures.filter(f => !Groups.off.has(f.sport) && passes(f, betsOn(f.id)));
+    // the map is the next few unless something is chosen; the calendar has room for all of them
+    const all = Groups.calendar || FX.group || filterCount();
     const picked = Groups.friendsOnly
       ? wanted.filter(f => betsOn(f.id).length)
-      : wanted.filter((f, i) => Groups.calendar || i < 12 || betsOn(f.id).length);
+      : wanted.filter((f, i) => all || i < 12 || betsOn(f.id).length || followOf(f));
     const out = picked.map(f => ({ id: f.id, info: f, match: f.match, bets: betsOn(f.id) }));
-    // your own watch parties stay on the map whatever is filtered
+    // your own watch parties and events stay on the map
     for (const p of Groups.parties)
-      if (!out.some(r => r.id === p.event) && (Groups.calendar || +new Date(p.starts) > Date.now()))
+      if (
+        !out.some(r => r.id === p.event) &&
+        ownShown(p) &&
+        !replaced(p) &&
+        (Groups.calendar || +new Date(p.starts) > Date.now())
+      )
         out.push({ id: p.event, info: { time: p.starts, league: '' }, match: p.match, bets: betsOn(p.event) });
     return out.sort((a, b) => +new Date(a.info.time) - +new Date(b.info.time));
   };
+  HOOKS.clusters = () => {
+    const rows = rowsShown();
+    return FX.group && !Groups.calendar ? gather(rows, FX.group) : rows;
+  };
+  /* A day, week or month of games in one circle, with everyone who has bet on any of them around it. */
+  function groupNode(pt) {
+    const g = pt.row,
+      people = [...new Set(g.bets.map(b => b.who))].slice(0, 8),
+      n = g.members.length,
+      games = n === 1 ? 'game' : 'games';
+    const avs = people
+      .map((w, k) => {
+        // over the top, clear of the name underneath
+        const ang = ((-140 + k * (280 / Math.max(1, people.length - 1))) * Math.PI) / 180;
+        return `<span class="ringav" style="transform:translate(calc(-50% + ${(Math.cos(ang) * 48).toFixed(1)}px),calc(-50% + ${(Math.sin(ang) * 48).toFixed(1)}px))">${avatar(w, 24)}</span>`;
+      })
+      .join('');
+    return `<div class="node grp" data-key="${esc(g.id)}" data-members="${esc(g.members.map(m => m.id).join('|'))}" style="left:${pt.x}%;top:${pt.y}px"><button data-act="fx" data-id="${esc(g.id)}" aria-expanded="${S.expanded === g.id}" aria-label="${esc(g.match)}, ${n} ${games}">
+      <span class="orb">${pt.i === 0 ? '<span class="pulse"></span>' : ''}<span class="ring"></span><span class="glow"></span><span class="orbl"><b>${n}</b><small>${games}</small></span>${avs}</span>
+      <span class="nl"><i class="${pt.i === 0 ? 'nx' : ''}">${esc(g.match)}</i><b>${esc(g.members[0].match)}</b>${n > 1 ? `<em>and ${n - 1} more</em>` : ''}</span></button></div>`;
+  }
+  const groupCard =
+    g => `<button class="mx-scrim" data-act="fx" data-id="" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="${esc(g.match)}">
+    <h3>${esc(g.match)}</h3>${g.members
+      .map(
+        m =>
+          `<button class="calrow" data-act="fx" data-id="${esc(m.id)}"><i class="${followOf(m.info) ? 'follow' : 'fixture'}"></i><span><b>${esc(m.match)}</b><small>${esc(KICK.label(m.info.time))}${m.bets.length ? ` · ${m.bets.length} ${m.bets.length === 1 ? 'bet' : 'bets'}` : ''}</small></span></button>`,
+      )
+      .join('')}<button class="closebtn" data-act="fx" data-id="">Close</button></div>`;
   const demoNode = HOOKS.mapNode;
   HOOKS.mapNode = pt => {
-    const p = S.parties[pt.row.id];
+    if (pt.row.members) return groupNode(pt);
+    const p = S.parties[pt.row.id],
+      follow = followOf(pt.row.info),
+      pic = p?.pic || (follow && Groups.picOf(follow));
     let node = demoNode(pt);
+    if (follow) node = node.replace('</span></button></div>', () => '<em>★ Following</em></span></button></div>');
     if (p?.own) node = node.replace('<em>● Watch party</em>', '');
     if (!pt.row.bets.length) node = node.replace(/, 0 bets"/, '"');
     // the picture fills the circle; friends who have bet still sit around it
-    const centre = p?.pic
-      ? `<span class="orbl orbpic"><img src="${esc(p.pic)}" alt=""></span>`
+    const centre = pic
+      ? `<span class="orbl orbpic"><img src="${esc(pic)}" alt=""></span>`
       : pt.row.bets.length
         ? ''
         : `<span class="orbl"><b>${p ? p.going.length : '+'}</b><small>${p ? 'going' : 'party'}</small></span>`;
@@ -84,13 +142,13 @@ export function useGroupEvents() {
       const at = KICK.date(r.info.time),
         p = S.parties[r.id];
       if (!at) return [];
-      const kind = p?.own ? 'own' : p ? 'party' : r.bets.length ? 'bets' : 'fixture';
+      const kind = p?.own ? 'own' : p ? 'party' : r.bets.length ? 'bets' : followOf(r.info) ? 'follow' : 'fixture';
       return [{ id: r.id, title: r.match, kind, at }];
     });
   const guideHTML =
     () => `<button class="mx-scrim" data-act="group.gotit" aria-label="Close"></button><div class="mx-card" role="dialog" aria-label="About this page">
     <h3>Upcoming fixtures</h3><p class="guide">See what is coming up and which friends have bet on it. Tap a fixture to make your own bet, start a group bet, or arrange a watch party in person or online. “Add an event” at the bottom puts your own plans here, with a photo if you like.</p>
-    <p class="guide">The buttons at the top choose which sports you see, and the calendar button shows it all a month at a time.</p>
+    <p class="guide">The buttons at the top filter by sport, friends, clubs, league or price, and gather games by day, week or month. Follow a club under Filter to keep its games here. The calendar button shows it all a month at a time.</p>
     <button class="outline wide" data-act="group.gotit">Got it</button></div>`;
   const header =
     shut => `<div class="fxhead" data-key="head" ${shut}><div class="left"><button class="fxhelp" data-act="group.help" aria-label="About this page">?</button>
@@ -105,12 +163,12 @@ export function useGroupEvents() {
       <button class="calfab squish" data-key="fab" ${shut} data-act="group.newevent" aria-label="Add an event">${I.plus}</button>${HOOKS.mapExpanded(rows) || (S.day ? dayCardHTML(S.day, items) : '')}`;
   };
   const pageBody = shut =>
-    `<div class="fchips${Groups.calendar ? ' one' : ''}" data-key="filters" ${shut} role="group" aria-label="Show fixtures">${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
+    `<div class="fchips one" data-key="filters" ${shut} role="group" aria-label="Show fixtures"><button class="fchip" data-act="fxf.open" aria-pressed="${!!filterCount()}">Filter${filterCount() ? ` · ${filterCount()}` : ''}</button><button class="fchip" data-act="fxf.following" aria-pressed="${FX.following}">★ Following</button>${Groups.calendar ? '' : `<button class="fchip" data-act="fxf.group" aria-pressed="${!!FX.group}">Group: ${GROUPS[FX.group]}</button>`}${Groups.sports.map(s => chip('sport', s, s, !Groups.off.has(s))).join('')}${chip('friends', '', 'Friends’ bets only', Groups.friendsOnly)}</div>` +
     (Groups.calendar
       ? monthBody(shut)
       : HOOKS.clusters().length
         ? demoFixtures()
-        : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
+        : `<div class="fill vscroll" data-key="nofix"><p class="p24-16 centred t13 sec">${filterCount() ? 'Nothing matches your filters.' : Groups.friendsOnly ? 'No friends have bets on these sports yet.' : 'No upcoming fixtures for these sports.'}</p>${addEvent}</div>`);
   // behind an open card nothing else on the page can be reached
   HOOKS.pageFixtures = () => {
     const card = Groups.guide && !S.expanded && !S.day,
@@ -129,8 +187,10 @@ export function useGroupEvents() {
   };
 
   HOOKS.mapExpanded = rows => {
-    const r = rows.find(p => p.id === S.expanded);
+    // a game may be opened from its group's list, where it is not a row of its own
+    const r = rows.find(p => p.id === S.expanded) || rows.flatMap(p => p.members || []).find(p => p.id === S.expanded);
     if (!r) return '';
+    if (r.members) return groupCard(r);
     const here = Groups.parties.filter(p => p.event === r.id);
     const own = here.some(p => p.own);
     const cards = here

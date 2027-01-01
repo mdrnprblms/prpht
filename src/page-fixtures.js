@@ -15,6 +15,16 @@ function sizeMap() {
     amp: Math.max(0, 25 - 20 * (k - 1)),
   });
 }
+/* The string the fixtures are threaded on, through their points from the bottom up. x is in hundredths of the width. */
+export const stringPath = pts =>
+  pts
+    .map((pt, i) => {
+      if (!i) return `M ${pt.x} ${pt.y}`;
+      const pv = pts[i - 1],
+        k = (pv.y - pt.y) * 0.45;
+      return `C ${pv.x} ${pv.y - k}, ${pt.x} ${pt.y + k}, ${pt.x} ${pt.y}`;
+    })
+    .join(' ');
 HOOKS.mapNode = function mapNode(pt) {
   const r = pt.row,
     people = [...new Set(r.bets.map(b => b.who))].slice(0, 5),
@@ -35,6 +45,7 @@ HOOKS.mapNode = function mapNode(pt) {
 };
 /* One rule per day with fixtures; heavier when the week or month turns over. */
 function mapRules(pts, mapH) {
+  if (pts[0]?.row.members) return ''; // gathered circles carry their own dates
   let prev = null;
   const week = d => {
     const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -78,16 +89,7 @@ HOOKS.pageFixtures = function pageFixtures() {
     row: r,
     i,
   }));
-  let d = '';
-  pts.forEach((pt, i) => {
-    if (!i) {
-      d += `M ${pt.x} ${pt.y}`;
-      return;
-    }
-    const pv = pts[i - 1],
-      k = MAP.sp * 0.45;
-    d += ` C ${pv.x} ${pv.y - k}, ${pt.x} ${pt.y + k}, ${pt.x} ${pt.y}`;
-  });
+  const d = stringPath(pts);
   const open = HOOKS.mapExpanded(rows);
   return `<div class="fill vscroll" id="fixscroll" ${open ? 'inert' : ''}><div class="map" style="height:${mapH}px">
       <svg viewBox="0 0 100 ${mapH}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="t1"/><path d="${d}" class="t2"/></svg>
