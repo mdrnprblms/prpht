@@ -151,6 +151,13 @@ useNews();
   });
   /* A code does nothing until the NDA is signed; the database checks that too. */
   let nda = null;
+  const stored = () => {
+    try {
+      return localStorage.getItem('prpht-invite');
+    } catch {
+      return null;
+    }
+  };
   async function beforeJoining() {
     await useTrace(rpc).catch(() => {});
     nda = await rpc('current_nda');
@@ -158,17 +165,33 @@ useNews();
       show('none');
       return fail(new Error('Joining is not open yet. Try again later.'));
     }
+    if (nda.needs_code) {
+      // the agreement is shown only once an invite code has been checked
+      const saved = stored();
+      if (saved)
+        try {
+          await rpc('check_invite', { p_code: saved });
+          return beforeJoining();
+        } catch (e) {
+          fail(e);
+        }
+      return show('invite');
+    }
     if (!nda.signed) {
       document.getElementById('nda-text').textContent = nda.body;
       return show('nda');
     }
-    let code;
-    try {
-      code = localStorage.getItem('prpht-invite');
-    } catch {}
+    const code = stored();
     if (code) $f('join').elements.invite.value = code;
     show('join');
   }
+  onSubmit('invite', async f => {
+    await rpc('check_invite', { p_code: f.code.value });
+    try {
+      localStorage.setItem('prpht-invite', f.code.value.trim().toUpperCase());
+    } catch {}
+    await beforeJoining();
+  });
   onSubmit('nda', async f => {
     await rpc('sign_nda', { p_version: nda.version, p_name: f.signed.value, p_agree: f.agree.checked });
     await beforeJoining();

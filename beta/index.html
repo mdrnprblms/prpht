@@ -64,6 +64,13 @@
       <button type="submit">Sign in</button>
       <button type="button" class="alt" data-decline>That is not me</button>
     </form>
+    <form data-step="invite" hidden>
+      <p class="hint">Prpht is invite only. Enter your invite code to go on.</p>
+      <label for="b-first-invite">Invite code</label>
+      <input id="b-first-invite" name="code" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+      <button type="submit">Continue</button>
+      <button type="button" class="alt" data-back>Sign out</button>
+    </form>
     <form data-step="nda" hidden>
       <p class="hint">Before you join, read and sign this agreement.</p>
       <div class="nda" id="nda-text" tabindex="0" role="region" aria-label="Agreement"></div>
@@ -135,7 +142,7 @@
  </div>
 </main>
 
-<script src="../app/beta.js?v=56d16484"></script>
+<script src="../app/beta.js?v=9c7d8083"></script>
 <script src="touch.js?v=7c19a359"></script>
 </body>
 </html>
