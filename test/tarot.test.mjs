@@ -32,6 +32,14 @@ test('all the cards come up before any comes again, and never the same two days 
   assert.deepEqual([...new Set(seen)].sort(), [...ids].sort());
 });
 
+test('new cards join the deck straight away, and today’s card stays', () => {
+  const old = { day: 'x', card: 'fool', down: false, turned: true, left: ['moon'] }; // dealt from a smaller deck
+  assert.equal(dealDay(old, 'x'), old);
+  const next = dealDay(old, 'y');
+  assert.notEqual(next.card, 'fool');
+  assert.equal(next.left.length, ids.length - 2);
+});
+
 test('a card that is no longer there is dealt again', () => {
   const t = dealDay({ day: 'x', card: 'gone', down: false, turned: true, left: ['gone'] }, 'x');
   assert.ok(TAROT[t.card]);
