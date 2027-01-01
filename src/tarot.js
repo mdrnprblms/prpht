@@ -7,7 +7,8 @@ import { TAROT, dealDay } from './tarot-cards.js';
 
 const KEY = 'prpht-tarot';
 
-export function useTarot() {
+/** @param {{ again?: () => boolean }} [can] again: an admin can deal more than one a day, to look at the cards */
+export function useTarot({ again = () => false } = {}) {
   const place = 2 + Math.floor(Math.random() * 4); // how many cards come before it, this visit
   let kept = null;
   try {
@@ -42,7 +43,11 @@ export function useTarot() {
       { name, up, down } = TAROT[t.card],
       title = name + (t.down ? ', reversed' : '');
     return `<article class="card game tarot ${t.turned ? 'up' : ''}">
-      <div class="meta"><span class="c-brand b-soft badge">Tarot</span><span class="mk">One a day</span></div>
+      <div class="meta"><span class="c-brand b-soft badge">Tarot</span>${
+        again()
+          ? '<button class="badge tarot-again" data-act="tarot.again">New card</button>'
+          : '<span class="mk">One a day</span>'
+      }</div>
       <div class="tarot-table"><button class="tarot-card" data-act="tarot.turn" aria-label="${t.turned ? title : 'Turn over your card for today'}">
         <img class="tarot-back" src="../app/cards/back.jpg" alt="" draggable="false">
         <img class="tarot-face ${t.down ? 'down' : ''}" src="../app/cards/${t.card}.jpg" alt="" draggable="false"></button></div>
@@ -56,6 +61,12 @@ export function useTarot() {
     turn() {
       if (today().turned) return;
       keep({ ...kept, turned: true });
+      renderAll();
+    },
+    again() {
+      if (!again()) return;
+      const { day, turned } = today();
+      keep({ ...dealDay({ ...kept, day: '' }, day), turned }); // face up if the last one was, to go through them quickly
       renderAll();
     },
   });

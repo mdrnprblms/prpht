@@ -3675,6 +3675,14 @@ button.msg-h.fold {
 .tarot-face.down {
   transform: rotateY(180deg) rotateZ(180deg);
 }
+.tarot-again {
+  position: relative;
+}
+.tarot-again::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px; /* a full-size place to tap */
+}
 .tarot-say {
   min-height: 7.2em;
   text-align: center;

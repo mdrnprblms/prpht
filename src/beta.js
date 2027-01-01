@@ -430,7 +430,7 @@ useNews();
     useTavern();
     useGameBoards({ rpc, duels, quick });
     useGolf();
-    useTarot();
+    useTarot({ again: () => me.admin });
     useLeaderboard(rpc);
     renderAll();
     useBack();
