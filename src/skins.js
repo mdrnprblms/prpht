@@ -1,5 +1,6 @@
 /* What the backs of the cards and the dice look like, in every game that has them. The choice is kept on this device and
-   put on the page as custom properties: --back, --card-edge, --die-bg, --die-ink and --die-edge. */
+   put on the page as custom properties: --back, --card-edge, --die-bg, --die-flat (for Farkle's table view),
+   --die-ink and --die-edge. */
 import { addActions } from './hooks.js';
 import { formSec } from './sheets.js';
 import { renderAll } from './pages.js';
@@ -86,13 +87,38 @@ const CARDS = {
 };
 const DICE = {
   plain: { name: 'Plain' },
-  [FOUNDERS]: { name: 'Founders', bg: 'linear-gradient(145deg, #35301f, #0f0d08 65%)', ink: GOLD, edge: GOLD },
-  red: { name: 'Casino red', bg: 'linear-gradient(145deg, #e2454b, #9c1019)', ink: '#fff', edge: '#7d0b13' },
-  ivory: { name: 'Ivory', bg: 'linear-gradient(145deg, #fbf4e0, #e2d1a6)', ink: '#33210f', edge: '#c9b688' },
-  midnight: { name: 'Midnight', bg: 'linear-gradient(145deg, #2f4a8c, #101c42)', ink: '#fff', edge: '#4a66ab' },
+  [FOUNDERS]: {
+    name: 'Founders',
+    bg: 'linear-gradient(145deg, #35301f, #0f0d08 65%)',
+    flat: '#1f1b10',
+    ink: GOLD,
+    edge: GOLD,
+  },
+  red: {
+    name: 'Casino red',
+    bg: 'linear-gradient(145deg, #e2454b, #9c1019)',
+    flat: '#c62a33',
+    ink: '#fff',
+    edge: '#7d0b13',
+  },
+  ivory: {
+    name: 'Ivory',
+    bg: 'linear-gradient(145deg, #fbf4e0, #e2d1a6)',
+    flat: '#f0e4c4',
+    ink: '#33210f',
+    edge: '#c9b688',
+  },
+  midnight: {
+    name: 'Midnight',
+    bg: 'linear-gradient(145deg, #2f4a8c, #101c42)',
+    flat: '#233a73',
+    ink: '#fff',
+    edge: '#4a66ab',
+  },
   marble: {
     name: 'Marble',
     bg: 'linear-gradient(118deg, transparent 30%, #8a8f9866 33%, transparent 38% 60%, #8a8f9855 63%, transparent 66%), linear-gradient(60deg, transparent 44%, #8a8f9844 47%, transparent 50%), #f4f4f2',
+    flat: '#e6e7e6',
     ink: '#23262b',
     edge: '#c3c5c8',
   },
@@ -118,7 +144,7 @@ let worn = { card: 'prpht', die: 'plain' },
 const allowed = (all, id) => Object.hasOwn(all, id) && (founder || id !== FOUNDERS);
 
 const cardStyle = c => ({ '--back': c.back, '--card-edge': c.edge });
-const dieStyle = d => ({ '--die-bg': d.bg, '--die-ink': d.ink, '--die-edge': d.edge });
+const dieStyle = d => ({ '--die-bg': d.bg, '--die-flat': d.flat, '--die-ink': d.ink, '--die-edge': d.edge });
 function wear(next, keep = true) {
   worn = { ...worn, ...next };
   const style = document.documentElement.style;
