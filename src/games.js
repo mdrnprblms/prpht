@@ -594,6 +594,7 @@ export class FarkleGame {
     this.selection = new Set();
     this.setAside = 0;
     this.tumbling = false;
+    this.blank = false; // a farkle in a longer match, still being looked at
     this.note = null;
     this.commitment = null;
     this.lastPayout = null;
@@ -979,7 +980,7 @@ function farkleView(m, g) {
       : m.phase === 'committing'
         ? 'Opening the turn…'
         : m.phase === 'farkled'
-          ? 'Farkle. Nothing in that throw scored.'
+          ? 'Nothing in that throw scored.'
           : m.phase === 'banked'
             ? `Banked ${m.points} points`
             : m.tumbling
@@ -1021,7 +1022,8 @@ function farkleView(m, g) {
   const die = f => `<span class="die tiny">${dieSVG(f)}</span>`;
   return `<div class="gstage fstage">${strip(m.commitment)}
       <div class="freadout ${m.phase}" data-key="readout"><b class="${m.total > 0 ? '' : 'zero'}">${m.total}</b><span>${status}</span>${worth}</div>
-      <div class="dice" data-key="dice">${m.dice.map((d, i) => `<button class="die ${m.phase === 'farkled' ? 'dimmed' : ''}" data-key="die${d.id}" data-act="g" data-g="${g}" data-a="toggle" data-v="${i}" aria-pressed="${m.selection.has(i)}" aria-label="Die showing ${d.face}" ${m.phase !== 'choosing' || m.tumbling ? 'disabled' : ''}>${dieSVG(d.face)}</button>`).join('')}</div></div>
+      ${m.phase === 'farkled' ? '<p class="farkle-call" data-key="call" role="alert">You farkled!</p>' : ''}
+      <div class="dice" data-key="dice">${m.dice.map((d, i) => `<button class="die" data-key="die${d.id}" data-act="g" data-g="${g}" data-a="toggle" data-v="${i}" aria-pressed="${m.selection.has(i)}" aria-label="Die showing ${d.face}" ${m.phase !== 'choosing' || m.tumbling ? 'disabled' : ''}>${dieSVG(d.face)}</button>`).join('')}</div></div>
     ${recent(
       m.history.map(p => `<span class="tag ${p ? 'good' : 'bad'}">${p || 'FARKLE'}</span>`),
       'No turns yet',

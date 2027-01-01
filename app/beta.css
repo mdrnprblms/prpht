@@ -2468,7 +2468,7 @@ a.rw.inv {
   display: block;
 }
 
-/* ===== Farkle at the table (tavern.js). A lit room, so dark in either theme ===== */
+/* ===== Farkle at the table (tavern.js). In prpht's colours, light or dark with the app ===== */
 .tv-open {
   align-self: center;
   min-height: 36px;
@@ -2486,11 +2486,11 @@ a.rw.inv {
   color: var(--label2);
 }
 .gw.tavern {
-  background: radial-gradient(circle at 50% 18%, #4a3320, #140d08 70%);
-  color: #f3e6cd;
+  background: radial-gradient(circle at 50% 18%, var(--accent-soft), #0000 60%), var(--bg);
+  color: var(--label);
 }
 .gw.tavern .gw-head button {
-  color: #e9c98a;
+  color: var(--brand-text);
 }
 .tv {
   flex: 1;
@@ -2547,7 +2547,8 @@ a.rw.inv {
   z-index: 1;
   padding: 2px 10px;
   border-radius: 9px;
-  background: #140d08cc;
+  background: var(--accent-fixed);
+  color: #12180a;
   font-size: var(--t11);
   font-weight: 900;
   white-space: nowrap;
@@ -2560,8 +2561,8 @@ a.rw.inv {
   max-width: 108px;
   padding: 6px 9px;
   border-radius: 12px 12px 12px 2px;
-  background: #f3e6cd;
-  color: #2a170c;
+  background: var(--brand-fixed);
+  color: #fff;
   font-size: var(--t11);
   font-weight: 700;
 }
@@ -2576,12 +2577,12 @@ a.rw.inv {
   max-width: 84px;
   padding: 3px 4px;
   border-radius: 8px;
-  background: #0006;
+  background: rgba(var(--p), 0.06);
   text-align: center;
 }
 .tv-score dt {
   font-size: min(var(--t11), 14px);
-  color: #cdb78e;
+  color: var(--label2);
 }
 .tv-score dd {
   margin: 0;
@@ -2593,12 +2594,10 @@ a.rw.inv {
   flex: 1 0 290px;
   max-height: 460px;
   border-radius: 14px;
-  border: 8px solid #3a2210;
-  background:
-    radial-gradient(circle at 50% 45%, #0000 40%, #0007),
-    repeating-linear-gradient(90deg, #0000 0 62px, #0005 62px 64px),
-    repeating-linear-gradient(90deg, #7a4f2b 0 21px, #74492a 21px 47px, #805430 47px 96px);
-  box-shadow: 0 10px 24px #000a;
+  border: 8px solid var(--accent-fixed);
+  background: radial-gradient(circle at 50% 42%, #55701a, #3e5210 55%, #25320a);
+  box-shadow: 0 10px 24px #0004;
+  color: #fff;
   overflow: hidden;
 }
 .tv-dice {
@@ -2609,8 +2608,8 @@ a.rw.inv {
 .tv-mini {
   display: block;
   border-radius: 22%;
-  background: var(--die-bg, linear-gradient(145deg, #fbf1d9, #d9c49a)); /* skins.js */
-  color: var(--die-ink, #2a170c);
+  background: var(--die-bg, linear-gradient(145deg, #fff, #e8eed4)); /* skins.js */
+  color: var(--die-ink, #12180a);
 }
 .tv-die {
   position: absolute;
@@ -2640,12 +2639,8 @@ a.rw.inv {
 .tv-die[aria-pressed='true'] {
   transform: translate(-50%, -58%) rotate(var(--r)) scale(1.1);
   box-shadow:
-    0 0 0 3px #ffd36a,
+    0 0 0 3px #d6e65c,
     2px 12px 14px #0009;
-}
-.tv-die.dud,
-.tv-mini.dud {
-  filter: brightness(0.6) sepia(0.4);
 }
 .tv-die.gather {
   left: 86%;
@@ -2697,8 +2692,8 @@ a.rw.inv {
   width: 14px;
   height: 30px;
   border-radius: 3px;
-  background: #e8dcb8;
-  box-shadow: 0 0 60px 30px #ffb34722;
+  background: #fcf4f6;
+  box-shadow: 0 0 60px 30px #d6e65c22;
 }
 .tv-candle i {
   position: absolute;
@@ -2707,8 +2702,8 @@ a.rw.inv {
   width: 8px;
   height: 14px;
   border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
-  background: radial-gradient(circle at 50% 70%, #fff6c0, #ff9d2e 70%);
-  box-shadow: 0 0 14px 6px #ff9d2e66;
+  background: radial-gradient(circle at 50% 70%, #fff, #d6e65c 70%);
+  box-shadow: 0 0 14px 6px #d6e65c66;
   animation: tvflame 1.3s ease-in-out infinite alternate;
 }
 .tv-say {
@@ -2728,20 +2723,20 @@ a.rw.inv {
   min-height: 46px;
   padding: 0 6px;
   border-radius: 12px;
-  background: #e9c98a;
-  color: #2a170c;
+  background: var(--accent);
+  color: var(--on-accent);
   text-align: center;
   font-size: var(--t13);
   font-weight: 900;
 }
 .tv-btn.plain {
   background: none;
-  border: 1px solid #e9c98a88;
-  color: #f3e6cd;
+  border: 1px solid var(--accent);
+  color: var(--brand-text);
 }
 .tv-btn.bank {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--brand-fixed);
+  color: #fff;
 }
 .tv-btn:disabled {
   opacity: 0.4;
@@ -2751,7 +2746,31 @@ a.rw.inv {
   margin: 8px 0 0;
   text-align: center;
   font-size: min(var(--t11), 14px);
-  color: #cdb78e;
+  color: var(--label2);
+}
+.tv-call {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  z-index: 2;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: #c4001a;
+  font-size: var(--t22);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px #0007;
+  pointer-events: none;
+}
+.farkle-call {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: var(--t26);
+  font-weight: 900;
+  color: var(--red);
 }
 @keyframes tvpour {
   from {

@@ -290,7 +290,16 @@ export function useServerMatches(rpc, refresh) {
         return gamesChanged();
       }
       dealt = stamp(v);
-      if (action !== 'bank' && v.dice) {
+      // in a longer match a farkle passes the dice at once, so the throw comes back with the last turn
+      const lost = !v.dice && v.last?.mine && !v.last.points ? v.last.dice : null;
+      if (lost) {
+        f.blank = true; // keeps the table up while you look at it
+        f.setAside = action === 'start' ? 0 : f.total;
+        f.stream = lost;
+        f.drawn = 0;
+        f.phase = 'choosing';
+        await f.throwDice(lost.length);
+      } else if (action !== 'bank' && v.dice) {
         // tumble the new throw into place
         f.setAside = v.set_aside;
         f.stream = v.dice;
@@ -314,13 +323,14 @@ export function useServerMatches(rpc, refresh) {
       .replace(/Bank £[\d.]+/, 'Bank')
       .replace(/<div class="worth">[^<]*<\/div>/, '');
 
-  // the throw that ended a turn with nothing, so the player can see why
-  const blankThrow = m =>
+  // how the last turn went, and if it ended with nothing the throw that did it, so the player can see why
+  const lastTurn = m =>
     !m.last.dice
-      ? ''
-      : `<div class="mb10 dice" role="img" aria-label="The throw that farkled: ${m.last.dice.join(', ')}. Nothing scored.">${m.last.dice
-          .map(n => `<span class="die dimmed">${dieSVG(n)}</span>`)
-          .join('')}</div>`;
+      ? `<p class="centred t13 sec">${esc(Social.lastText(m))}</p>`
+      : `<p class="farkle-call">${esc(m.last.mine ? 'You' : m.with_name)} farkled!</p>
+         <div class="mb10 dice" role="img" aria-label="The throw that farkled: ${m.last.dice.join(', ')}. Nothing scored.">${m.last.dice
+           .map(n => `<span class="die">${dieSVG(n)}</span>`)
+           .join('')}</div>`;
   HOOKS.matchHTML = function () {
     const m = staged?.id === H2H.openId ? staged : H2H.open;
     if (!m) return '';
@@ -328,7 +338,8 @@ export function useServerMatches(rpc, refresh) {
     const side = (name, score, av, lit) =>
       `<div class="side ${lit ? 'lit' : ''}">${av}<small>${esc(name.toUpperCase())}</small><b>${score}</b></div>`;
     const long = m.target > 0 && m.game !== 'liars',
-      waiting = long && m.status === 'active' && !m.my_turn && !m.turning;
+      shown = m.game === 'farkle' && H2H.farkle?.blank, // your farkle is still on the table
+      waiting = long && m.status === 'active' && !m.my_turn && !m.turning && !shown;
     const mine = m.game === 'liars' ? `${m.total} dice` : long ? Social.count(m.total) : H2H.scoreText(m, m.score);
     const theirs =
       m.game === 'liars'
@@ -354,7 +365,7 @@ export function useServerMatches(rpc, refresh) {
       <div class="mhead"><button data-act="g" data-g="h2h" data-a="close" data-v="" aria-label="Close match">${I.chevD}</button><div><b>${Social.title(m)}</b><span>${Social.length(m)} · ${pounds(m.stake)} each · pot ${pounds(m.stake * 2)}</span></div></div>
       <div class="board2">${side('You', mine, Social.face('You', 30), m.result === 'won')}<span class="v">v</span>${side(m.with_name, theirs, whoLink(m.with, Social.face(m.with_name, 30), m.with_name), m.result === 'lost')}</div>
       <div class="mverdict"><b class="${m.result === 'won' ? 'good' : m.result === 'lost' ? 'bad' : ''}">${m.turning ? 'Both hands are in' : esc(Social.state(m))}</b></div>
-      ${long && m.last && !m.turning ? `<p class="centred t13 sec">${esc(Social.lastText(m))}</p>${blankThrow(m)}` : ''}
+      ${long && m.last && !m.turning && !shown ? lastTurn(m) : ''}
       ${actions ? `<div class="match-acts">${actions}</div>` : ''}<hr>
       <div class="mgame vscroll">${
         m.status === 'invited'

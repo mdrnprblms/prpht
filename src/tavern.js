@@ -55,8 +55,8 @@ function place(throwNo, i) {
   return `--x:${(x + luck(throwNo, i + 10) * 7 - 3.5).toFixed(1)}%;--y:${(y + luck(throwNo, i + 20) * 8 - 4).toFixed(1)}%;--r:${Math.round(luck(throwNo, i + 30) * 50 - 25)}deg`;
 }
 
-const CUP = `<svg viewBox="0 0 100 112" aria-hidden="true"><ellipse cx="50" cy="104" rx="38" ry="7" fill="#000" opacity=".35"/><path d="M14 16h72l-9 80c-1 7-13 11-27 11s-26-4-27-11z" fill="#6b3f23"/><path d="M14 16h20l5 89c-9-2-15-5-16-9z" fill="#80502e"/><path d="M19 58c18 9 44 9 62 0l-2 14c-17 9-41 9-58 0z" fill="#4a2a16"/><path d="M22 66c17 8 39 8 56 0" fill="none" stroke="#d9b477" stroke-width="1.6" stroke-dasharray="4 4"/><ellipse cx="50" cy="16" rx="36" ry="10" fill="#2a170c" stroke="#a0704a" stroke-width="4"/></svg>`;
-const PATRON = `<svg viewBox="0 0 240 150" aria-hidden="true"><path d="M34 150c4-42 30-60 58-68l28 16 28-16c28 8 54 26 58 68z" fill="#3b4230"/><path d="M92 82l28 40 28-40-28 16z" fill="#8a6a45"/><path d="M76 62c0-34 18-56 44-56s44 22 44 56c0 14-6 26-12 32-8-6-20-10-32-10s-24 4-32 10c-6-6-12-18-12-32z" fill="#2e3426"/><ellipse cx="120" cy="56" rx="27" ry="31" fill="#171a12"/><ellipse cx="58" cy="146" rx="20" ry="11" fill="#b98b66"/><ellipse cx="182" cy="146" rx="20" ry="11" fill="#b98b66"/></svg>`;
+const CUP = `<svg viewBox="0 0 100 112" aria-hidden="true"><ellipse cx="50" cy="104" rx="38" ry="7" fill="#000" opacity=".35"/><path d="M14 16h72l-9 80c-1 7-13 11-27 11s-26-4-27-11z" fill="#a6be47"/><path d="M14 16h20l5 89c-9-2-15-5-16-9z" fill="#bdd265"/><path d="M19 58c18 9 44 9 62 0l-2 14c-17 9-41 9-58 0z" fill="#3e5210"/><path d="M22 66c17 8 39 8 56 0" fill="none" stroke="#fcf4f6" stroke-width="1.6" stroke-dasharray="4 4"/><ellipse cx="50" cy="16" rx="36" ry="10" fill="#1c2606" stroke="#d6e0a8" stroke-width="4"/></svg>`;
+const PATRON = `<svg viewBox="0 0 240 150" aria-hidden="true"><path d="M34 150c4-42 30-60 58-68l28 16 28-16c28 8 54 26 58 68z" fill="#56701a"/><path d="M92 82l28 40 28-40-28 16z" fill="#a6be47"/><path d="M76 62c0-34 18-56 44-56s44 22 44 56c0 14-6 26-12 32-8-6-20-10-32-10s-24 4-32 10c-6-6-12-18-12-32z" fill="#3e5210"/><ellipse cx="120" cy="56" rx="27" ry="31" fill="#12180a"/><ellipse cx="58" cy="146" rx="20" ry="11" fill="#b98b66"/><ellipse cx="182" cy="146" rx="20" ry="11" fill="#b98b66"/></svg>`;
 const EYES = `<span class="tv-eyes"><i></i><i></i></span>`;
 
 const die = (face, cls = '') => `<span class="tv-mini ${cls}">${dieSVG(face)}</span>`;
@@ -72,17 +72,17 @@ function table(id, g, m, who) {
   const dice = m.dice
     .map(
       (d, i) =>
-        `<button class="tv-die${m.phase === 'farkled' ? ' dud' : ''}${gathering ? ' gather' : ''}" data-key="t${t.n}-${i}" style="${place(t.n, i)}" data-act="g" data-g="${g}" data-a="toggle" data-v="${i}" aria-pressed="${m.selection.has(i)}" aria-label="Die showing ${d.face}" ${!choosing || m.tumbling ? 'disabled' : ''}>${dieSVG(d.face)}</button>`,
+        `<button class="tv-die${gathering ? ' gather' : ''}" data-key="t${t.n}-${i}" style="${place(t.n, i)}" data-act="g" data-g="${g}" data-a="toggle" data-v="${i}" aria-pressed="${m.selection.has(i)}" aria-label="Die showing ${d.face}" ${!choosing || m.tumbling ? 'disabled' : ''}>${dieSVG(d.face)}</button>`,
     )
     .join('');
   const say = !who.live
     ? who.note
     : m.phase === 'idle'
-      ? 'Your throw.'
+      ? who.idle || 'Your throw.'
       : m.phase === 'committing'
         ? 'The cup rattles…'
         : m.phase === 'farkled'
-          ? 'Farkle! Nothing scored.'
+          ? 'Nothing in that throw scored.'
           : m.phase === 'banked'
             ? `Banked ${count(m.points)}.`
             : m.tumbling
@@ -121,7 +121,8 @@ function table(id, g, m, who) {
     <dl class="tv-score" data-key="score">${score.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <div class="tv-table" data-key="table">
       <span class="tv-candle" data-key="candle" aria-hidden="true"><i></i></span>
-      <div class="tv-theirs" data-key="theirs">${(who.throwDice || []).map(f => die(f, 'dud')).join('')}</div>
+      <div class="tv-theirs" data-key="theirs">${(who.throwDice || []).map(f => die(f)).join('')}</div>
+      ${m.phase === 'farkled' ? '<p class="tv-call" data-key="call" role="alert">You farkled!</p>' : ''}
       <div class="tv-dice" data-key="dice">${dice}</div>
       <div class="tv-kept" data-key="kept" aria-label="Kept this turn">${t.kept.map(f => die(f)).join('')}</div>
       <span class="tv-cup${rolling ? ' shake' : ''}" data-key="cup">${CUP}</span>
@@ -164,6 +165,7 @@ export function useTavern() {
       theirs: long ? count(match.their_total) : match.their_score == null ? '–' : count(match.their_score),
       live,
       note: Social.state(match),
+      idle: theirs && !theirs.points ? `${match.with_name} farkled. Your throw.` : '',
     });
   };
 
