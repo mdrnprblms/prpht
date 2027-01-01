@@ -66,7 +66,7 @@ export const News = {
 export function useNews() {
   const { rpc } = API;
   // reads by the server's own clock, or only written to the record of use: they change nothing on screen
-  const QUIET = new Set(['whats_new', 'crash_check', 'trace']);
+  const QUIET = new Set(['whats_new', 'crash_check', 'omens_view', 'trace']);
   API.rpc = async (fn, args) => {
     if (QUIET.has(fn)) return rpc(fn, args);
     turn++;

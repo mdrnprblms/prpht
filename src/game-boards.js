@@ -17,6 +17,7 @@ export function useGameBoards({ rpc, duels, quick }) {
     blackjack: GAMES.blackjack.title,
     farkle: GAMES.farkle.title,
     liars: 'Liar’s Dice',
+    omens: 'Omens',
     ...Object.fromEntries(Object.entries(quick.list).map(([id, g]) => [id, g.title])),
     ...duels.titles,
   };

@@ -94,6 +94,7 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `calendar.js` | Draws the fixtures page as a month, and the card for one day |
 | `group-actions.js` | What a tap does in all of those |
 | `liars.js`, `duels.js`, `quick.js`, `solo.js` | Games against friends or the computer |
+| `omens.js` | Omens, a live tarot game for two to four friends: its lobby, the table and the reveal. Cards are in `app/cards/` |
 | `challenges.js` | Whose move it is, time left and wording, for every game between two people |
 | `window.js` | The full-screen window that `duels`, `quick` and `table` open in |
 | `minis.js`, `table.js` | Mini Games menu, roulette table |
@@ -115,8 +116,8 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
   `goPage()` draws the others as they arrive. Pass anything a person typed through `esc()`.
 - **Taps.** One listener, in `main.js`. A button says `data-act="name"`, and `ACTIONS[name]` (`hooks.js`) is what happens, given the
   button's data, the button and the event. A module adds its own with `addActions('group', {...})`, and they are named `group.name`:
-  `friends`, `group`, `account`, `foryou`, `invite`, `safer`, `liar`, `outbox`, `promo`, `minis`, `duels` and `quick`. Listening for
-  themselves instead: the windows a game opens (`duels.js`, `quick.js`, `table.js`), questions (`dialogs.js`), the home screen card
+  `friends`, `group`, `account`, `foryou`, `invite`, `safer`, `liar`, `outbox`, `promo`, `minis`, `duels`, `quick` and `omens`. Listening for
+  themselves instead: the windows a game opens (`duels.js`, `quick.js`, `omens.js`, `table.js`), questions (`dialogs.js`), the home screen card
   (`install.js`) and the sign-in page, which runs before the app has loaded.
 - **Money.** Pounds on screen, pence on the server. `S.balance` is in pounds.
 - **Retries.** Anything that stakes or sends carries a key or a step number, so asking again after a lost reply never does it twice.
