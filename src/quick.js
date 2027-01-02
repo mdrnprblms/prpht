@@ -16,6 +16,8 @@ import { News } from './news.js';
 import { Social } from './server-social.js';
 import { whoLink } from './who.js';
 import { finale, firstWatch, watchedBefore } from './finale.js';
+import { atTable, dress, friend, undress } from './tavern.js';
+import { woodDie } from './tavern-art.js';
 
 export function useQuickGames({ rpc, refresh }) {
   const svg = d =>
@@ -123,10 +125,11 @@ export function useQuickGames({ rpc, refresh }) {
       ? `<button class="${cls}" ${come} data-pick="${i}" aria-pressed="${picks.has(i)}" aria-label="${label}">${inner}</button>`
       : `<span class="${cls}" ${come} role="img" aria-label="${label}">${inner}</span>`;
   };
+  const pips = n => (atTable() ? woodDie(n) : dieSVG(n));
   const die = (n, i, pick) =>
     pick
-      ? `<button class="die" data-pick="${i}" aria-pressed="${picks.has(i)}" aria-label="Die showing ${n}">${dieSVG(n)}</button>`
-      : `<span class="die" role="img" aria-label="${n}">${dieSVG(n)}</span>`;
+      ? `<button class="die" data-pick="${i}" aria-pressed="${picks.has(i)}" aria-label="Die showing ${n}">${pips(n)}</button>`
+      : `<span class="die" role="img" aria-label="${n}">${pips(n)}</span>`;
   const gbtn = (act, label, cls = 'primary', off = busy) =>
     `<button class="gbtn ${cls}" data-q="${act}" ${off ? 'disabled' : ''}>${label}</button>`;
 
@@ -287,6 +290,11 @@ export function useQuickGames({ rpc, refresh }) {
     box.querySelector('.qg-body').innerHTML =
       (g ? match(g) : lobby(view.game)) + (note ? `<p class="fault" role="alert">${esc(note)}</p>` : '');
     const body = box.querySelector('.qg-body');
+    dress(box, {
+      body,
+      who: g ? (g.solo ? { name: 'The House' } : friend(g)) : null,
+      changed: () => paint(true),
+    });
     body.classList.toggle('late', ending);
     body.style.setProperty('--late', `${all}ms`);
     if (ending)
@@ -437,6 +445,7 @@ export function useQuickGames({ rpc, refresh }) {
   function closed() {
     clearInterval(timer);
     calm();
+    undress(box);
     box = null;
     view = null;
     badge();

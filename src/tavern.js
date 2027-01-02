@@ -180,6 +180,57 @@ function borrowClouds(el) {
   return () => home.insertBefore(bg, next);
 }
 
+/* ---- The games with a window of their own (quick.js, duels.js, golf.js): the same table, put on and taken off where they
+   are. Each calls dress after it draws and undress as it closes. ---- */
+const SKIN = 'prpht-table-games';
+let wood = false;
+try {
+  wood = localStorage.getItem(SKIN) === 'on';
+} catch {}
+export const atTable = () => wood;
+export const woodLight = () => isLight();
+const worn = new Map(); // window -> { body, who, changed, giveBack }
+
+function wear(el, w) {
+  let way = el.querySelector('.tv-way');
+  if (!way) {
+    el.querySelector('.gw-head').insertAdjacentHTML(
+      'afterend',
+      '<button class="tv-open tv-way" data-act="tavern.dress"></button>',
+    );
+    way = el.querySelector('.tv-way');
+  }
+  way.innerHTML = wood ? 'Ordinary view' : 'Table view <em>trial</em>';
+  el.classList.toggle('tavern', wood);
+  el.classList.toggle('wood', wood);
+  el.classList.toggle('light', wood && isLight());
+  el.querySelector('.tv-seat')?.remove();
+  if (wood) {
+    w.giveBack ??= borrowClouds(el);
+    if (w.who) w.body.insertAdjacentHTML('afterbegin', `<div class="tv tv-seat">${seat(w.who)}</div>`);
+  } else {
+    w.giveBack?.();
+    w.giveBack = null;
+  }
+  Background.paint(performance.now());
+}
+/* `who` is who sits opposite, or null for nobody. `changed` draws the game again after the look is switched. */
+export function dress(el, { body = null, who = null, changed = () => {} }) {
+  const w = worn.get(el) || { giveBack: null };
+  worn.set(el, Object.assign(w, { body, who, changed }));
+  wear(el, w);
+}
+export function undress(el) {
+  worn.get(el)?.giveBack?.();
+  worn.delete(el);
+}
+function redress() {
+  for (const [el, w] of [...worn]) {
+    wear(el, w);
+    w.changed();
+  }
+}
+
 export function useTavern() {
   useTableGames();
   GAME_VIEWS['tavern-farkle'] = () => {
@@ -247,6 +298,14 @@ export function useTavern() {
         localStorage.setItem(FACE, houseFace);
       } catch {}
       renderGames();
+      redress();
+    },
+    dress() {
+      wood = !wood;
+      try {
+        localStorage.setItem(SKIN, wood ? 'on' : 'off');
+      } catch {}
+      redress();
     },
     shade() {
       shade = isLight() ? 'dark' : 'light';
@@ -256,6 +315,7 @@ export function useTavern() {
       document.querySelector('.gw.tavern')?.classList.toggle('light', isLight());
       Background.paint(performance.now());
       renderGames();
+      redress();
     },
     open({ v }) {
       const [title, game] = TITLES[v],

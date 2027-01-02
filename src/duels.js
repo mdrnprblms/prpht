@@ -17,6 +17,7 @@ import { toast } from './dialogs.js';
 import { News } from './news.js';
 import { whoLink, idOf } from './who.js';
 import { finale, firstWatch, watchedBefore } from './finale.js';
+import { dress, friend, undress } from './tavern.js';
 
 export function useDuels({ rpc, refresh }) {
   const TITLES = { penalty: 'Penalty Shootout', plinko: 'Plinko', darts: 'Darts 101' };
@@ -562,6 +563,11 @@ export function useDuels({ rpc, refresh }) {
         (d.solo && game !== 'darts' && d.status === 'settled'
           ? `<p class="du-big">${status(d)}</p><div class="du-acts"><button class="gbtn primary" data-du="solo">Play again · ${FLAT}</button></div>`
           : '');
+    dress(box, {
+      body: box.querySelector('.du-body'),
+      who: d && at ? (d.solo ? { name: 'The House' } : friend(d)) : null,
+      changed: () => busy || paint(),
+    });
     if (!at) return;
     sweep();
     ended(d);
@@ -671,6 +677,7 @@ export function useDuels({ rpc, refresh }) {
 
   function closed() {
     cancelAnimationFrame(raf);
+    undress(box);
     box = null;
     at = null;
     busy = false;

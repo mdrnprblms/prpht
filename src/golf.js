@@ -6,6 +6,7 @@ import { $, reduceMotion } from './helpers.js';
 import { finale } from './finale.js';
 import { GameWindow } from './window.js';
 import { BALL, CELL, CUP, HZ, KERB, MOST, gateAt, makeHole, putt, step } from './golf-course.js';
+import { atTable, dress, undress, woodLight } from './tavern.js';
 
 const HOLES = 3,
   PULL = 60, // how far to drag for a full putt, in course units
@@ -243,29 +244,74 @@ export function useGolf() {
     c.strokeStyle = colour;
     c.stroke();
   };
-  const FILL = { sand: '#e2cc92', water: '#2b7fb0', hill: '#7f9f2b' };
+  /* The course in full colour, or cut like the table views: one flat turf, ink and bone, lime, red for what is in the way. */
+  const PLAIN = {
+    turf: ['#6b8c22', '#64841f'],
+    sand: '#e2cc92',
+    sandEdge: '#c9b071',
+    grit: '#b99f61',
+    water: '#2b7fb0',
+    waterEdge: '#d9cfae',
+    wave: 'rgba(255,255,255,.3)',
+    hill: '#7f9f2b',
+    slope: 'rgba(255,255,255,.3)',
+    mark: 'rgba(255,255,255,.16)',
+    rim: 'rgba(255,255,255,.35)',
+    hole: '#14180c',
+    shadow: 'rgba(0,0,0,.28)',
+    kerb: '#cbbf9d',
+    kerbTop: '#f4ecd6',
+    post: '#fdb927',
+    postTop: '#fff3cf',
+    gate: '#d5303a',
+  };
+  const cutWith = (bone, turf, sand) => ({
+    ...PLAIN,
+    turf: [turf, turf],
+    sand,
+    sandEdge: bone,
+    grit: bone,
+    water: '#040403',
+    waterEdge: bone,
+    wave: '#a6be47',
+    hill: turf,
+    slope: bone,
+    mark: '#a6be47',
+    rim: bone,
+    hole: '#040403',
+    shadow: 'rgba(0,0,0,0)',
+    kerb: bone,
+    kerbTop: bone,
+    post: '#a6be47',
+    postTop: '#040403',
+    gate: '#c0392b',
+  });
+  const DARK = cutWith('#f6eff1', '#1d2410', '#4a4536'),
+    LIGHT = cutWith('#12180a', '#dfe6c2', '#f6ecd0');
+  const ink = () => (!atTable() ? PLAIN : woodLight() ? LIGHT : DARK);
 
   function drawGround(c) {
-    const h = hole();
+    const h = hole(),
+      P = ink();
     place(c);
     c.lineCap = 'round';
     // the whole thing stands a little off the page
-    lines(c, h.walls, 7, 'rgba(0,0,0,.28)', 3);
+    lines(c, h.walls, 7, P.shadow, 3);
     for (const [cx, cy] of h.cells)
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 4; j++) {
-          c.fillStyle = (cx * 4 + i + cy * 4 + j) % 2 ? '#6b8c22' : '#64841f';
+          c.fillStyle = P.turf[(cx * 4 + i + cy * 4 + j) % 2 ? 0 : 1];
           c.fillRect(cx * CELL + i * 10, cy * CELL + j * 10, 10.2, 10.2);
         }
     for (const z of h.zones) {
-      c.fillStyle = FILL[z.kind];
+      c.fillStyle = P[z.kind];
       c.beginPath();
       if (z.kind === 'hill') c.rect(z.x, z.y, z.w, z.h);
       else c.roundRect(z.x, z.y, z.w, z.h, 5);
       c.fill();
       if (z.kind === 'hill') continue;
       c.lineWidth = 1;
-      c.strokeStyle = z.kind === 'sand' ? '#c9b071' : '#d9cfae';
+      c.strokeStyle = z.kind === 'sand' ? P.sandEdge : P.waterEdge;
       c.stroke();
       if (z.kind === 'sand')
         for (let i = 0; i < 40; i++)
@@ -274,24 +320,25 @@ export function useGolf() {
             z.x + 2 + ((i * 37) % 101) * (z.w - 4) * 0.01,
             z.y + 2 + ((i * 61) % 97) * (z.h - 4) * 0.0104,
             0.35,
-            '#b99f61',
+            P.grit,
           );
     }
-    disc(c, h.tee.x, h.tee.y, 3.4, 'rgba(255,255,255,.16)');
-    disc(c, h.cup.x, h.cup.y, CUP + 0.7, 'rgba(255,255,255,.35)');
-    disc(c, h.cup.x, h.cup.y, CUP, '#14180c');
+    disc(c, h.tee.x, h.tee.y, 3.4, P.mark);
+    disc(c, h.cup.x, h.cup.y, CUP + 0.7, P.rim);
+    disc(c, h.cup.x, h.cup.y, CUP, P.hole);
     lines(c, h.walls, KERB * 2 + 1.4, 'rgba(0,0,0,.3)', 1.4);
-    lines(c, h.walls, KERB * 2 + 0.6, '#cbbf9d');
-    lines(c, h.walls, KERB * 2 - 0.4, '#f4ecd6', -0.3);
+    lines(c, h.walls, KERB * 2 + 0.6, P.kerb);
+    lines(c, h.walls, KERB * 2 - 0.4, P.kerbTop, -0.3);
     for (const [x, y, r] of h.posts) {
       disc(c, x + 0.6, y + 1.6, r, 'rgba(0,0,0,.35)');
-      disc(c, x, y, r, '#fdb927');
-      disc(c, x, y, r * 0.62, '#fff3cf');
+      disc(c, x, y, r, P.post);
+      disc(c, x, y, r * 0.62, P.postTop);
     }
   }
 
   function draw(now) {
     const h = hole(),
+      P = ink(),
       c = g;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
@@ -307,7 +354,7 @@ export function useGolf() {
       const drift = reduceMotion ? 0 : (now / 1000) % 1;
       if (z.kind === 'hill') {
         // arrows running downhill
-        c.strokeStyle = 'rgba(255,255,255,.3)';
+        c.strokeStyle = P.slope;
         c.lineWidth = 1.4;
         for (let u = -30; u <= 30; u += 10)
           for (const v of [-10, 10]) {
@@ -321,7 +368,7 @@ export function useGolf() {
             c.stroke();
           }
       } else if (z.kind === 'water') {
-        c.strokeStyle = 'rgba(255,255,255,.3)';
+        c.strokeStyle = P.wave;
         c.lineWidth = 0.7;
         for (let y = z.y + 3; y < z.y + z.h; y += 5)
           for (let x = z.x - 8 + drift * 8; x < z.x + z.w; x += 8) {
@@ -335,7 +382,7 @@ export function useGolf() {
     for (const gate of h.gates) {
       const at = gateAt(gate, tick);
       lines(c, [at], KERB * 2 + 1.4, 'rgba(0,0,0,.35)', 1.4);
-      lines(c, [at], KERB * 2 + 0.6, '#d5303a');
+      lines(c, [at], KERB * 2 + 0.6, P.gate);
     }
 
     if (ripple) {
@@ -383,19 +430,20 @@ export function useGolf() {
       by = ball.y + (h.cup.y - ball.y) * sinking;
     if (!gone) {
       if (!sinking) disc(c, bx + 0.5, by + 1.1, BALL, 'rgba(0,0,0,.35)');
+      if (atTable()) disc(c, bx, by, BALL * (1 - sinking * 0.5) + 0.6, '#040403');
       disc(c, bx, by, BALL * (1 - sinking * 0.5), '#fff');
       disc(c, bx - 0.5, by - 0.6, 0.6, 'rgba(255,255,255,.9)');
     }
     // the flag comes out as the ball gets close
     const near = Math.hypot(ball.x - h.cup.x, ball.y - h.cup.y);
     c.globalAlpha = Math.min(1, Math.max(0.15, (near - 6) / 16));
-    lines(c, [[h.cup.x, h.cup.y, h.cup.x, h.cup.y - 19]], 0.9, '#f4ecd6');
+    lines(c, [[h.cup.x, h.cup.y, h.cup.x, h.cup.y - 19]], 0.9, P.kerbTop);
     const flap = reduceMotion ? 0 : Math.sin(now / 260) * 0.8;
     c.beginPath();
     c.moveTo(h.cup.x + 0.3, h.cup.y - 19);
     c.lineTo(h.cup.x + 10, h.cup.y - 16 + flap);
     c.lineTo(h.cup.x + 0.3, h.cup.y - 12.5);
-    c.fillStyle = '#d5303a';
+    c.fillStyle = P.gate;
     c.fill();
     c.globalAlpha = 1;
   }
@@ -429,6 +477,7 @@ export function useGolf() {
       closed: () => {
         cancelAnimationFrame(raf);
         sizes.disconnect();
+        undress(win.el);
         win = null;
       },
     });
@@ -444,6 +493,11 @@ export function useGolf() {
       if (what) press(what);
     });
     round(today());
+    dress(win.el, {
+      changed: () => {
+        if (canvas.offsetWidth) measure();
+      },
+    });
     const sizes = new ResizeObserver(() => {
       if (win && canvas.offsetWidth) measure();
     });

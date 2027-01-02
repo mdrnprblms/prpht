@@ -4338,3 +4338,268 @@ button.msg-h.fold {
     transform: translateY(6px);
   }
 }
+
+/* ---- The games in windows of their own at the same table (dress, tavern.js): quick games, penalties, Plinko, darts and
+   mini golf. The same bone, ink and lime: flat, square-cornered, ruled in bone. ---- */
+.tv-way {
+  flex: none;
+}
+.gw.tavern.wood {
+  --p: 246, 239, 241;
+  --cell: transparent;
+  --sage: transparent;
+  --sage-b: var(--bone);
+  --on-sage: var(--bone);
+  --on-accent: #12180a;
+  --sep: var(--bone);
+}
+.gw.tavern.light.wood {
+  --p: 18, 24, 10;
+}
+.tv.tv-seat {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  margin-bottom: -10px; /* down onto the table's edge */
+  pointer-events: none;
+}
+.tv-seat button {
+  pointer-events: auto;
+}
+/* in a match it reads as the other tables do: them, what is played on, then the words and buttons */
+.wood .du-body:has(> .tv-seat) {
+  display: flex;
+  flex-direction: column;
+}
+.wood .du-body > * {
+  flex: none;
+}
+.wood .tv-seat {
+  order: -2;
+}
+.wood :is(.qg-body, .du-body) > :is(.qg-row:has(.die, .qg-card), .qg-grid, .qg-pad, .du-pitch, .du-board) {
+  order: -1;
+}
+.wood .qg-body > .qg-row ~ .qg-h ~ .qg-row {
+  order: 0; /* what they had stays under its heading */
+}
+.wood .gbtn {
+  border-radius: 4px;
+  font-weight: 900;
+}
+.wood .gbtn.primary {
+  background: var(--lime);
+  color: #12180a;
+}
+.wood .gbtn.secondary {
+  border: 2px solid var(--bone);
+  color: var(--bone);
+}
+.wood :is(.qg-h, .du-body h3) {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--t13);
+  color: var(--bone);
+}
+.wood :is(.qg-line, .du-body ul li, .qg-stakes button, .qg-time) {
+  border: 2px solid var(--bone);
+  border-radius: 4px;
+  background: var(--ink);
+}
+.wood .qg-stakes button[aria-pressed='true'] {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+/* the score, ruled down the middle as at the other tables */
+.wood .qg-score div {
+  border-radius: 0;
+  background: none;
+}
+.wood .qg-score div:last-child {
+  border-left: 2px solid var(--bone);
+}
+.wood .qg-score div:first-child {
+  border-right: 2px solid var(--bone);
+}
+.wood .qg-score div.lit {
+  background: var(--bone);
+  color: var(--ink);
+}
+.wood .qg-score small {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.wood .qg-big {
+  color: var(--bone);
+}
+/* what is played on is the table: ruled above and below, filled so the clouds stay behind it */
+.wood :is(.qg-row:has(.die, .qg-card), .du-pitch, .du-board) {
+  border-block: 5px solid var(--bone);
+  background: var(--ink);
+}
+.wood .qg-row:has(.die, .qg-card) {
+  margin-inline: -16px;
+  padding: 22px 10px;
+}
+.wood .qg-row .die {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--die-flat, var(--bone));
+}
+.wood .die svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wood .die .top {
+  fill: currentColor;
+}
+.wood .die .side {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.wood .die .pip {
+  fill: var(--die-ink, var(--ink));
+}
+.wood .die[aria-pressed='true'] {
+  color: var(--lime);
+  transform: translateY(-6px);
+}
+.wood .die[aria-pressed='true'] .pip {
+  fill: #12180a;
+}
+.wood .qg-card {
+  background: #fff;
+  border: 3px solid #12180a;
+  outline: 2px solid var(--bone);
+  border-radius: 6px;
+  color: #12180a;
+}
+.wood .qg-card.red {
+  color: var(--blood);
+}
+.wood .qg-card[aria-pressed='true'] {
+  background: var(--lime);
+  box-shadow: none;
+}
+.wood .qg-grid {
+  border: 5px solid var(--bone);
+  border-radius: 4px;
+  background: var(--ink);
+}
+.wood .qg-tile {
+  border: 2px solid var(--bone);
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--bone);
+}
+.wood .qg-tile.safe {
+  background: var(--lime);
+  color: #12180a;
+}
+.wood .qg-tile.bomb {
+  background: var(--bone);
+  color: var(--ink);
+}
+.wood .qg-tile.hit {
+  background: var(--blood);
+  color: #fff;
+}
+.wood :is(.qg-pad, .qg-guess input) {
+  border-radius: 4px;
+  background: var(--ink);
+  border-color: var(--bone);
+}
+.wood .qg-pad.wait {
+  background: var(--bone);
+  color: var(--ink);
+}
+.wood .qg-pad.go {
+  background: var(--lime);
+  color: #12180a;
+}
+/* penalties */
+.wood .du-pitch {
+  border-radius: 0;
+}
+.wood .du-pitch > rect {
+  fill: var(--ink);
+}
+.wood .du-pitch > path,
+.wood .du-pitch circle[fill='#fff'] {
+  stroke: var(--bone);
+}
+.wood .du-pitch > path[stroke='#fff'] {
+  stroke: var(--bone);
+  stroke-opacity: 1;
+}
+.wood :is(.du-netting line, .du-zone) {
+  stroke: var(--bone);
+}
+.wood .du-pitch circle[fill='#fff'],
+.wood .du-pitch circle[fill='#e8b48c'] {
+  fill: var(--bone);
+}
+.wood .du-keeper rect {
+  fill: var(--lime);
+}
+.wood .du-keeper g[stroke='#ffd60a'] {
+  stroke: var(--lime);
+}
+.wood .du-keeper g[stroke='#141b02'] {
+  stroke: var(--bone);
+}
+.wood .du-shot path {
+  fill: var(--ink);
+}
+.wood .du-call.in {
+  fill: var(--lime);
+}
+.wood .du-kicks i {
+  border: 2px solid var(--bone);
+}
+.wood .du-kicks i.miss {
+  background: var(--blood);
+}
+/* Plinko */
+.wood .du-pegs circle {
+  fill: var(--bone);
+}
+/* darts: a printed board, the same in both lights */
+.wood .du-board.dart path[fill='#1b1b1b'] {
+  fill: #12180a;
+}
+.wood .du-board.dart path[fill='#eadfc0'] {
+  fill: #fcf4f6;
+}
+.wood .du-board.dart :is(path, circle)[fill='#c22f2f'] {
+  fill: var(--blood);
+}
+.wood .du-board.dart :is(path, circle)[fill='#1f7a46'] {
+  fill: var(--lime);
+}
+.wood .du-board.dart path {
+  stroke: #8d8a80;
+  stroke-width: 0.6;
+}
+.wood .du-dart {
+  fill: #fff;
+  stroke: #12180a;
+}
+.wood .du-sight {
+  stroke: var(--lime);
+  stroke-width: 3;
+}
+/* mini golf: the course itself is painted in golf.js */
+.wood .golf-card table {
+  border: 2px solid var(--bone);
+  border-radius: 4px;
+  background: var(--ink);
+}
