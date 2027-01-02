@@ -8,6 +8,7 @@ import { esc, isDark } from './helpers.js';
 import { Bank, Farkle, GAME_VIEWS, H2H, renderGames } from './games.js';
 import { avatar } from './page-foryou.js';
 import { GameWindow } from './window.js';
+import { Background } from './background.js';
 import { Social } from './server-social.js';
 import { FIGURE, HALF, GOBLET, PROPHET, SKULL, woodDie } from './tavern-art.js';
 import { flyCrow, useTableGames } from './tavern-games.js';
@@ -169,6 +170,16 @@ const TITLES = {
   'h2h-liars': ['Liar’s Dice', 'liars'],
 };
 
+/* The app's own clouds, moved under the table while it is open and put back after. */
+function borrowClouds(el) {
+  const bg = document.getElementById('bg'),
+    home = bg.parentElement,
+    next = bg.nextSibling;
+  el.prepend(bg);
+  Background.paint(performance.now());
+  return () => home.insertBefore(bg, next);
+}
+
 export function useTavern() {
   useTableGames();
   GAME_VIEWS['tavern-farkle'] = () => {
@@ -243,20 +254,26 @@ export function useTavern() {
         localStorage.setItem(SHADE, shade);
       } catch {}
       document.querySelector('.gw.tavern')?.classList.toggle('light', isLight());
+      Background.paint(performance.now());
       renderGames();
     },
     open({ v }) {
       const [title, game] = TITLES[v],
         name = `tavern-${v}`;
-      let stop = null;
-      GameWindow.open({
+      let stop = null,
+        giveBack = () => {};
+      const win = GameWindow.open({
         cls: isLight() ? 'tavern light' : 'tavern',
         title,
         game,
         label: `${title} at the table`,
         body: `<div class="tv" data-game="${name}" data-own></div>`,
-        closed: () => stop?.(),
+        closed() {
+          stop?.();
+          giveBack();
+        },
       });
+      giveBack = borrowClouds(win.el);
       renderGames(name);
       if (v === 'multiplier') stop = flyCrow();
       if (v === 'coinFlip') stop = layCoin();

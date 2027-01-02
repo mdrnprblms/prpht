@@ -81,12 +81,15 @@ export const Background = (() => {
       s = Math.min(sat, 0.8);
     return [r, g, b].map(c => (sat ? v * (1 - (s * (max - c)) / (max - min)) : v));
   }
+  /* A table view borrows the background (tavern.js), in its own light or dark and always the brand green. */
+  const table = () => $('.device > .gw.tavern');
   function cardColour() {
+    if (table()) return hexRGB(BRAND.accent);
     if (S.page) return PAGE_TINT[S.page];
     const fx = currentSlot()?.fx;
     return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || BRAND.accent);
   }
-  const covered = () => H2H.open || S.sheet?.type === 'newbet' || !!$('.device > .gw');
+  const covered = () => !table() && (H2H.open || S.sheet?.type === 'newbet' || !!$('.device > .gw'));
 
   let canvas,
     gl,
@@ -127,7 +130,8 @@ export const Background = (() => {
         i = Math.floor(p);
       return mix(WASH[i], WASH[Math.min(i + 1, WASH.length - 1)], p - i);
     };
-    const dark = isDark(),
+    const felt = table(),
+      dark = felt ? !felt.classList.contains('light') : isDark(),
       set = (name, rgb) => gl.uniform3f(at[name], ...rgb.map(c => c / 255));
     set('page', dark ? [4, 4, 3] : [252, 244, 246]);
     set(
@@ -170,5 +174,5 @@ export const Background = (() => {
   const grain = f =>
     `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
 
-  return { start, paint: ms => paint(ms) };
+  return { start, paint: ms => gl && paint(ms) };
 })();

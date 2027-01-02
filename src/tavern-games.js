@@ -107,7 +107,9 @@ export function flyCrow() {
       h = sky.clientHeight,
       last = m.samples[m.samples.length - 1],
       now = [m.phase, m.mult, m.samples.length, last[0], w, h].join();
-    if (now === drawn) return;
+    // a redraw of the whole table takes the crow's place away
+    const crow = /** @type {HTMLElement} */ (box.querySelector('.tm-crow'));
+    if (now === drawn && crow.style.transform) return;
     drawn = now;
     const L = 26,
       R = w - 66,
@@ -131,8 +133,7 @@ export function flyCrow() {
       if (top < B) cuts += `M${cx} ${B}V${top.toFixed(1)}`;
     }
     sky.querySelector('.tm-cuts').setAttribute('d', `M${L - 12} ${B}H${w - 14}${cuts}`);
-    /** @type {HTMLElement} */ (box.querySelector('.tm-crow')).style.transform =
-      `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    crow.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     box.querySelector('[data-crow="x"]').textContent = x2(m.mult);
     const cash = box.querySelector('[data-crow="cash"]');
     if (cash) cash.textContent = `Call it back for ${money(m.payout)}`;

@@ -2910,6 +2910,14 @@ button.tv-face {
 .tv-score dd {
   white-space: nowrap;
 }
+/* the app's clouds, lent to the table: over its plain colour, under everything else */
+.gw.tavern #bg {
+  z-index: -1;
+  --grain: 0.085;
+}
+.gw.tavern.light #bg {
+  --grain: 0.18;
+}
 /* black on bone. What lies on the table keeps its own colours, with an ink edge to stand out from the paper. */
 .tv-shade {
   position: absolute;
@@ -3079,7 +3087,9 @@ button.tv-face {
   left: 18px;
   top: 30px;
   padding: 2px 8px;
-  background: var(--ink);
+  /* an edge in the page's colour keeps the flight off it */
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
   font-size: min(2.4rem, 54px);
   font-weight: 900;
   line-height: 1;
