@@ -2487,11 +2487,12 @@ a.rw.inv {
   color: var(--label2);
 }
 .gw.tavern {
-  --bone: #e8e0cd;
-  --ink: #0b0a09;
-  --lime: #b2d136;
+  /* the app's own page, text and green */
+  --bone: #f6eff1;
+  --ink: #040403;
+  --lime: #a6be47;
   --label: var(--bone);
-  --label2: #b5ae9d;
+  --label2: #aaa5a7;
   --brand-text: var(--bone);
   color-scheme: dark;
   background: var(--ink);
@@ -2919,10 +2920,10 @@ button.tv-face {
   padding: 11px;
 }
 .gw.tavern.light {
-  --bone: #14110f;
-  --ink: #efe7d5;
-  --label2: #5b5347;
-  --blood: #a82a1e;
+  --bone: #12180a;
+  --ink: #fcf4f6;
+  --label2: #5f5d61;
+  --blood: #c4001a;
   color-scheme: light;
 }
 .tavern.light
@@ -2941,8 +2942,8 @@ button.tv-face {
     .tw-wheel,
     .tv-btn:not(.plain, .bank)
   ) {
-  --bone: #fbf6ea;
-  --ink: #14110f;
+  --bone: #fff;
+  --ink: #12180a;
 }
 .tavern.light .tv-body .ink {
   fill: var(--bone);
@@ -2965,13 +2966,13 @@ button.tv-face {
   color: var(--bone);
 }
 .tavern.light .tm-line {
-  stroke: #5d7a12;
+  stroke: #5b7316;
 }
 .tavern.light .tm-crashed .tm-line {
   stroke: var(--blood);
 }
 .tavern.light .tm-cashed .tm-x {
-  color: #4a620d;
+  color: #3e5210;
 }
 .tavern.light .tv-btn.tw-red:not([aria-pressed='true']) {
   color: var(--ink);
@@ -3155,7 +3156,7 @@ button.tv-face {
   fill: var(--ink);
 }
 .tw-wheel .w-green {
-  fill: #5d7a12;
+  fill: #5b7316;
 }
 .tw-wheel text {
   fill: var(--bone);
@@ -3517,8 +3518,8 @@ button.tv-face {
   height: 24px;
 }
 .tavern .dice-b .die {
-  background: var(--die-flat, #e8e0cd);
-  color: var(--die-ink, #0b0a09);
+  background: var(--die-flat, #f6eff1);
+  color: var(--die-ink, #040403);
   border-color: var(--bone);
 }
 .ov-h .rank-b {
