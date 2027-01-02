@@ -2490,7 +2490,7 @@ a.rw.inv {
   /* the app's own page, text and green */
   --bone: #f6eff1;
   --ink: #040403;
-  --lime: #a6be47;
+  --lime: var(--accent-fixed);
   --label: var(--bone);
   --label2: #aaa5a7;
   --brand-text: var(--bone);
@@ -2974,13 +2974,13 @@ button.tv-face {
   color: var(--bone);
 }
 .tavern.light .tm-line {
-  stroke: #5b7316;
+  stroke: var(--brand-fixed);
 }
 .tavern.light .tm-crashed .tm-line {
   stroke: var(--blood);
 }
 .tavern.light .tm-cashed .tm-x {
-  color: #3e5210;
+  color: var(--brand-fixed);
 }
 .tavern.light .tv-btn.tw-red:not([aria-pressed='true']) {
   color: var(--ink);
@@ -4602,4 +4602,89 @@ button.msg-h.fold {
   border: 2px solid var(--bone);
   border-radius: 4px;
   background: var(--ink);
+}
+
+/* ---- App colour (accent.js): pastels in place of the green. --a is the colour, --a-deep what reads on a light page. ---- */
+.accents button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.accents i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.sw-prpht {
+  background: #a6be47;
+}
+.sw-pink {
+  background: #f4b6cc;
+}
+.sw-weed {
+  background: #93c47d;
+}
+.sw-blue {
+  background: #aecbf5;
+}
+:root[data-accent='pink'] {
+  --a: #f4b6cc;
+  --a-deep: #8c2f55;
+  --a-pale: #fdeef4;
+  --a-edge: #f5d0de;
+}
+:root[data-accent='weed'] {
+  --a: #93c47d;
+  --a-deep: #2f5a22;
+  --a-pale: #eef7e8;
+  --a-edge: #d2e8c5;
+}
+:root[data-accent='blue'] {
+  --a: #aecbf5;
+  --a-deep: #24508f;
+  --a-pale: #eef4fd;
+  --a-edge: #d3e2f8;
+}
+:root[data-accent] {
+  --accent: var(--a);
+  --accent-fixed: var(--a);
+  --accent-soft: color-mix(in srgb, var(--a) 15%, transparent);
+  --accent-bubble: color-mix(in srgb, var(--a) 85%, transparent);
+  --brand-text: var(--a-deep);
+  --brand-fixed: var(--a-deep);
+  --on-sage: var(--a-deep);
+  --sage: var(--a-pale);
+  --sage-b: var(--a-edge);
+}
+/* on black the pastel itself is what is read */
+:root[data-accent][data-theme='dark'] {
+  --brand-text: var(--a);
+  --brand-fixed: var(--a);
+  --on-sage: var(--a);
+  --sage: color-mix(in srgb, var(--a) 14%, #040403);
+  --sage-b: color-mix(in srgb, var(--a) 34%, #040403);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent]:not([data-theme='light']) {
+    --brand-text: var(--a);
+    --brand-fixed: var(--a);
+    --on-sage: var(--a);
+    --sage: color-mix(in srgb, var(--a) 14%, #040403);
+    --sage-b: color-mix(in srgb, var(--a) 34%, #040403);
+  }
+}
+/* a table keeps its own light or dark, whatever the page is in */
+:root[data-accent] .gw.tavern {
+  --brand-fixed: var(--a);
+}
+:root[data-accent] .gw.tavern.light {
+  --brand-fixed: var(--a-deep);
+}
+/* the logo is a picture, so the colour is cut to its shape and the picture moved out of sight */
+:root[data-accent] img[src$='logo.svg'] {
+  object-position: -9999px 0;
+  background: var(--accent);
+  -webkit-mask: url(../logo.svg) center / contain no-repeat;
+  mask: url(../logo.svg) center / contain no-repeat;
 }

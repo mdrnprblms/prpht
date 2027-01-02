@@ -44,7 +44,9 @@ import { useGolf } from './golf.js';
 import { useTarot } from './tarot.js';
 import { useLeaderboard } from './leaderboard.js';
 import { useBack } from './back.js';
+import { accentRow, useAccent } from './accent.js';
 
+useAccent();
 useUpdates();
 useNews();
 (() => {
@@ -641,7 +643,7 @@ useNews();
               `<div class="rw"><div class="grow">Hide message text<small>Notifications say only who it is from</small></div><button class="switch" role="switch" aria-checked="${hideText}" data-act="account.hidetext" aria-label="Hide message text"></button></div>`,
             )
       }
-      ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>`)}
+      ${formSec('Appearance', `<div class="rw"><div class="seg" role="radiogroup" aria-label="Theme">${seg}</div></div>${accentRow()}`)}
       ${skinSection()}
       ${me.admin ? formSec('Admin', btn('invite', 'Create an invite code') + btn('admin', 'Results and manual events')) : ''}
       ${formSec('Account', btn('export', 'Download my data') + btn('signout', 'Sign out') + btn('delete', 'Delete account', 'destr'))}`;

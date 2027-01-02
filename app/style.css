@@ -1469,7 +1469,7 @@ hr {
   inset: 16px;
   filter: blur(20px);
   opacity: 0.8;
-  background: radial-gradient(circle at 32% 28%, #d6e0a8, #a6be47 55%, var(--brand-fixed));
+  background: radial-gradient(circle at 32% 28%, #d6e0a8, var(--accent-fixed) 55%, var(--brand-fixed));
 }
 .orb .orbl {
   inset: 16px;

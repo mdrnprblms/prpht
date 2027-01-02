@@ -1,7 +1,7 @@
 /* The slow wash of colour behind every page (BlobBackground.swift), drawn by the graphics chip at 64 by 132 and blurred
    up to size by the style sheet. It takes its colour from the card in view, and rests while something covers it.
    Without WebGL 2 the plain page colour shows instead. */
-import { BRAND } from './brand.js';
+import { accentHex } from './accent.js';
 import { S } from './state.js';
 import { $, isDark, reduceMotion } from './helpers.js';
 import { currentSlot } from './page-foryou.js';
@@ -84,10 +84,10 @@ export const Background = (() => {
   /* A table view borrows the background (tavern.js), in its own light or dark and always the brand green. */
   const table = () => $('.device > .gw.tavern');
   function cardColour() {
-    if (table()) return hexRGB(BRAND.accent);
+    if (table()) return hexRGB(accentHex());
     if (S.page) return PAGE_TINT[S.page];
     const fx = currentSlot()?.fx;
-    return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || BRAND.accent);
+    return hexRGB(SPORT_TINT[fx?.sport] || fx?.color || accentHex());
   }
   const covered = () => !table() && (H2H.open || S.sheet?.type === 'newbet' || !!$('.device > .gw'));
 

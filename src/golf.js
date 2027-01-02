@@ -7,6 +7,7 @@ import { finale } from './finale.js';
 import { GameWindow } from './window.js';
 import { BALL, CELL, CUP, HZ, KERB, MOST, gateAt, makeHole, putt, step } from './golf-course.js';
 import { atTable, dress, undress, woodLight } from './tavern.js';
+import { accentHex } from './accent.js';
 
 const HOLES = 3,
   PULL = 60, // how far to drag for a full putt, in course units
@@ -288,7 +289,11 @@ export function useGolf() {
   });
   const DARK = cutWith('#f6eff1', '#1d2410', '#4a4536'),
     LIGHT = cutWith('#12180a', '#dfe6c2', '#f6ecd0');
-  const ink = () => (!atTable() ? PLAIN : woodLight() ? LIGHT : DARK);
+  const ink = () => {
+    if (!atTable()) return PLAIN;
+    const lime = accentHex();
+    return { ...(woodLight() ? LIGHT : DARK), wave: lime, mark: lime, post: lime };
+  };
 
   function drawGround(c) {
     const h = hole(),
