@@ -2984,38 +2984,74 @@ button.tv-face {
   width: 176px;
   height: 176px;
   margin: -88px;
-  perspective: 800px;
+  perspective: 900px;
+  cursor: grab;
+  touch-action: none; /* a swipe here throws the coin */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.tc-toss.up {
-  animation: tctoss 1.9s both;
+/* in the air it can go higher than the table's edge */
+.tv .tc-up {
+  z-index: 2;
+  overflow: visible;
+}
+.tc-up .tc-toss {
+  cursor: default;
 }
 .tc-coin {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 1.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* the coin's thickness: a stack of discs between its two sides */
+.tc-coin i {
+  position: absolute;
+  inset: 3.5%;
+  border-radius: 50%;
+  background: var(--bone);
+}
+.tc-coin i:nth-child(even) {
+  background: var(--ink);
+}
+.tc-coin i:nth-child(1) {
+  transform: translateZ(-4px);
+}
+.tc-coin i:nth-child(2) {
+  transform: translateZ(-2px);
+}
+.tc-coin i:nth-child(4) {
+  transform: translateZ(2px);
+}
+.tc-coin i:nth-child(5) {
+  transform: translateZ(4px);
 }
 .tc-coin span {
   position: absolute;
   inset: 0;
+  transform: translateZ(6px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 .tc-coin .back {
-  transform: rotateX(180deg);
+  transform: rotateX(180deg) translateZ(6px);
 }
 .tc-coin svg {
   display: block;
   overflow: visible;
 }
-@keyframes tctoss {
-  35% {
-    transform: translateY(-44px) scale(1.16);
-  }
-  75%,
-  100% {
-    transform: none;
-  }
+/* its shadow, cut as lines */
+.tc-shade {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(-32deg, var(--bone) 0 2.5px, transparent 2.5px 9px);
+}
+.tc-knock {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  opacity: 0;
 }
 /* multiplier */
 .tm-sky {
@@ -3421,7 +3457,6 @@ button.tv-face {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tc-toss.up,
   .tm-running .tm-crow svg:last-child,
   .tb-card,
   .tb-card.turn {

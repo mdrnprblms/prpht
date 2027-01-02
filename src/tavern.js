@@ -11,6 +11,7 @@ import { GameWindow } from './window.js';
 import { Social } from './server-social.js';
 import { FIGURE, HALF, GOBLET, PROPHET, SKULL, woodDie } from './tavern-art.js';
 import { flyCrow, useTableGames } from './tavern-games.js';
+import { layCoin } from './tavern-flip.js';
 
 /* What the table remembers between drawings, which the game itself does not: which throw this is, and what was kept. */
 const tables = new Map();
@@ -258,6 +259,7 @@ export function useTavern() {
       });
       renderGames(name);
       if (v === 'multiplier') stop = flyCrow();
+      if (v === 'coinFlip') stop = layCoin();
     },
   });
 }

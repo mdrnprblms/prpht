@@ -119,6 +119,8 @@ const LOGO =
 /* A coin's two sides: the logo for heads, the moon for tails, which is cut the other way round. */
 export const HEADS = `<svg viewBox="0 0 200 200" aria-hidden="true"><path class="bone" d="${DISC}"/><path class="nick" d="${MILLS}${RIM}${RAYS2}"/><path class="ink" transform="translate(100 100) scale(.63) translate(-108 -36.500)" d="${LOGO}"/></svg>`;
 export const TAILS = `<svg viewBox="0 0 200 200" aria-hidden="true"><path class="bone" d="${DISC}"/><path class="ink" d="${RIM}"/><path class="nick" d="${MILLS}"/><path class="bone" d="${MOON}${STARS}"/></svg>`;
+/* What flies off the table where the coin strikes it. */
+export const KNOCK = `<svg class="tc-knock" viewBox="0 0 200 200" aria-hidden="true"><path class="cut" d="M204.0 100.0L218.0 100.0M193.8 157.4L212.6 168.9M147.4 192.6L161.1 219.3M124.5 207.2L128.5 224.8M66.9 198.6L58.6 223.2M15.7 170.7L5.0 179.7M6.3 145.1L-13.5 154.7M-9.5 89.0L-39.3 86.0M17.1 37.2L2.8 26.3M31.4 14.0L15.2 -6.3M87.1 -3.2L85.4 -17.1M145.3 -0.2L154.4 -20.3M164.8 18.7L183.5 -4.8M203.4 62.4L220.3 56.3"/></svg>`;
 /* The multiplier's crow, and what brings it down. */
 export const FLYING = `<svg viewBox="0 0 124 80" aria-hidden="true"><path class="bone edge" d="${CROW}"/><path class="nick" d="${FEATHERS}"/><circle class="ink" cx="95" cy="38" r="2.6"/></svg>`;
 export const LIGHTNING = `<svg viewBox="0 0 64 122" aria-hidden="true"><path class="bone edge" d="${BOLT}"/></svg>`;

@@ -100,6 +100,18 @@ interface Hooks {
   pageFixtures: () => string;
 }
 
+/** A tossed coin. See tavern-toss.js. */
+interface Toss {
+  p: number[];
+  v: number[];
+  r: number[];
+  l: number[];
+  up: boolean;
+  hit: number;
+  calm: number;
+  done: boolean;
+}
+
 /** One thing the server is asked about again and again. See news.js. */
 interface NewsPart {
   every: () => number;

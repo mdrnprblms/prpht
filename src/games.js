@@ -137,6 +137,9 @@ export const Coin = {
   show: false,
   note: null,
   commitment: null,
+  /** The coin on the table view, while that is open: it is thrown at once and lands when it lands. See tavern-flip.js.
+      @type {null | { toss: () => void, drop: () => void, land: (face: string) => Promise<any> }} */
+  table: null,
   get busy() {
     return this.phase === 'committing' || this.phase === 'flipping';
   },

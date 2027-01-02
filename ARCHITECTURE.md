@@ -85,6 +85,8 @@ Some wrap the version before them, so the order `load()` and `start()` in `beta.
 | `game-boards.js` | A leaderboard for each game, by wins or best score |
 | `leaderboard.js` | Every tester by balance, from the top of the Friends page |
 | `tavern.js`, `tavern-games.js` | On trial: the games across a table, another view of the same models. `tavern.js` has Farkle and what the tables share, `tavern-games.js` the rest, and `tavern-art.js` the woodcut pictures |
+| `tavern-flip.js` | The coin on Coin Flip's table: held, flicked and drawn |
+| `tavern-toss.js` | How a coin flies, bounces and settles, and how it comes to agree with the server. No screen |
 | `golf.js` | Mini golf, on trial: aiming, the picture and the scorecard |
 | `golf-course.js` | Mini golf's holes, how the ball moves, and the pretend player who sets par. No screen, and the same on every device |
 | `tarot.js` | The day's tarot card in For You |

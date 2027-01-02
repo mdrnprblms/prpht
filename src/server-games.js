@@ -48,12 +48,14 @@ export function useServerGames(rpc) {
     this.result = null;
     this.show = false;
     this.phase = 'committing';
+    this.table?.toss();
     gamesChanged();
     let v;
     try {
       v = await send('play_coin', { p_call: this.call, p_key: crypto.randomUUID() });
     } catch (e) {
       this.phase = 'idle';
+      this.table?.drop();
       this.note = broke(e);
       return gamesChanged();
     }
@@ -64,7 +66,7 @@ export function useServerGames(rpc) {
       want = v.landed === 'heads' ? 0 : 180;
     this.rot = target + ((((want - target) % 360) + 360) % 360);
     gamesChanged();
-    await sleep(1900);
+    await (this.table ? this.table.land(v.landed) : sleep(1900));
     balance(v.balance);
     const payout = v.payout / 100,
       won = payout > 0;

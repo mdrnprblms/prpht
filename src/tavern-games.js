@@ -20,7 +20,18 @@ import {
 import { LIARS } from './liars.js';
 import { Social } from './server-social.js';
 import { board, friend, press, seat, words } from './tavern.js';
-import { CARD_BACK, FLYING, HEADS, HIDDEN_DIE, LIGHTNING, TAILS, WHEEL_RIM, cutCard, woodDie } from './tavern-art.js';
+import {
+  CARD_BACK,
+  FLYING,
+  HEADS,
+  HIDDEN_DIE,
+  KNOCK,
+  LIGHTNING,
+  TAILS,
+  WHEEL_RIM,
+  cutCard,
+  woodDie,
+} from './tavern-art.js';
 
 const HOUSE = 'The House';
 const controls = (html, cls = '') => `<div class="tv-controls ${cls}" data-key="controls">${html}</div>`;
@@ -33,18 +44,15 @@ function coin() {
     r = m.phase === 'settled' ? m.result : null,
     say =
       m.note ||
-      (m.phase === 'committing'
-        ? 'Thumb under the coin…'
-        : m.phase === 'flipping'
-          ? 'It’s in the air…'
-          : r
-            ? `${cap(r.landed)}. ${outcome(r)}`
-            : 'Call it.');
+      (m.busy ? 'It’s in the air…' : r ? `${cap(r.landed)}. ${outcome(r)}` : 'Call it, then flick the coin up.');
   const call = f =>
     `<button class="tv-btn plain" data-act="g" data-g="coin" data-a="select" data-v="${f}" aria-pressed="${m.call === f}" ${m.busy ? 'disabled' : ''}>${cap(f)}</button>`;
   return `${seat({ name: HOUSE, say: r ? (r.won ? 'Well called.' : 'Mine.') : m.phase === 'idle' ? 'Heads or tails?' : '' })}
-    ${board(`<div class="tc-toss ${m.phase === 'flipping' ? 'up' : ''}" data-key="coin" role="img" aria-label="${r ? `The coin landed ${r.landed}` : 'The coin'}">
-      <div class="tc-coin" style="transform:rotateX(${m.rot}deg)"><span>${HEADS}</span><span class="back">${TAILS}</span></div></div>`)}
+    ${board(
+      `<div class="tc-toss" data-own data-key="coin" role="img" aria-label="${r ? `The coin landed ${r.landed}` : 'The coin'}">
+      <i class="tc-shade"></i>${KNOCK}<div class="tc-coin">${'<i></i>'.repeat(5)}<span>${HEADS}</span><span class="back">${TAILS}</span></div></div>`,
+      m.busy ? 'tc-up' : '',
+    )}
     ${words(
       [
         ['Your call', cap(m.call)],
@@ -54,7 +62,7 @@ function coin() {
       say,
     )}
     ${controls(call('heads') + call('tails') + press('coin', 'flip', 'Flip', !m.busy && Bank.can()))}
-    ${rules('Heads is the prpht side, tails is the moon. Call it right and you get 1.96 times your stake.')}`;
+    ${rules(`Heads is the prpht side, tails is the moon. Call it right and you get 1.96 times your stake. A flick bets ${money(STAKE)}, the same as the button.`)}`;
 }
 
 /* ---- Multiplier. The number and the crow move every frame, so flyCrow draws those and the rest only changes with the round ---- */
